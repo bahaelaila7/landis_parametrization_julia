@@ -36,6 +36,7 @@ Base.@kwdef mutable struct ScenarioCache
   site_table::Union{Nothing,Dict{String,NamedTuple}} = nothing     # per EPA L3: FIA plot coordinates + site classes
   voleq::Union{Nothing,Dict{Tuple{String,String,String},VolEq}} = nothing   # volume-equation table
   spgrp::Union{Nothing,Dict{Int,Int}} = nothing                    # SPCD → FIA species group
+  bau_model::Any = nothing                                         # the business-as-usual harvest model (scenario_bau.jl)
   voleq_by_set::Dict{String,Vector{NTuple{2,VolEq}}} = Dict{String,Vector{NTuple{2,VolEq}}}()   # ParamSet.id → (tcuft, bdft) per global species
 end
 
@@ -491,6 +492,7 @@ function _plan_events(plan, cycles::Int)
     kind == "grow" && continue
     c0 = Int(get(d, "cycle", 1)); rep = Int(something(get(d, "repeat_every", 0), 0))
     cs = rep > 0 ? collect(c0:rep:cycles) : [c0]
+    kind == "bau_harvest" && (cs = collect(0:(cycles - 1)))      # business as usual acts at the start of every cycle (scenario_bau.jl)
     if kind == "thin"   # FE/FVS thin → removal to a residual BA/TPA/SDI
       m = uppercase(String(get(d, "metric", "BA"))); tgt = Float64(get(d, "target", 0.0))
       d = Dict{String,Any}("kind" => "harvest", "selection" => Dict("species" => get(d, "species", "all"), "dbh_lo" => get(d, "dbh_lo", 0.0), "dbh_hi" => get(d, "dbh_hi", 999.0)),
@@ -515,7 +517,21 @@ Dict(cn => (status, message, metrics::Vector{SCMetrics}, dist::Dict{Int,Dict{(sp
 HBAD2 / HBAD3P sets: the initial state is built from the TREES of the plot visit (4 subplot sites per plot, `_hbad2_sites` / `_hbad3p_sites`); `hbad2_cleanup` = trees/ha below which a cohort is removed at the end
 of every annual step (0 = off; docs/scenario_engine.md; it applies to HBAD3P as well). Ignored by the other plugins.
 """
-function run_scenario(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=1, establishment::Bool=true, progress=nothing, hbad2_cleanup::Real=1e-3)
+function run_scenario(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=1, establishment::Bool=true, progress=nothing, hbad2_cleanup::Real=1e-3, bau_out=nothing)
+  bact = _bau_action(plan)
+  if bact !== nothing && Int(get(bact, "replicates", 1)) > 1          # business as usual drawn several times: the runs' mean, and what each run cut
+    R = Int(bact["replicates"]); runs = Any[]; logs = Any[]; warns = String[]
+    plan1 = Dict{String,Any}(String(k) => v for (k, v) in pairs(plan))
+    plan1["actions"] = Any[(d = Dict{String,Any}(String(k) => v for (k, v) in pairs(a)); String(get(d, "kind", "")) == "bau_harvest" && (d["replicates"] = 1); d) for a in get(plan, "actions", Any[])]
+    for r in 1:R
+      bo = Dict{String,Any}()
+      res, w = run_scenario(ps, plots, plan1; climate=climate, seed=seed + r - 1, establishment=establishment, hbad2_cleanup=hbad2_cleanup, bau_out=bo,
+                            progress=(progress === nothing ? nothing : (c, n) -> progress((r - 1) * (n + 1) + c, R * (n + 1) - 1)))
+      push!(runs, res); isempty(bo) || push!(logs, bo); append!(warns, w)
+    end
+    (bau_out === nothing || isempty(logs)) || merge!(bau_out, _bau_summary(logs))
+    return _bau_mean(runs), unique(warns)
+  end
   SP = ps.plugin; p = ps.params
   cycles = Int(get(plan, "cycles", 10)); period = Int(get(plan, "period", 10)); horizon = cycles * period
   warnings = String[]
@@ -535,7 +551,8 @@ function run_scenario(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=
     end
     isempty(msg) || push!(warnings, msg)
     pid = length(meta) + 1
-    push!(meta, (cn=r.cn, plot_id=pid, eco=e, measdate=r.measdate, l4=r.l4, l3=r.l3, lat=r.lat, lon=r.lon, key=r.key, gen=(hasproperty(r, :gen) ? r.gen : nothing)))
+    push!(meta, (cn=r.cn, plot_id=pid, eco=e, measdate=r.measdate, l4=r.l4, l3=r.l3, lat=r.lat, lon=r.lon, key=r.key, gen=(hasproperty(r, :gen) ? r.gen : nothing),
+                 siteclcd=Int(r.siteclcd), veg_cn=(hasproperty(r, :donor) && !isempty(r.donor) ? String(r.donor) : String(r.cn))))    # veg_cn: the visit the vegetation comes from
     (hb2 || hb3) && continue          # HBAD2 / HBAD3P start from the trees of the visit (_hbad2_sites / _hbad3p_sites), not from the cohort table
     for c in eachrow(r.cohorts)
       ntot += c.agb
@@ -589,6 +606,21 @@ function run_scenario(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=
   y0 = [Dates.year(umeta[u].measdate) for u in 1:nu]
   rem = [zeros(3) for _ in 1:nu]   # removed (agb g/m², vol m³/ha, sawtimber vol m³/ha) by this cycle's management (plot means)
   usites(u) = [getsite(soa, i) for i in unit_sites[u]]
+  bau = nothing                    # business as usual (scenario_bau.jl): the model, the units' records, what was cut
+  if bact !== nothing
+    start = [_bau_state(ps, usites(u)) for u in 1:nu]
+    bunits = bau_units(ps, bact, umeta, plots, start, warnings)
+    bau = (model=bau_model(ps.scen), units=bunits, log=Any[], groups=bau_groups(plots, umeta),
+           start=[Dict{String,Any}(k => (v isa AbstractFloat && isnan(v) ? nothing : v) for (k, v) in      # what the model was given at the start (a missing value: nothing)
+                    merge(Dict{String,Any}(String(k) => v for (k, v) in pairs(start[u])), Dict{String,Any}("stand_age" => bunits[u].age, "forest_type" => bunits[u].forest_type,
+                          "planted" => bunits[u].planted, "owner" => bunits[u].owner, "site_class" => bunits[u].site_class))) for u in 1:nu])
+    missed = sort([k for (k, v) in bau.model.about["bars"] if !v])
+    push!(warnings, "business-as-usual harvest is experimental: stands are cut at random at the rates of a survival model fitted to FIA remeasurements " *
+                    "($(bau.model.about["intervals"]) intervals, $(join(bau.model.about["states"], " ")))" *
+                    (isempty(missed) ? "" : "; of that model's own checks, $(join(missed, ", ")) was missed (conv/DECISIONS.md C18)") *
+                    (isempty(bau_verified(bau.model)) ? "; not checked against the inventory for this model file (tools/bau_verify.jl)" : "; " * bau_verified(bau.model)))
+    SP === PnETPlugin.PnET && push!(warnings, "business-as-usual harvest with PnET-Succession: this engine has no establishment, so a clearcut stand that is not planted stays empty")
+  end
   function manage!(c)
     for (ec, kind, act) in events
       ec == c || continue
@@ -604,6 +636,12 @@ function run_scenario(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=
         end
         pa = get(act, "plant_after", nothing)
         pa === nothing || _plant_all!(ps, pc, soa, reduce(vcat, (unit_sites[u] for u in sel_units); init=Int[]), Dict{String,Any}(String(k) => v for (k, v) in pairs(pa)), warnings)
+      elseif kind == "bau_harvest"
+        c < cycles || continue                                  # nothing follows the last row
+        evs, Hs = bau_cycle!(bau.model, ps, bau.units, u -> _bau_state(ps, usites(u)), act, c, period, y0, seed, bau.groups, [acr[u] for u in 1:nu],
+          (u, a) -> (r3 = _apply_removal!(ps, pc, usites(u), a, sp -> true); rem[u][1] += r3[1]; rem[u][2] += r3[2]; rem[u][3] += r3[3]; nothing),
+          (u, a) -> _plant_all!(ps, pc, soa, unit_sites[u], a, warnings))
+        push!(bau.log, (cycle=c, events=evs, H=Hs))
       end
     end
   end
@@ -628,6 +666,7 @@ function run_scenario(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=
     end
     progress === nothing || progress(c, cycles)
   end
+  (bau === nothing || bau_out === nothing) || merge!(bau_out, _bau_log(bau.model, bact, bau.log, [m.cn for m in umeta], [acr[u] for u in 1:nu], period, bau.start))
   spsym = Dict{Int16,String}(Int16(v) => k for (k, v) in ps.spcd)
   for u in 1:nu
     results[umeta[u].cn] = (status="ok", message="", metrics=mets[u], dist=dists[u], spsym=spsym)

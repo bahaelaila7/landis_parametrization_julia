@@ -72,6 +72,53 @@ harvest), `plant` (species, trees/ac, survival %), and `harvest`:
 - Stand selection (LANDIS site selection): `rank` + `area_pct` of the AOI acres (top-ranked plots until the area is met).
 - Planting / `plant_after`: new cohort, age 1, QMD 1 cm, trees/ha = TPA × 2.471 × survival; biomass from the allometry.
 
+## 3b. Business as usual: harvest at the inventory's rates — `src/scenario_bau.jl`
+A plan action that cuts stands **at random, at the yearly rates of a survival model** fitted to FIA remeasurements (CONV:
+`conv/python/harvest_data.ipynb` section 17, `conv/DECISIONS.md` C18). It is a baseline of "what owners of such stands usually do",
+not a prescription. **Experimental**: see "Checks" below.
+```json
+{"kind":"bau_harvest", "owner":"private|national forest|other federal|state and local|recorded", "reserved":false,
+ "level":"recent|long_run", "multiplier":1.0, "year_effects":"level|calendar", "replicates":1, "diagnostics":false}
+```
+- **The model file**: `data/bau_harvest_r4.json` (a copy of `conv/results/survival_sim_r4.json`; `PAN_BAU_MODEL` names another). For each of
+  three kinds of cutting (clearcut, thinning, other cutting) the log yearly rate of a stand is a sum of tables: level + age + basal area +
+  the trees' diameter, height and softwood share + site class + forest type group, planted, cut before, disturbed before + owner, reserved +
+  a smooth field over the place + the calendar year. The file also holds how much a cutting removes and what follows a clearcut.
+- **What the engine gives the model.** Stand age, origin, forest type group, cut / disturbed before: the crew's record of the visit the
+  vegetation comes from (the plot's largest forested condition), then what was simulated: age counts on and restarts at a clearcut; a
+  planted clearcut is a planted stand of the planted pine's type. Basal area and the trees' descriptors: from the cohorts, with the
+  inventory's definitions (trees of 5 inches and more: quadratic mean diameter, the height 80 % are below, softwood share of basal area).
+  Site class: the engine's. Owner / reserved: the action's, or a plot's own when the request gives one (`owner`, `reserved` per plot), or
+  `recorded` = the inventory's for that plot (the owner of the plot the vegetation was taken from, not of the place simulated).
+  The place: the plot's AOI location, else the plot's own coordinates. Units without an inventory record (generative stands): the mean age
+  of their trees, forest type unknown to the model.
+- **A cycle.** At the start of every cycle (elapsed 0, P, 2P, …, not the last row) the three kinds' rates are summed over the cycle's
+  years (age moving on, the rest as at its start) to H; the unit is cut with probability 1 − exp(−ΣH) and the kind drawn in proportion.
+  A clearcut removes everything; with the inventory's share for its owner and softwood / hardwood it is planted (the species most
+  planted in that one-degree cell, 600 trees/ac × 80 %: an assumption), else left to the plugin's establishment (PnET has none: warned).
+  A thinning or other cutting removes a share of the basal area of the trees of 5 inches and more, drawn from the inventory's deciles
+  for the kind: thinning from below, other cutting from above. The cutting is applied at the start of the cycle (half a cycle early on average).
+- **Years.** `year_effects: level` (default): every simulated year takes `level`: `recent` = the mean of the last five fitted years,
+  `long_run` = the mean of all. `calendar`: the fitted effect of each calendar year (from the plot's measurement year on), the level beyond
+  them; this is for hindcasts. `multiplier` scales every rate.
+- **Stands.** Plots of a request that carry the same `stand` are decided together (one draw from their area-weighted mean H, one kind,
+  one share, planted together). The Forest Explorer sets it for delineated stands.
+- **Draws.** Seeded by (seed, cycle, stand or plot): the same request gives the same cuttings. `replicates: R` runs R seeds and returns the
+  **mean** of every metric; `run_scenario(...; bau_out=Dict())` (the worker's `bau`) receives per cycle and kind the acres cut: mean, least,
+  most and each run's (`acres_runs`), with the model's provenance and settings; with `diagnostics` also every cutting and each unit's
+  starting inputs and H.
+- **Checks** (`conv/DECISIONS.md` C18; `test/unit_scenario_bau.jl`, `tools/bau_verify.jl` → `results/bau_verify.json`): the reader reproduces
+  the file's test rows (B1); the engine's inputs against the inventory's for the same visits (B2); a 15-year hindcast on FIA plots (B3).
+  Their readings are in `results/bau_verify.json` and in C18's amendments; they are reported with every run as a warning.
+  **Read on 2026-12-02** (model file of that day: 123,056 intervals of the eight States; HBAD v2 `r4_hbad2_v2j`):
+  - B1 holds (test rows to 1e-8). B2 holds: 2,364 visits, probability of any cutting in five years 0.114 from the engine's state against
+    0.117 from the inventory's record (ratio 0.98, correlation 0.995).
+  - B3 **missed on thinning**: 2,365 plots followed 15.2 years, 10 runs; plots with a clearcut 17.5 % simulated against 17.7 % recorded
+    (0.99), with a thinning 14.4 % against 18.6 % (0.77; 0.80 asked), with any cutting 34.0 % against 37.7 % (0.90), private 0.89, not
+    private 1.20. Why thinning falls short is not established (candidates: one cutting per unit and cycle, applied at its start; the
+    simulated stand's basal area and diameters after five and ten years against the real ones). The scenario stays experimental.
+  - Of the model's own checks (C18), X2 is missed for "other cutting" forward in time (no better than one constant rate there).
+
 ## 4. Climate scenarios (PnET) — `src/climate_scenario.jl` (+ data in `/workspace/pan_climate`)
 PRISM monthly by EPA L4: observed 1895–2024, baseline extrapolation 2025–2150 (`pan_climate.duckdb`, benchmark and method
 choice in `/workspace/pan_climate/BENCHMARK.md`: AutoETS temperatures without trend, 1995–2024 precipitation climatology).
