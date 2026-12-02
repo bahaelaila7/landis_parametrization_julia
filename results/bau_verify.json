@@ -1,0 +1,124 @@
+{
+    "made": "2026-12-02",
+    "model": {
+        "records": "curated",
+        "plots": "all",
+        "states": [
+            "AL",
+            "FL",
+            "GA",
+            "KY",
+            "MS",
+            "NC",
+            "SC",
+            "TN"
+        ],
+        "made": "2026-12-02",
+        "bars": {
+            "X3": true,
+            "X2": false,
+            "X1": true
+        },
+        "intervals": 123056
+    },
+    "parameters": "r4_hbad2_v2j.yaml",
+    "runs": 10,
+    "B2": {
+        "visits": 2364,
+        "asked": 2500,
+        "correlation": 0.9952448971463173,
+        "mean_engine": 0.11380474228356886,
+        "mean_inventory": 0.1166289630796821,
+        "ratio": 0.9757845673875734,
+        "holds": true,
+        "inputs": {
+            "stand_age": {
+                "n": 2364,
+                "median_abs": 0,
+                "correlation": 1
+            },
+            "ba": {
+                "n": 2364,
+                "median_abs": 0.005394280460222944,
+                "correlation": 0.9672552250064276
+            },
+            "tree_height": {
+                "n": 2274,
+                "median_abs": 0.9999999998379927,
+                "correlation": 0.9887043727543012
+            },
+            "tree_dia": {
+                "n": 2274,
+                "median_abs": 1.7763568394002505e-15,
+                "correlation": 0.9967295451736885
+            },
+            "softwood_share": {
+                "n": 2274,
+                "median_abs": 0,
+                "correlation": 0.9975000973273879
+            }
+        }
+    },
+    "B3": {
+        "holds": false,
+        "plots": 2365,
+        "asked": 2500,
+        "mean_years": 15.20478689767647,
+        "readings": [
+            {
+                "what": "clearcut",
+                "plots": 2365,
+                "recorded": 0.17716701902748413,
+                "simulated": 0.1746723044397463,
+                "low": 0.8,
+                "high": 1.25,
+                "ratio": 0.9859188544152745
+            },
+            {
+                "what": "thinning",
+                "plots": 2365,
+                "recorded": 0.18646934460887948,
+                "simulated": 0.1443551797040169,
+                "low": 0.8,
+                "high": 1.25,
+                "ratio": 0.7741496598639456
+            },
+            {
+                "what": "other cutting (no bar)",
+                "plots": 2365,
+                "recorded": 0.06723044397463002,
+                "simulated": 0.06900634249471459,
+                "low": null,
+                "high": null,
+                "ratio": 1.0264150943396226
+            },
+            {
+                "what": "any cutting",
+                "plots": 2365,
+                "recorded": 0.3767441860465116,
+                "simulated": 0.340169133192389,
+                "low": 0.85,
+                "high": 1.18,
+                "ratio": 0.9029180695847363
+            },
+            {
+                "what": "any cutting, private",
+                "plots": 2001,
+                "recorded": 0.4257871064467766,
+                "simulated": 0.3787106446776612,
+                "low": 0.75,
+                "high": 1.33,
+                "ratio": 0.88943661971831
+            },
+            {
+                "what": "any cutting, not private",
+                "plots": 364,
+                "recorded": 0.10714285714285714,
+                "simulated": 0.12829670329670328,
+                "low": 0.75,
+                "high": 1.33,
+                "ratio": 1.1974358974358974
+            }
+        ]
+    }
+}

@@ -43,7 +43,8 @@ function op_simulate(id, req)
   plots = _plots(req)
   plan = req["plan"]; climate = get(req, "climate", nothing)
   t0 = time()
-  res, warns = P.run_scenario(ps, plots, plan; climate=climate, seed=Int(get(req, "seed", 1)),
+  bau = Dict{String,Any}()          # filled when the plan holds a business-as-usual harvest (src/scenario_bau.jl)
+  res, warns = P.run_scenario(ps, plots, plan; climate=climate, seed=Int(get(req, "seed", 1)), bau_out=bau,
     establishment=Bool(get(req, "establishment", true)), progress=(c, n) -> send((id=id, progress=(done=c, total=n))))
   out = Dict{String,Any}()
   for (cn, r) in res
@@ -55,12 +56,14 @@ function op_simulate(id, req)
   end
   approx = "Pan volumes: FIA Region-4 species equations at each cohort's QMD and height (total-stem ft³; board feet International ¼-inch); carbon_total = live above + belowground (roots $(P.SC_ROOT_FRAC)×AG); no dead-wood pools"
   (plots=out, warnings=vcat(warns, [approx]), engine_info=(params_name=ps.meta.name, plugin=ps.meta.plugin, params_id=ps.id),
-   seconds=round(time() - t0; digits=1))
+   seconds=round(time() - t0; digits=1), bau=(isempty(bau) ? nothing : bau))
 end
 
 # plots: [{cn, acres, l4?, lon?, lat?, cohorts?}] — l4/lon/lat = AOI location of the plot's pixels (site from location, vegetation from the plot);
 # cohorts = [{sym, tph, qmd_cm, ht_m, cr, age}] makes the plot a TreeMap-independent stand (scenario_generative.jl; all plots of a request or none)
+# owner / reserved (optional): the plot's own, for a business-as-usual harvest (else the action's)
 _plots(req) = [(cn=String(p["cn"]), acres=Float64(get(p, "acres", 1.0)), l4=String(something(get(p, "l4", ""), "")), cohorts=get(p, "cohorts", nothing),
+                owner=get(p, "owner", nothing), reserved=get(p, "reserved", nothing), stand=get(p, "stand", nothing),      # stand: plots of one stand are cut together
                 lon=Float64(something(get(p, "lon", NaN), NaN)), lat=Float64(something(get(p, "lat", NaN), NaN))) for p in req["plots"]]
 
 function handle(id, req)
