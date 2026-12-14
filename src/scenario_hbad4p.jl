@@ -1,0 +1,327 @@
+# HBAD4P in the scenario engine (docs/hbad4p_engine.md).
+# HBAD4P is the stand-level process cohort model of the hbad4p branch: a stand table per species key x FIA 2-inch class x 3 vigour lanes, each cell a few
+# diameter "atoms" (trees / forested ha at a diameter), a mean height and a mean age. It is NOT a Pan SoA plugin: the kernel (plugins/HBAD4P/HBAD4P.jl, the
+# file of the hbad4p branch unchanged) owns its state, so this file is the model's own path through `run_scenario`:
+#   parameters   a roster with plugin "hbad4p" (written by landis_hbad4 tools/hbad4/export_yaml4.jl): the keys' six values, every global, the lane mode
+#   start state  a stand's cohort table (sym, tph, qmd_cm, ht_m, age: the 'stands' vegetation sources) -> cells by key and 2-inch class of the cohort QMD,
+#                trees merged to the kernel's atoms, split over the lanes by their weights; a cohort without a height takes the key's allometric height
+#   growth       cycle by cycle with the kernel's annual step; the climate of a cycle is its mean (the model was fitted to interval means): water index
+#                and its normal (the HBAD3P bucket at the stand's location), mean annual temperature of the L4, CO2
+#   management   the engine's harvest and planting actions, acting on the cells (key x class; the lanes are cut alike)
+#   outputs      the engine's metrics and species x 2-inch tally, from the cells
+# FIA plot visits are not wired (the model needs the tree list by forested fraction: owed); business-as-usual harvest is not available yet.
+
+include("plugins/HBAD4P/HBAD4P.jl")
+const H4 = HBAD4P
+
+"The marker `plugin` of an hbad4p parameter set."
+struct HBAD4PEngine end
+
+struct HBAD4PSet
+  keys::Vector{String}; P::Vector{H4.SpP4}; G::H4.GlobP4; lanemode::Symbol
+  wn_median::Float64; t_median::Float64      # train medians: the water normal and the temperature of a stand without a climate
+  calibrated::Bool; l3::Set{String}
+end
+
+_hbad4p_yaml(text::AbstractString) = occursin(r"^\s*plugin:\s*\"?hbad4p\"?\s*$"m, text)
+
+"An hbad4p roster as a ParamSet (params = the keys as the species list, one region cell, and `h4` = the model's parameters)."
+function _hbad4p_paramset(text::AbstractString, scen::ScenarioConfig)
+  doc = YAML.load(text); h = doc["pan_params"]
+  fv = Int(get(h, "format_version", 1)); fv <= PARAMS_FORMAT_VERSION || error("format_version $fv is newer than this Pan ($(PARAMS_FORMAT_VERSION))")
+  rows = doc["keys"]; keys_ = String[String(r["name"]) for r in rows]; allunique(keys_) || error("hbad4p roster: a key is listed twice")
+  need(d, f, what) = haskey(d, String(f)) ? Float64(d[String(f)]) : error("hbad4p roster: $what has no value for $(f)")
+  P = [H4.SpP4((need(r, f, "key $(r["name"])") for f in fieldnames(H4.SpP4))...) for r in rows]
+  G = H4.GlobP4((need(doc["global"], f, "global") for f in fieldnames(H4.GlobP4))...)
+  ("_S" in keys_ && "_H" in keys_) || error("hbad4p roster: the group keys _S and _H are needed (every species without its own key goes to one of them)")
+  w = something(get(doc, "water", nothing), Dict()); region = get(h, "region", Dict())
+  set = HBAD4PSet(keys_, P, G, Symbol(String(get(doc, "lanes", "sym"))), Float64(get(w, "wn_median", 0.9)), Float64(get(w, "t_median", 18.0)),
+                  Bool(get(h, "calibrated", false)), Set(String.(string.(get(region, "l3", String[])))))
+  H4.lanes(set.lanemode)                                                   # (an unknown lane mode fails here)
+  warnings = String[]
+  set.calibrated || push!(warnings, "HBAD4P: this parameter set is a warm start from HBAD3P, not a calibration; its projections are for testing the engine only")
+  nk = length(keys_); ids = [collect(1:nk)]; codes = _species_codes(scen); spcd = Dict{String,Int}(); k = 0
+  for s in keys_; c = get(codes, uppercase(s), 0); spcd[s] = c > 0 ? c : (k -= 1); end
+  params = (SPECIES_LIST=keys_, ECO_LIST=["GAFL"], ECO_SPECIES_IDS=ids, h4=set)
+  meta = (; plugin="hbad4p", name=String(get(h, "name", "")), description=String(get(h, "description", "")), region=region, provenance=get(h, "provenance", Dict()),
+          species_map=Dict{String,String}(), eco_mapping=Dict{String,Any}(), warnings=warnings)
+  ParamSet(string(hash(text); base=16, pad=16), params, meta, HBAD4PEngine, Dict(s => i for (i, s) in enumerate(keys_)), Dict("GAFL" => 1), [Dict(i => i for i in 1:nk)], spcd, scen,
+           HBADPlugin.HBADContext(keys_, ids), nothing, nothing)
+end
+
+"Key index of a FIA species symbol: its own key, else the softwood / hardwood group key."
+function _h4_key(ps::ParamSet, sym::AbstractString)
+  s = uppercase(strip(String(sym))); k = get(ps.sp_index, s, 0); k > 0 && return k
+  ps.sp_index[_gen_grp(ps.scen, s) == "S" ? "_S" : "_H"]
+end
+
+# ---------------------------------------------------------------------------------------------------------------------
+# State of a stand
+# ---------------------------------------------------------------------------------------------------------------------
+"One stand: the occupied cells' atoms [(trees / forested ha, D cm), …] by LOCAL cell index ((k − 1)·NCLS + (j − 1))·NL + v, the cells' mean height and age."
+mutable struct H4Stand
+  atoms::Dict{Int,Vector{Tuple{Float64,Float64}}}
+  H::Vector{Float64}; A::Vector{Float64}
+  planted::Bool
+end
+@inline _h4_cell(k, j, v) = ((k - 1) * H4.NCLS + (j - 1)) * H4.NL + v
+_h4_ncell(set::HBAD4PSet) = length(set.keys) * H4.NCLS * H4.NL
+
+"Trees [(N, D), …] merged down to the kernel's atoms (N and N·D² conserved, the kernel's own merge)."
+function _h4_merge(trees)
+  cap = max(1024, length(trees) + 1); bn = zeros(cap); bd = zeros(cap); c = 0
+  for (n, d) in trees; n > 0 || continue; c = H4.buf_add!(bn, bd, 0, c, cap, n, d); end
+  c = H4.compact!(bn, bd, 0, c)
+  Tuple{Float64,Float64}[(bn[m], bd[m]) for m in 1:c]
+end
+
+"A stand from its cohort table (sym, tph, qmd_cm, ht_m, age). Returns the stand and the trees / ha below 1 inch that were left out."
+function _h4_stand(ps::ParamSet, t)
+  set = ps.params.h4; lz, lw = H4.lanes(set.lanemode); nc = _h4_ncell(set)
+  st = H4Stand(Dict{Int,Vector{Tuple{Float64,Float64}}}(), zeros(nc), zeros(nc), false)
+  trees = Dict{Tuple{Int,Int},Vector{Tuple{Float64,Float64}}}(); acc = Dict{Tuple{Int,Int},NTuple{4,Float64}}(); small = 0.0   # (k, j) -> ΣN·H, ΣN|H, ΣN·A, ΣN
+  for r in eachrow(t)
+    n = Float64(r.tph); d = Float64(r.qmd_cm); (n > 0 && d > 0) || continue
+    j = H4.dclass(d); j == 0 && (small += n; continue)
+    k = _h4_key(ps, r.sym); push!(get!(trees, (k, j), Tuple{Float64,Float64}[]), (n, d))
+    h = Float64(r.ht_m); hok = isfinite(h) && h > 0; a = get(acc, (k, j), (0.0, 0.0, 0.0, 0.0))
+    acc[(k, j)] = (a[1] + (hok ? n * h : 0.0), a[2] + (hok ? n : 0.0), a[3] + n * max(Float64(r.age), 1.0), a[4] + n)
+  end
+  for ((k, j), tr) in trees
+    at = _h4_merge(tr); a = acc[(k, j)]; n = sum(first, at); dq = sqrt(sum(x -> x[1] * x[2]^2, at) / n)
+    h = a[2] > 0 ? a[1] / a[2] : H4.hstar(set.P[k], set.G, dq)
+    for v in 1:H4.NL
+      li = _h4_cell(k, j, v); st.atoms[li] = [(x[1] * lw[v], x[2]) for x in at]; st.H[li] = h; st.A[li] = a[3] / a[4]
+    end
+  end
+  st, small
+end
+
+"The cells of a stand with the lanes put together: (k, j) -> (trees / ha, QMD cm, height m, age yr)."
+function _h4_cells(set::HBAD4PSet, st::H4Stand)
+  out = Dict{Tuple{Int,Int},NTuple{4,Float64}}(); acc = Dict{Tuple{Int,Int},NTuple{4,Float64}}()
+  for (li, at) in st.atoms
+    k = (li - 1) ÷ (H4.NCLS * H4.NL) + 1; j = ((li - 1) ÷ H4.NL) % H4.NCLS + 1
+    n = 0.0; d2 = 0.0; for (x, d) in at; n += x; d2 += x * d^2; end
+    n > 0 || continue
+    a = get(acc, (k, j), (0.0, 0.0, 0.0, 0.0)); acc[(k, j)] = (a[1] + n, a[2] + d2, a[3] + n * st.H[li], a[4] + n * st.A[li])
+  end
+  for (kj, a) in acc; out[kj] = (a[1], sqrt(a[2] / a[1]), a[3] / a[1], a[4] / a[1]); end
+  out
+end
+
+_h4_agb(key::AbstractString, n, dq) = n * _gen_mass_lb(key, dq) * 453.592 / 10000          # g/m² (the generative stands' biomass basis: HBAD v1 mass at the QMD)
+
+"Stand summary in the engine's form (`_site_summary`): densities are per ha of the stand."
+function _h4_summary(ps::ParamSet, st::H4Stand)
+  set = ps.params.h4; veq = volume_eqs(ps); ba = 0.0; tph = 0.0; vol = 0.0; bd = 0.0; agb = 0.0; amax = 0.0
+  dist = Dict{Tuple{Int16,Int},NTuple{2,Float64}}()
+  for ((k, j), (n, dq, h, a)) in _h4_cells(set, st)
+    bak = pi / 4 * (dq / 100)^2 * n; v, bf = cohort_volume(veq[k], n, dq, h)
+    ba += bak; tph += n; vol += v; bd += bf; agb += _h4_agb(set.keys[k], n, dq); amax = max(amax, a)
+    key = (Int16(ps.spcd[set.keys[k]]), min(2 * floor(Int, dq / 2.54 / 2), 40)); c, bb = get(dist, key, (0.0, 0.0))
+    dist[key] = (c + n * SC_HA_PER_AC, bb + bak * SC_M2HA_TO_FT2AC)
+  end
+  tpa = tph * SC_HA_PER_AC; baf = ba * SC_M2HA_TO_FT2AC
+  (ba=baf, tpa=tpa, qmd=tpa > 0 ? sqrt(baf / (0.005454154 * tpa)) : 0.0, tcuft=vol, bdft=bd, agb=agb, c_ag=agb * SC_CARBON * 0.01, dist=dist, age=amax)
+end
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Management
+# ---------------------------------------------------------------------------------------------------------------------
+"""One removal on a stand, with the engine's semantics (`_apply_removal!`; a cohort = a cell, key x class): selection by species, age and DBH; clearcut,
+percent, or a residual basal area / trees / SDI met from below, from above or in proportion. Returns the removed (AGB g/m², ft³/ac, board feet/ac)."""
+function _h4_remove!(ps::ParamSet, st::H4Stand, act, sym_ok::Function)
+  set = ps.params.h4; cells = _h4_cells(set, st); isempty(cells) && return 0.0, 0.0, 0.0
+  ks = sort(collect(keys(cells))); n = length(ks); veq = volume_eqs(ps)
+  sl = get(act, "selection", Dict{String,Any}())
+  alo = Float64(get(sl, "age_lo", 0)); ahi = Float64(get(sl, "age_hi", 9999))
+  dlo = Float64(get(sl, "dbh_lo", get(act, "dbh_lo", 0.0))); dhi = Float64(get(sl, "dbh_hi", get(act, "dbh_hi", 999.0)))
+  sel = [i for i in 1:n if sym_ok(set.keys[ks[i][1]]) && alo <= cells[ks[i]][4] <= ahi && dlo <= cells[ks[i]][2] / 2.54 <= dhi]
+  isempty(sel) && return 0.0, 0.0, 0.0
+  rm = get(act, "removal", Dict{String,Any}())
+  typ = String(get(rm, "type", "percent_biomass")); val = Float64(get(rm, "value", 0.0)); dir = String(get(rm, "direction", "below"))
+  f = zeros(n)
+  metric(i) = (c = cells[ks[i]]; typ == "residual_ba" ? pi / 4 * (c[2] / 100)^2 * c[1] * SC_M2HA_TO_FT2AC :
+                                 typ == "residual_tpa" ? c[1] * SC_HA_PER_AC : c[1] * SC_HA_PER_AC * (c[2] / 25.4)^1.605)
+  if typ == "clearcut"
+    f[sel] .= 1.0
+  elseif typ == "percent_biomass"
+    f[sel] .= clamp(val / 100, 0.0, 1.0)
+  else
+    excess = sum(metric(i) for i in 1:n) - val
+    if excess > 0
+      if dir == "proportional"
+        s = sum(metric(i) for i in sel); f[sel] .= s > 0 ? clamp(excess / s, 0.0, 1.0) : 0.0
+      else
+        for i in sort(sel; by=i -> cells[ks[i]][2], rev=(dir == "above"))
+          excess <= 1e-9 && break
+          c = metric(i); c > 0 || continue
+          f[i] = min(1.0, excess / c); excess -= f[i] * c
+        end
+      end
+    end
+  end
+  rb = 0.0; rv = 0.0; rs = 0.0
+  for i in 1:n
+    f[i] > 0 || continue
+    (k, j) = ks[i]; nn, dq, h, _ = cells[ks[i]]; v, bf = cohort_volume(veq[k], nn, dq, h)
+    rb += _h4_agb(set.keys[k], nn, dq) * f[i]; rv += v * f[i]; rs += bf * f[i]
+    for vv in 1:H4.NL
+      li = _h4_cell(k, j, vv); haskey(st.atoms, li) || continue
+      f[i] >= 1.0 ? delete!(st.atoms, li) : (st.atoms[li] = [(x[1] * (1 - f[i]), x[2]) for x in st.atoms[li]])
+    end
+  end
+  rb, rv, rs
+end
+
+"Plant `tpa` trees/ac (× survival) of a species: trees of 1 inch in class 1 of its key, at the key's height there, aged as the kernel's recruits; the stand is then a planted one."
+function _h4_plant!(ps::ParamSet, st::H4Stand, sym::AbstractString, tpa::Real, survival::Real)
+  set = ps.params.h4; n = Float64(tpa) / SC_HA_PER_AC * clamp(Float64(survival), 0, 100) / 100; n > 0 || return
+  k = _h4_key(ps, sym); _, lw = H4.lanes(set.lanemode); h0 = H4.hstar(set.P[k], set.G, H4.D_REC)
+  for v in 1:H4.NL
+    li = _h4_cell(k, 1, v); old = get(st.atoms, li, Tuple{Float64,Float64}[]); n0 = sum(first, old; init=0.0); nv = n * lw[v]
+    st.H[li] = (n0 * st.H[li] + nv * h0) / (n0 + nv); st.A[li] = (n0 * st.A[li] + nv * H4.A_REC) / (n0 + nv)
+    st.atoms[li] = _h4_merge(vcat(old, [(nv, H4.D_REC)]))
+  end
+  st.planted = true
+  nothing
+end
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Climate and growth
+# ---------------------------------------------------------------------------------------------------------------------
+"""Climate of every stand by cycle: W (the mean over the cycle's years of the HBAD3P water index series at the stand's location), its normal Wn, T (mean
+annual temperature of the stand's L4 over the cycle, °C) and C (CO2 ppm). Without a climate database, or for a stand without an L4: the set's train medians
+and the kernel's CO2 reference (no climate response)."""
+function _h4_climate(ps::ParamSet, meta, cycles::Int, period::Int, climate, warnings)
+  set = ps.params.h4; np = length(meta); scen = ps.scen
+  W = [fill(set.wn_median, cycles) for _ in 1:np]; Wn = fill(set.wn_median, np); T = [fill(set.t_median, cycles) for _ in 1:np]; C = [fill(H4.CREF, cycles) for _ in 1:np]
+  if !isfile(scen.climate_db)
+    push!(warnings, "HBAD4P: $(scen.climate_db) not found; water, temperature and CO2 stay at the fit's typical values (no climate response)")
+    return W, Wn, T, C
+  end
+  w3 = String[]; fake = (n=np, scalar=(mapcode=[m.plot_id for m in meta], Wn=copy(Wn), W=zeros(np)))       # (_hbad3p_water! writes the normals into the sites' scalars)
+  water = _hbad3p_water!(ps, fake, meta, cycles * period, climate, w3); append!(warnings, replace.(w3, "HBAD3P" => "HBAD4P"))
+  ms = [m for m in meta if !isempty(m.l4)]; isempty(ms) && return W, Wn, T, C
+  y1 = minimum(Dates.year(m.measdate) for m in ms); y2 = maximum(Dates.year(m.measdate) for m in ms) + cycles * period
+  _, cs, co2 = scenario_climate(scen, sort(unique(String(m.l4) for m in ms)), y1, y2, climate)
+  ta = Dict(l => vec(Statistics.mean(0.5 .* (d["tmin"] .+ d["tmax"]); dims=1)) for (l, d) in cs)
+  for (i, m) in enumerate(meta)
+    isempty(m.l4) && continue
+    w = water === nothing ? nothing : get(water.W, m.plot_id, nothing); w === nothing || (Wn[i] = fake.scalar.Wn[i])
+    for c in 1:cycles
+      ya = Dates.year(m.measdate) + (c - 1) * period; idx = (ya - y1 + 1):(ya - y1 + period)
+      C[i][c] = Statistics.mean(co2[idx]); T[i][c] = Statistics.mean(ta[String(m.l4)][idx])
+      w === nothing || (W[i][c] = Statistics.mean(w[clamp(ya + t - water.first_year, 1, length(w))] for t in 0:period-1))
+    end
+  end
+  W, Wn, T, C
+end
+
+"""Grow every stand `years` years with the kernel's annual step (threaded over the stands). A seed source of a key at the start of the call: at least the
+kernel's SEED_MIN trees / ha of 12.7 cm and more (the fit's rule was a tree of that size on the plot at the first visit)."""
+function _h4_grow!(set::HBAD4PSet, P::Vector{H4.SpP4}, tabs, stands::Vector{H4Stand}, years::Int, W, Wn, T, C)
+  ns = length(stands); nk = length(set.keys); nc = _h4_ncell(set); lz, lw = H4.lanes(set.lanemode)
+  off = [1 + (s - 1) * nc for s in 1:ns+1]
+  sp = Int32[k for _ in 1:ns for k in 1:nk for _ in 1:H4.NCLS for _ in 1:H4.NL]; cl = Int8[j for _ in 1:ns for _ in 1:nk for j in 1:H4.NCLS for _ in 1:H4.NL]
+  ln = Int8[v for _ in 1:ns for _ in 1:nk for _ in 1:H4.NCLS for v in 1:H4.NL]
+  H0 = zeros(ns * nc); A0 = zeros(ns * nc); at0 = Pair{Int,Vector{Tuple{Float64,Float64}}}[]; seed0 = falses(nk, ns)
+  for (s, st) in enumerate(stands)
+    b = off[s] - 1; H0[b+1:b+nc] .= st.H; A0[b+1:b+nc] .= st.A; big = zeros(nk)
+    for (li, at) in st.atoms
+      isempty(at) && continue
+      push!(at0, (b + li) => at); k = (li - 1) ÷ (H4.NCLS * H4.NL) + 1
+      for (n, d) in at; d >= H4.DSEED && (big[k] += n); end
+    end
+    for k in 1:nk; seed0[k, s] = big[k] >= H4.SEED_MIN; end
+  end
+  S = H4.make_sites4(off, nk, sp, cl, ln, at0, H0, A0, fill(years, ns), zeros(ns), Bool[st.planted for st in stands], W, Wn, T, C, seed0, lz, lw)
+  XS = [H4.Scratch(nc) for _ in 1:Threads.maxthreadid()]
+  Threads.@threads :static for s in 1:ns
+    X = XS[Threads.threadid()]; H4.load_site!(S, X, s)
+    for _ in 1:years; H4.step_site!(S, P, set.G, X, s, 1.0, tabs); end
+    st = stands[s]; b = off[s] - 1; empty!(st.atoms)
+    for q in 1:X.no
+      li = X.occ[q]; at = Tuple{Float64,Float64}[(X.an[(li-1)*H4.NATOM+m], X.ad[(li-1)*H4.NATOM+m]) for m in 1:X.ac[li] if X.an[(li-1)*H4.NATOM+m] > 0]
+      isempty(at) || (st.atoms[li] = at)
+    end
+    st.H .= view(S.H, b+1:b+nc); st.A .= view(S.A, b+1:b+nc)
+  end
+  nothing
+end
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Run
+# ---------------------------------------------------------------------------------------------------------------------
+"`run_scenario` for an hbad4p parameter set: the same plan, the same result rows."
+function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=1, establishment::Bool=true, progress=nothing)
+  set = ps.params.h4::HBAD4PSet; warnings = String[]; results = Dict{String,Any}()
+  cycles = Int(get(plan, "cycles", 10)); period = Int(get(plan, "period", 10))
+  none(status, msg) = (status=status, message=msg, metrics=SCMetrics[], dist=Dict{Int,Any}(), spsym=Dict{Int16,String}())
+  if !_is_gen(plots)
+    _any_gen(plots) && error("a scenario request cannot mix generative stands (with cohorts) and FIA / TreeMap plots")
+    for x in plots; results[String(x.cn)] = none("no_data", "HBAD4P starts from stand cohort tables (the 'stands' vegetation sources); FIA plot visits are not wired yet"); end
+    return results, ["HBAD4P: this engine starts from stand cohort tables; the plots of this request are FIA plot visits and were not simulated"]
+  end
+  append!(warnings, ps.meta.warnings)
+  _bau_action(plan) === nothing || push!(warnings, "HBAD4P: business-as-usual harvest is not available for this engine yet; that action was left out")
+  info = gen_units(ps.scen, plots, warnings); acres = Dict(String(x.cn) => Float64(x.acres) for x in plots)
+  meta = NamedTuple[]; stands = H4Stand[]; small = 0.0
+  for r in info
+    r.status == "ok" || (results[r.cn] = none(r.status, "no location for this stand"); continue)
+    (isempty(set.l3) || r.l3 in set.l3) || (results[r.cn] = none("out_of_region", "EPA L3 $(r.l3) is outside the parameter set's region"); continue)
+    st, sm = _h4_stand(ps, r.gen); small += sm
+    push!(meta, (cn=r.cn, plot_id=length(meta) + 1, measdate=r.measdate, l4=r.l4, l3=r.l3, lat=r.lat, lon=r.lon, key=r.key)); push!(stands, st)
+  end
+  isempty(meta) && return results, unique(warnings)
+  small > 0 && push!(warnings, "HBAD4P: cohorts below 1 inch are not part of the stand table and were left out")
+  nu = length(stands); W, Wn, T, C = _h4_climate(ps, meta, cycles, period, climate, warnings)
+  P = establishment ? set.P : [H4.SpP4(p.lnε, -Inf, p.Hmax, p.ST, p.longevity, p.Tref) for p in set.P]          # (no establishment: no fecundity)
+  tabs = H4.Tabs(P, set.G); events = _plan_events(plan, cycles); acr = [acres[m.cn] for m in meta]
+  mets = [SCMetrics[] for _ in 1:nu]; dists = [Dict{Int,Dict{Tuple{Int16,Int},NTuple{2,Float64}}}() for _ in 1:nu]; rem = [zeros(3) for _ in 1:nu]
+  y0 = [Dates.year(m.measdate) for m in meta]
+  function selected(act, sms, c)                                            # the stands a harvest applies to (`_select_stands`)
+    sd = Dict{String,Any}(String(k) => v for (k, v) in pairs(something(get(act, "stands", nothing), Dict())))
+    rank = String(get(sd, "rank", "all")); pct = Float64(get(sd, "area_pct", 100.0)); ids = collect(1:nu)
+    rank == "all" && pct >= 100 && return ids
+    score(u) = rank == "max_biomass" ? sms[u].agb : rank == "oldest" ? sms[u].age : Float64(hash((seed + c, meta[u].plot_id)) % 1_000_000)
+    target = pct / 100 * sum(acr); out = Int[]; got = 0.0
+    for u in sort(ids; by=score, rev=true); got >= target && break; push!(out, u); got += acr[u]; end
+    out
+  end
+  function plant!(units, act)
+    syms = [uppercase(strip(x)) for x in split(String(something(get(act, "species", ""), "")), ',') if !isempty(strip(x))]
+    tpa = Float64(something(get(act, "tpa", 0.0), 0.0)); surv = Float64(something(get(act, "survival", 100.0), 100.0))
+    for u in units, sym in syms; _h4_plant!(ps, stands[u], sym, tpa, surv); end
+  end
+  function manage!(c, sms)
+    for (ec, kind, act) in events
+      ec == c || continue
+      if kind == "plant"
+        plant!(1:nu, act)
+      elseif kind == "harvest"
+        spf = _sel_species(get(get(act, "selection", Dict()), "species", "all"))
+        ok(key) = spf === nothing || any(s -> set.keys[_h4_key(ps, s)] == key, spf)
+        us = selected(act, sms, c)
+        for u in us; r3 = _h4_remove!(ps, stands[u], act, ok); rem[u] .+= r3; end
+        pa = get(act, "plant_after", nothing)
+        pa === nothing || plant!(us, Dict{String,Any}(String(k) => v for (k, v) in pairs(pa)))
+      end
+    end
+  end
+  for c in 0:cycles
+    c > 0 && _h4_grow!(set, P, tabs, stands, period, [W[u][c] for u in 1:nu], Wn, [T[u][c] for u in 1:nu], [C[u][c] for u in 1:nu])
+    sms = [_h4_summary(ps, st) for st in stands]
+    manage!(c, sms)
+    for u in 1:nu
+      sm = sms[u]; r_ = rem[u]; t = c * period
+      push!(mets[u], SCMetrics(y0[u] + t, sm.ba, sm.tpa, sm.qmd, sm.tcuft, sm.bdft, r_[2], r_[3], sm.c_ag * (1 + SC_ROOT_FRAC), sm.c_ag, r_[1] * SC_CARBON * 0.01, sm.agb))
+      dists[u][y0[u] + t] = sm.dist; fill!(r_, 0.0)
+    end
+    progress === nothing || progress(c, cycles)
+  end
+  spsym = Dict{Int16,String}(Int16(v) => k for (k, v) in ps.spcd)
+  for u in 1:nu; results[meta[u].cn] = (status="ok", message="", metrics=mets[u], dist=dists[u], spsym=spsym); end
+  results, unique(warnings)
+end

@@ -94,4 +94,5 @@ include("scenario_generative.jl")
 include("scenario_site.jl")
 include("scenario_volume.jl")
 include("scenario_bau.jl")
+include("scenario_hbad4p.jl")
 end
