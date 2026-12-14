@@ -41,5 +41,8 @@ mean age.
 - **FIA plot visits** (the TreeMap vegetation source): the model needs the tree list with the forested fractions of the plot. Such a request is
   answered with `no_data` and a message.
 - **Business-as-usual harvest**: left out with a warning.
-- **Parameters.** The roster says whether it is a calibration (`pan_params.calibrated`). A warm start from HBAD3P is for testing the engine only, and
-  every run with it carries that warning.
+- **Parameters (2026-12-14).** The roster says whether it is a calibration (`pan_params.calibrated`) and whether it is a fit at all (`fitted`).
+  The default `gafl_hbad4p.yaml` is the stage-1 fit of fold k1, seed 2: **fitted, not accepted** (the three optimizer seeds do not reach the same
+  fit, HBAD4P decision H26); every run carries that warning. The three seeds' fits project the same stands alike (basal area after 30 years within
+  2 %), but **beyond ten years the model has no density ceiling**: a stand of 149 ft2/ac reaches 337 in 30 years, a bare stand 259. Its long
+  projections are not valid. The warm start from HBAD3P is kept as `gafl_hbad4p_warm.yaml`.

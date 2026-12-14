@@ -1,0 +1,76 @@
+# Pan succession parameter set - plugin: hbad4p (HBAD4P stand-level process cohort model; format 1). Written by tools/hbad4/export_yaml4.jl.
+# keys: one row per species key (own species + the pooled _S / _H groups) with the six values of SpP4; global: every field of GlobP4.
+pan_params:
+  plugin: "hbad4p"
+  format_version: 1
+  name: "GA+FL hbad4p warm start"
+  description: "HBAD4P (stand table per species key x 2-inch class x 3 vigour lanes; light, water, temperature and CO2 on growth; process recruitment), WARM START from the fold's HBAD3P fit: NOT calibrated, for testing the engine only."
+  created: "2026-12-14"
+  calibrated: false
+  region:
+    states: [12, 13]
+    l3: ["15.4.1", "8.3.4", "8.3.5", "8.4.1", "8.4.4", "8.4.9", "8.5.3"]
+  provenance:
+    z: "warm start"
+    hbad3p_fit: "/workspace/landis_ncv/runs_local/ncv/hbad3p/k1/fit3p_k1"
+    split: "/workspace/landis_ncv/runs_local/ncv/folds/split_k1.csv"
+    product: "/workspace/landis_ncv/runs_local/ncv/prep/k1/product"
+    hbad4p_commit: "fc8d812"
+    train_sites: 10390
+lanes: "sym"
+water:
+  wn_median: 0.9267659767114121
+  t_median: 18.438837597617795
+keys:
+  - {name: "ACRU", "lnε": 0.7572126965361388, "lnF": -2.29624788013947, "Hmax": 29.8704, "ST": 4.0, "longevity": 150.0, "Tref": 18.290439459261137}
+  - {name: "LIST2", "lnε": 0.8174047615042435, "lnF": -1.7628604968710215, "Hmax": 35.052, "ST": 4.0, "longevity": 400.0, "Tref": 17.645583007978388}
+  - {name: "LITU", "lnε": 1.1794748747035035, "lnF": -3.7530223130700304, "Hmax": 41.148, "ST": 2.0, "longevity": 275.0, "Tref": 16.339347496899947}
+  - {name: "MAVI2", "lnε": 0.6927258590140021, "lnF": -3.7087069288555607, "Hmax": 28.603956000000082, "ST": 4.0, "longevity": 275.0, "Tref": 19.85745644953007}
+  - {name: "NYBI", "lnε": 0.41433284269369436, "lnF": -3.113249251808755, "Hmax": 29.8704, "ST": 3.0, "longevity": 275.0, "Tref": 19.686149219131597}
+  - {name: "OXAR", "lnε": 0.19337429745794021, "lnF": -4.441781928540571, "Hmax": 23.1648, "ST": 5.0, "longevity": 275.0, "Tref": 14.762053932815407}
+  - {name: "PIEC2", "lnε": 0.9099103875106025, "lnF": -5.709155354590676, "Hmax": 31.6992, "ST": 2.0, "longevity": 275.0, "Tref": 16.115664263736292}
+  - {name: "PIEL", "lnε": 1.3597081594440852, "lnF": -2.8992951018515716, "Hmax": 31.6992, "ST": 1.0, "longevity": 275.0, "Tref": 20.13325030711381}
+  - {name: "PIPA2", "lnε": 0.9099103875106025, "lnF": -4.218709297282235, "Hmax": 30.48, "ST": 1.0, "longevity": 275.0, "Tref": 19.965801253685637}
+  - {name: "PITA", "lnε": 1.371329645938222, "lnF": -2.0699401372263746, "Hmax": 33.528, "ST": 1.0, "longevity": 275.0, "Tref": 17.66425855814449}
+  - {name: "QUAL", "lnε": 0.6993910640545379, "lnF": -4.579486719803601, "Hmax": 35.9664, "ST": 3.0, "longevity": 400.0, "Tref": 15.96262264391441}
+  - {name: "QULA3", "lnε": 0.8545652193799927, "lnF": -2.5820111933517556, "Hmax": 33.20643599999991, "ST": 4.0, "longevity": 150.0, "Tref": 19.82229929584697}
+  - {name: "QUNI", "lnε": 0.8610158374632705, "lnF": -2.164013270664356, "Hmax": 32.6136, "ST": 4.0, "longevity": 275.0, "Tref": 18.501609870717797}
+  - {name: "QUPR2", "lnε": 0.19337429745794021, "lnF": -6.371579015048884, "Hmax": 32.6136, "ST": 2.0, "longevity": 400.0, "Tref": 13.921314621124244}
+  - {name: "TAAS", "lnε": -0.08198070013697498, "lnF": -3.374669696214655, "Hmax": 32.9184, "ST": 2.0, "longevity": 400.0, "Tref": 21.66926340636914}
+  - {name: "_H", "lnε": 0.19337429745794021, "lnF": -1.3522754107614026, "Hmax": 33.8328, "ST": 3.4908825978351374, "longevity": 293.5652581182348, "Tref": 18.09301531299538}
+  - {name: "_S", "lnε": 0.9099103875106025, "lnF": -2.90729999916252, "Hmax": 35.052, "ST": 2.16750651607298, "longevity": 272.7845351867941, "Tref": 17.999626013209635}
+global:
+  "b": 1.7481443930040004
+  "a": 2.3541761572127244
+  "gR": 0.0
+  "θ": 8.677250569646828
+  "ω": 0.9648596944611454
+  "s": 1.1635549616721794
+  "c": 1.2468096748832962
+  "η": 0.6909180016408168
+  "λ": 0.002292775320975852
+  "μ": 1.221580517777564
+  "kh": 5.086367443583268
+  "m0": 1.1097326273540529
+  "ms": 0.06274773263323515
+  "σST": 0.27662292209421097
+  "β": 2.9466933362078067
+  "ζ": -0.6246206681531912
+  "mW": 0.11947294095819896
+  "mA": 10.000000000000002
+  "pD": 0.11036570252363916
+  "pH": 0.2591249485240145
+  "pM": -0.058621383179100074
+  "σv": 0.36215630131114795
+  "sdimax": 1500.0
+  "am": 0.8335339307618671
+  "ρ": 0.00025776888613051013
+  "f0": 0.0
+  "βT": 0.0
+  "βC": 0.58
+  "κ": 0.0
+  "λ0": 3.1194624984276467
+  "λ1": -0.06827093337210043
+  "ε0": 0.30514785269984307
+  "ωR": 0.0
+  "sdM": 0.2
