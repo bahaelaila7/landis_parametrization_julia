@@ -96,6 +96,7 @@ struct ParamSet
 end
 
 function load_paramset(text::AbstractString, scen::ScenarioConfig=ScenarioConfig())
+  _hbad4p_yaml(text) && return _hbad4p_paramset(text, scen)          # HBAD4P: its own roster and its own path (scenario_hbad4p.jl)
   p, meta = params_from_yaml(text)
   SP = succession_plugin_for(p)
   sp_index = Dict(String(s) => k for (k, s) in enumerate(p.SPECIES_LIST))
@@ -518,6 +519,7 @@ HBAD2 / HBAD3P sets: the initial state is built from the TREES of the plot visit
 of every annual step (0 = off; docs/scenario_engine.md; it applies to HBAD3P as well). Ignored by the other plugins.
 """
 function run_scenario(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=1, establishment::Bool=true, progress=nothing, hbad2_cleanup::Real=1e-3, bau_out=nothing)
+  ps.plugin === HBAD4PEngine && return run_scenario_hbad4p(ps, plots, plan; climate=climate, seed=seed, establishment=establishment, progress=progress)
   bact = _bau_action(plan)
   if bact !== nothing && Int(get(bact, "replicates", 1)) > 1          # business as usual drawn several times: the runs' mean, and what each run cut
     R = Int(bact["replicates"]); runs = Any[]; logs = Any[]; warns = String[]
