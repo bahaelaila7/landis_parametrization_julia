@@ -39,7 +39,9 @@ function _hbad4p_paramset(text::AbstractString, scen::ScenarioConfig)
                   Bool(get(h, "calibrated", false)), Set(String.(string.(get(region, "l3", String[])))))
   H4.lanes(set.lanemode)                                                   # (an unknown lane mode fails here)
   warnings = String[]
-  set.calibrated || push!(warnings, "HBAD4P: this parameter set is a warm start from HBAD3P, not a calibration; its projections are for testing the engine only")
+  set.calibrated || push!(warnings, Bool(get(h, "fitted", false)) ?
+    "HBAD4P: this parameter set is a fit that was not accepted as a calibration (its optimizer seeds do not reach the same fit); it is not a calibration. It was fitted to changes over 5 to 10 years; over longer spans its stands grow past the basal area that stands hold (no density ceiling is identified), so read its projections beyond ten years as not valid" :
+    "HBAD4P: this parameter set is a warm start from HBAD3P, not a calibration; its projections are for testing the engine only")
   nk = length(keys_); ids = [collect(1:nk)]; codes = _species_codes(scen); spcd = Dict{String,Int}(); k = 0
   for s in keys_; c = get(codes, uppercase(s), 0); spcd[s] = c > 0 ? c : (k -= 1); end
   params = (SPECIES_LIST=keys_, ECO_LIST=["GAFL"], ECO_SPECIES_IDS=ids, h4=set)
