@@ -218,8 +218,21 @@ mutable struct BauUnit
   site_class::Float64; lat::Float64; lon::Float64
 end
 
-"The units' starting records: the crew's (or, where there is none, the cohorts' basal-area-weighted mean age and nothing else), with the scenario's owner or the plot's own."
-function bau_units(ps::ParamSet, act, umeta, plots, unit_state, warnings)
+"""A unit's origin (planted or not) at the start of a run: the caller's own word (`planted`); else a draw from the caller's chance
+(`planted_chance` in [0, 1]: a map stand's, standmap G57 am. 1), one draw a run, the same for a seed and a stand whatever the order of the
+units, another for another seed (so every replicate draws its own); else the inventory record's; without any: not planted."""
+function _unit_planted(x, r, seed::Integer)
+  x !== nothing && get(x, :planted, nothing) !== nothing && return Bool(x.planted)
+  if x !== nothing && get(x, :planted_chance, nothing) !== nothing
+    p = Float64(x.planted_chance); 0 <= p <= 1 || error("a plot's planted_chance is $(p): not a chance")
+    return rand(Random.Xoshiro(hash((String(x.cn), Int(seed)), UInt(0x70a17ed)))) < p
+  end
+  r !== nothing && r.planted
+end
+_drawn_origin(x) = x !== nothing && get(x, :planted, nothing) === nothing && get(x, :planted_chance, nothing) !== nothing
+
+"The units' starting records: the crew's (or, where there is none, the cohorts' basal-area-weighted mean age and nothing else), with the scenario's owner or the plot's own; the origin of a plot that comes with a chance of being planted is drawn with the run's seed."
+function bau_units(ps::ParamSet, act, umeta, plots, unit_state, warnings; seed::Integer=1)
   cns = String[String(something(get(m, :veg_cn, nothing), m.cn)) for m in umeta]
   rec = any(m -> get(m, :gen, nothing) === nothing, umeta) ? bau_records(ps.scen, cns) : Dict{String,Any}()
   owner = String(get(act, "owner", "private")); res = get(act, "reserved", false)
@@ -227,21 +240,22 @@ function bau_units(ps::ParamSet, act, umeta, plots, unit_state, warnings)
   fclass = String(get(act, "federal_class", "national forest"))            # an ownership map knows federal land only as one class
   fclass in ("national forest", "other federal") || error("bau_harvest: federal_class '$fclass' is not national forest or other federal")
   given = Dict(String(x.cn) => x for x in plots)
-  units = BauUnit[]; none = 0
+  units = BauUnit[]; none = 0; drawn = 0
   for (u, m) in enumerate(umeta)
     r = get(rec, cns[u], nothing); r === nothing && (none += 1)
-    x = get(given, m.cn, nothing)
+    x = get(given, m.cn, nothing); _drawn_origin(x) && (drawn += 1)
     own = x !== nothing && get(x, :owner, nothing) !== nothing ? String(x.owner) : owner == "recorded" ? (r === nothing ? "unknown" : r.owner) :
           owner == "map" ? "unknown" : owner                               # "map": the caller gives each plot its owner class (read from an ownership map)
     own in ("family", "corporate", "timber investment") && (own = "private"); own == "federal" && (own = fclass)      # the map's classes as this model's (it has one private class)
     rsv = x !== nothing && get(x, :reserved, nothing) !== nothing ? Bool(x.reserved) : res == "recorded" ? (r !== nothing && r.reserved) : Bool(res)
-    push!(units, BauUnit(x !== nothing && get(x, :stand_age, nothing) !== nothing ? Float64(x.stand_age) : r === nothing ? unit_state[u].mean_age : r.stand_age, 0, r !== nothing && r.planted, r === nothing ? "unknown" : r.forest_type,
+    push!(units, BauUnit(x !== nothing && get(x, :stand_age, nothing) !== nothing ? Float64(x.stand_age) : r === nothing ? unit_state[u].mean_age : r.stand_age, 0, _unit_planted(x, r, seed), r === nothing ? "unknown" : r.forest_type,
                          r !== nothing && r.cut_before, r !== nothing && r.disturbed_before, own, rsv,
                          Float64(get(m, :siteclcd, 0)) > 0 ? Float64(m.siteclcd) : NaN,
                          (isnan(Float64(m.lon)) && r !== nothing) ? r.lat : Float64(m.lat), (isnan(Float64(m.lon)) && r !== nothing) ? r.lon : Float64(m.lon)))    # no place given: the plot's own
   end
   none > 0 && push!(warnings, "business-as-usual harvest: $none of $(length(umeta)) units have no inventory record of their stand (age, origin, forest type); " *
                               "their age is the mean age of their trees and their forest type is unknown to the model")
+  drawn > 0 && push!(warnings, "business-as-usual harvest: the origin (planted or not) of $drawn of $(length(umeta)) stands is drawn at the start of every run from the chance their source gives (a map stand's chance of being planted)")
   units
 end
 

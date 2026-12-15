@@ -139,6 +139,12 @@ The other harvest generator (CONV C34), beside business as usual; a plan holds o
 - **`owner: "map"`**: the caller gives each plot its owner class as the plot's `owner` (Forest Explorer reads it from the Forest Service's
   ownership maps: family, corporate, timber investment (corporate about 2022 and TIMO / REIT about 2017), federal, state and local). `federal_class` says which federal rules apply. A plot without a
   class, or of one the rules do not know, is not cut. The log's `acres_by_owner` holds the acres by class.
+- **A stand without an inventory record** (a map stand): the plot's own `stand_age` goes before the mean age of its trees, and its
+  `planted_chance` (0 to 1) is its chance of being planted: every run draws the stand's origin once from it, the same for a seed and a stand
+  whatever the order of the plots, so replicates draw their own (`_unit_planted`, both generators; a plot's `planted` goes before the chance).
+  Without either the stand counts as not planted and the planted rules, the most cut, do not reach it. From the vegetation map (standmap G57):
+  the age is a bank-weighted mean and too old for young plantations in about half of the cases on held-out plots, so they are clearcut too
+  often and thinned too seldom; the chance is honest in total and at each of its levels, and not sharp.
 - **`rules`** (optional): a run's own classes in place of the file's (the page's edited rules). A rule whose numbers or conditions differ from
   its `fitted` copy is reported as edited (`model.edited` of the log); a changed order, a rule taken out or added, and a changed planting step
   are reported in `model.changed`. Refused: two rules of one name in a class, a forest-type condition that names nothing or a group the file
