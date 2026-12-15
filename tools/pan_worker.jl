@@ -64,10 +64,11 @@ end
 # cohorts = [{sym, tph, qmd_cm, ht_m, cr, age}] makes the plot a TreeMap-independent stand (scenario_generative.jl; all plots of a request or none)
 # owner / reserved (optional): the plot's own, for a business-as-usual harvest (else the action's); state / planted / forest_type (optional): the
 # plot's own for the harvest prescriptions (a stand without an inventory record has no other source for them); stand_age (optional): the stand's
-# age in years for both harvest generators, in place of the mean age of its trees (a map stand: the bank-weighted stand age, standmap G57)
+# age in years for both harvest generators, in place of the mean age of its trees (a map stand: the bank-weighted stand age, standmap G57);
+# planted_chance (optional, 0 to 1): the stand's chance of being planted; a run draws its origin once from it (standmap G57 am. 1)
 _plots(req) = [(cn=String(p["cn"]), acres=Float64(get(p, "acres", 1.0)), l4=String(something(get(p, "l4", ""), "")), cohorts=get(p, "cohorts", nothing),
                 owner=get(p, "owner", nothing), reserved=get(p, "reserved", nothing), stand=get(p, "stand", nothing),      # stand: plots of one stand are cut together
-                state=get(p, "state", nothing), planted=get(p, "planted", nothing), forest_type=get(p, "forest_type", nothing), stand_age=get(p, "stand_age", nothing),
+                state=get(p, "state", nothing), planted=get(p, "planted", nothing), forest_type=get(p, "forest_type", nothing), stand_age=get(p, "stand_age", nothing), planted_chance=get(p, "planted_chance", nothing),
                 lon=Float64(something(get(p, "lon", NaN), NaN)), lat=Float64(something(get(p, "lat", NaN), NaN))) for p in req["plots"]]
 
 function handle(id, req)

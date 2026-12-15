@@ -167,5 +167,32 @@ else
     @test logr["cycles"][2]["acres"]["clearcut"] ≈ sum(s[2]["cycles"][2]["acres"]["clearcut"] for s in singles) / 3
     @test sum(v["acres"] for v in values(logr["cut_by_rule"])) ≈ sum(sum(values(c["acres"])) for c in logr["cycles"])
   end
+
+  @testset "a stand's origin drawn from a chance given by the caller (a map stand's chance of being planted)" begin
+    one = Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[act])
+    origin(pl; seed=7, plan=one) = (l = Dict{String,Any}(); w = P.run_scenario(ps, pl, plan; seed=seed, bau_out=l)[2]; (Dict(c => v["inputs"]["planted"] for (c, v) in l["start"]), w, l))
+    rec, w0, _ = origin(plots)                                                              # the inventory records' own origin
+    @test !any(occursin("is drawn at the start of every run", x) for x in w0)
+    all1, w1, _ = origin([(cn=c, acres=10.0, planted_chance=1.0) for c in cns]); all0, _, _ = origin([(cn=c, acres=10.0, planted_chance=0.0) for c in cns])
+    @test all(values(all1)) && !any(values(all0)) && length(all1) == length(rec)                                     # a chance of 1 and of 0 are a yes and a no
+    @test count(occursin("the origin (planted or not) of $(length(cns)) of $(length(cns)) stands is drawn", x) for x in w1) == 1
+    half = [(cn=c, acres=10.0, planted_chance=0.5) for c in cns]; h7, _, l7 = origin(half); h7b, _, _ = origin(reverse(half)); h8, _, _ = origin(half; seed=8)
+    @test 10 < count(values(h7)) < length(h7) - 10                                                                  # a chance of a half: some of each
+    @test h7 == h7b && h7 != h8                                                                                      # one draw a seed and a stand, whatever the order of the plots; another seed, another draw
+    @test Set(v["rule"] for (c, v) in l7["start"] if h7[c]) != Set(v["rule"] for (c, v) in l7["start"] if !h7[c])      # the planted rules reach the stands drawn planted
+    word, _, _ = origin([(cn=c, acres=10.0, planted=false, planted_chance=1.0) for c in cns]); @test !any(values(word))   # the caller's own word goes before the chance
+    mix, _, _ = origin([i <= 30 ? (cn=c, acres=10.0, planted_chance=1.0) : (cn=c, acres=10.0) for (i, c) in enumerate(cns)])
+    @test all(mix[c] == (i <= 30 ? true : rec[c]) for (i, c) in enumerate(cns) if haskey(mix, c))                     # a plot without a chance keeps its record's origin
+    @test_throws ErrorException P.run_scenario(ps, [(cn=c, acres=10.0, planted_chance=1.5) for c in cns], one; seed=7)
+    # replicates: every run its own draw (the seeds 7, 8, 9 as single runs)
+    lr = Dict{String,Any}(); P.run_scenario(ps, half, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("replicates" => 3))]); seed=7, bau_out=lr)
+    h9, _, l9 = origin(half; seed=9); _, _, l8 = origin(half; seed=8)
+    @test lr["cycles"][1]["acres"]["clearcut"] ≈ (l7["cycles"][1]["acres"]["clearcut"] + l8["cycles"][1]["acres"]["clearcut"] + l9["cycles"][1]["acres"]["clearcut"]) / 3
+    @test h9 != h7 && h9 != h8
+    # the survival model draws the same origins from the same chance
+    bact = Dict{String,Any}("kind" => "bau_harvest", "owner" => "private", "diagnostics" => true); lb = Dict{String,Any}()
+    _, wb = P.run_scenario(ps, half, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[bact]); seed=7, bau_out=lb)
+    @test Dict(c => v["inputs"]["planted"] for (c, v) in lb["start"]) == h7 && any(occursin("is drawn at the start of every run", x) for x in wb)
+  end
 end
 end

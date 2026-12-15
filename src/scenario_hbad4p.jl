@@ -360,7 +360,7 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
   clean(d) = Dict{String,Any}(k => (v isa AbstractFloat && isnan(v) ? nothing : v) for (k, v) in d)
   cut!(u, a) = (r3 = _h4_remove!(ps, stands[u], a, key -> true); rem[u] .+= r3; nothing)
   if bact !== nothing && String(bact["kind"]) == "rx_harvest"
-    rxm = rx_model(ps.scen, bact); start = [_h4_harvest_state(ps, st, :rx) for st in stands]; runits = rx_units(ps, rxm, bact, umeta, plots, start, warnings)
+    rxm = rx_model(ps.scen, bact); start = [_h4_harvest_state(ps, st, :rx) for st in stands]; runits = rx_units(ps, rxm, bact, umeta, plots, start, warnings; seed=seed)
     rx = (model=rxm, units=runits, log=Any[], groups=bau_groups(plots, umeta), known=Dict{Int,String}(Int(v) => String(k) for (k, v) in ps.spcd if Int(v) > 0),
           start=[clean(merge(Dict{String,Any}(String(k) => v for (k, v) in pairs(start[u])), Dict{String,Any}("stand_age" => runits[u].age, "forest_type" => runits[u].forest_type,
                        "planted" => runits[u].planted, "owner" => runits[u].owner, "reserved" => runits[u].reserved, "state" => runits[u].state))) for u in 1:nu])
@@ -369,7 +369,7 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
                     "(rules fitted to FIA remeasurements, $(rxm.about["region"]); conv/DECISIONS.md C34)" * (ned > 0 ? "; $ned rule(s) of this run were edited" : "") *
                     "; with HBAD4P a planted clearcut shows its trees $(H4_PLANT_LAG) years later, at 1 inch")
   elseif bact !== nothing
-    start = [_h4_harvest_state(ps, st, :bau) for st in stands]; bunits = bau_units(ps, bact, umeta, plots, start, warnings)
+    start = [_h4_harvest_state(ps, st, :bau) for st in stands]; bunits = bau_units(ps, bact, umeta, plots, start, warnings; seed=seed)
     bau = (model=bau_model(ps.scen), units=bunits, log=Any[], groups=bau_groups(plots, umeta),
            start=[clean(merge(Dict{String,Any}(String(k) => v for (k, v) in pairs(start[u])), Dict{String,Any}("stand_age" => bunits[u].age, "forest_type" => bunits[u].forest_type,
                         "planted" => bunits[u].planted, "owner" => bunits[u].owner, "site_class" => bunits[u].site_class))) for u in 1:nu])

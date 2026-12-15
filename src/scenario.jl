@@ -613,7 +613,7 @@ function run_scenario(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=
   rx = nothing                     # harvest prescriptions (scenario_rx.jl): the rules, the units' records, what was cut
   if bact !== nothing && String(bact["kind"]) == "rx_harvest"
     rxm = rx_model(ps.scen, bact); start = [_rx_state(ps, usites(u)) for u in 1:nu]
-    runits = rx_units(ps, rxm, bact, umeta, plots, start, warnings)
+    runits = rx_units(ps, rxm, bact, umeta, plots, start, warnings; seed=seed)
     rx = (model=rxm, units=runits, log=Any[], groups=bau_groups(plots, umeta), known=Dict{Int,String}(Int(v) => String(k) for (k, v) in ps.spcd if Int(v) > 0),
           start=[Dict{String,Any}(k => (v isa AbstractFloat && isnan(v) ? nothing : v) for (k, v) in
                    merge(Dict{String,Any}(String(k) => v for (k, v) in pairs(start[u])), Dict{String,Any}("stand_age" => runits[u].age, "forest_type" => runits[u].forest_type,
@@ -625,7 +625,7 @@ function run_scenario(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=
     SP === PnETPlugin.PnET && push!(warnings, "harvest prescriptions with PnET-Succession: this engine has no establishment, so a clearcut stand that is not planted stays empty")
   elseif bact !== nothing
     start = [_bau_state(ps, usites(u)) for u in 1:nu]
-    bunits = bau_units(ps, bact, umeta, plots, start, warnings)
+    bunits = bau_units(ps, bact, umeta, plots, start, warnings; seed=seed)
     bau = (model=bau_model(ps.scen), units=bunits, log=Any[], groups=bau_groups(plots, umeta),
            start=[Dict{String,Any}(k => (v isa AbstractFloat && isnan(v) ? nothing : v) for (k, v) in      # what the model was given at the start (a missing value: nothing)
                     merge(Dict{String,Any}(String(k) => v for (k, v) in pairs(start[u])), Dict{String,Any}("stand_age" => bunits[u].age, "forest_type" => bunits[u].forest_type,

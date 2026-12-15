@@ -54,7 +54,7 @@ mutable struct RxUnit
 end
 
 "The units' starting records: the crew's where the unit is an inventory plot (else the cohorts' mean age and nothing else); the owner class from the plot's own `owner`, else the action's."
-function rx_units(ps::ParamSet, m::RxModel, act, umeta, plots, unit_state, warnings)
+function rx_units(ps::ParamSet, m::RxModel, act, umeta, plots, unit_state, warnings; seed::Integer=1)
   cns = String[String(something(get(x, :veg_cn, nothing), x.cn)) for x in umeta]
   rec = any(x -> get(x, :gen, nothing) === nothing, umeta) ? bau_records(ps.scen, cns) : Dict{String,Any}()
   owner = String(get(act, "owner", "family")); pclass = String(get(act, "private_class", "family")); res = get(act, "reserved", false)
@@ -63,10 +63,10 @@ function rx_units(ps::ParamSet, m::RxModel, act, umeta, plots, unit_state, warni
   fclass = String(get(act, "federal_class", "national forest"))            # an ownership map knows federal land only as one class
   fclass in ("national forest", "other federal") || error("rx_harvest: federal_class '$fclass' is not national forest or other federal")
   med = m.about["years_without_a_year"]; mcut = Float64(get(med, "cut_years", 3.0)); mdis = Float64(get(med, "dstrb_years", 2.0))
-  given = Dict(String(x.cn) => x for x in plots); units = RxUnit[]; none = 0; unknown = 0
+  given = Dict(String(x.cn) => x for x in plots); units = RxUnit[]; none = 0; unknown = 0; drawn = 0
   for (u, x_) in enumerate(umeta)
     r = get(rec, cns[u], nothing); r === nothing && (none += 1)
-    x = get(given, x_.cn, nothing)
+    x = get(given, x_.cn, nothing); _drawn_origin(x) && (drawn += 1)
     own = x !== nothing && get(x, :owner, nothing) !== nothing ? String(x.owner) : owner == "recorded" ? (r === nothing ? "unknown" : r.owner) :
           owner == "map" ? "unknown" : owner                               # "map": the caller gives each plot its owner class (read from an ownership map)
     own == "private" && (own = pclass); own == "federal" && (own = fclass)
@@ -74,14 +74,15 @@ function rx_units(ps::ParamSet, m::RxModel, act, umeta, plots, unit_state, warni
     rsv = x !== nothing && get(x, :reserved, nothing) !== nothing ? Bool(x.reserved) : res == "recorded" ? (r !== nothing && r.reserved) : Bool(res)
     st = x !== nothing && get(x, :state, nothing) !== nothing ? String(x.state) : String(get(act, "state", "unknown"))
     age = x !== nothing && get(x, :stand_age, nothing) !== nothing ? Float64(x.stand_age) : r === nothing ? unit_state[u].mean_age : r.stand_age      # the caller's own word goes first
-    pl = x !== nothing && get(x, :planted, nothing) !== nothing ? Bool(x.planted) : (r !== nothing && r.planted)          # the caller's own word goes first (a unit without a record)
+    pl = _unit_planted(x, r, seed)                                       # the caller's own word, else a draw from the caller's chance, else the record's (scenario_bau.jl)
     ft = x !== nothing && get(x, :forest_type, nothing) !== nothing ? String(x.forest_type) : (r === nothing ? "unknown" : r.forest_type)
     (isnan(age) && unit_state[u].ba == 0) && (age = 0.0)                 # bare ground: a stand that starts now
     push!(units, RxUnit(age, 0, pl, ft, st, own, rsv,
                         (r !== nothing && r.cut_before) ? mcut : m.none_years, (r !== nothing && r.disturbed_before) ? mdis : m.none_years, -1))
   end
   none > 0 && push!(warnings, "harvest prescriptions: $none of $(length(umeta)) units have no inventory record of their stand (age, origin, forest type, earlier cutting); " *
-                              "their age is the mean age of their trees; unless the caller says otherwise they count as not planted (the rules for planted stands, the most cut, do not reach them) and their forest type is unknown to the rules")
+                              "their age is the mean age of their trees; unless the caller gives their origin or a chance of it they count as not planted (the rules for planted stands, the most cut, do not reach them) and their forest type is unknown to the rules")
+  drawn > 0 && push!(warnings, "harvest prescriptions: the origin (planted or not) of $drawn of $(length(umeta)) stands is drawn at the start of every run from the chance their source gives (a map stand's chance of being planted)")
   unknown > 0 && push!(warnings, "harvest prescriptions: $unknown of $(length(umeta)) units have no owner class the rules know; they are not cut")
   units
 end
