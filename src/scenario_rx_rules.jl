@@ -9,6 +9,7 @@
 const RX_FORMAT = "conv-harvest-rx/2"
 const RX_KINDS = ("clearcut", "thinning", "partial", "other cut")
 const RX_OWNERS = ("family", "corporate", "timber investment", "state and local", "national forest", "other federal")
+const RX_UNKNOWN = "unknown"            # CONV C34 am. 4: the class of a stand whose owner is not known (every owner together); a file of before it has none
 const RX_PRIVATE = ("family", "corporate", "timber investment")      # what a plot recorded as private can be (FIADB tells no private class)
 const RX_COLUMNS = ("stand_age", "ba", "qmd", "height", "softwood_share", "dstrb_years", "cut_years")
 const RX_STEP = 5                    # the stand's age is read again every 5 years of a cycle: the rules were fitted on intervals of about that length
@@ -96,7 +97,7 @@ function rx_parse(j; classes=nothing)
   oc = copy(j["owner_classes"]); given = String[]; changed = Dict{String,Vector{String}}()
   if classes !== nothing
     for (o, c) in _rx_plain(classes)
-      o in RX_OWNERS || error("harvest prescriptions: '$o' is not an owner class ($(join(RX_OWNERS, ", ")))")
+      (o in RX_OWNERS || o == RX_UNKNOWN) || error("harvest prescriptions: '$o' is not an owner class ($(join(RX_OWNERS, ", ")), $RX_UNKNOWN)")
       # what the run's class changes beside the rules' own numbers (those show in each rule's `edited`): the list itself and the planting step
       f = get(oc, o, Dict{String,Any}()); what = String[]
       String[String(get(r, "name", "")) for r in get(c, "rules", Any[])] == String[String(get(r, "name", "")) for r in get(f, "rules", Any[])] || push!(what, "the order or the number of the rules")

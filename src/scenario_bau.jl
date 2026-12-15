@@ -260,7 +260,7 @@ function bau_units(ps::ParamSet, act, umeta, plots, unit_state, warnings; seed::
                               "their age is the mean age of their trees and their forest type is unknown to the model")
   odd = owner == "map" ? count(b -> !(b.owner in BAU_OWNERS), units) : 0
   odd > 0 && push!(warnings, "business-as-usual harvest: $odd of $(length(umeta)) stands have an owner on the map that the survival model does not know (no owner data, tribal); " *
-                             "they are cut at the model's rates without an owner's effect (the prescriptions do not cut such stands)")
+                             "they are cut at the model's rates without an owner's effect (the prescriptions give such stands the rules of their class 'unknown')")
   drawn > 0 && push!(warnings, "business-as-usual harvest: the origin (planted or not) of $drawn of $(length(umeta)) stands is drawn at the start of every run from the chance their source gives (a map stand's chance of being planted)")
   units
 end
