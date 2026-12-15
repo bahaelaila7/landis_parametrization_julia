@@ -140,19 +140,26 @@ The other harvest generator (CONV C34), beside business as usual; a plan holds o
   ownership map of about 2022: family, corporate, federal, state and local). `federal_class` says which federal rules apply. A plot without a
   class, or of one the rules do not know, is not cut. The log's `acres_by_owner` holds the acres by class.
 - **`rules`** (optional): a run's own classes in place of the file's (the page's edited rules). A rule whose numbers or conditions differ from
-  its `fitted` copy is reported as edited (`model.edited` of the log).
-- **A cycle**: at its start each stand's rule is read (and again every 5 years of the cycle, with the stand older); the stand is cut in the cycle
-  with probability 1 - exp(-sum of the yearly rates); the kind by the rates' shares. The plots of one stand are decided together (area-weighted
-  mean of their rates). A clearcut (removing 95 % or more) takes every cohort, resets the stand's age and may be planted; any other cutting
-  leaves a residual basal area. Reserved land and owners the rules do not know are not cut. The years since a cutting are the run's own.
+  its `fitted` copy is reported as edited (`model.edited` of the log); a changed order, a rule taken out or added, and a changed planting step
+  are reported in `model.changed`. Refused: two rules of one name in a class, a forest-type condition that names nothing or a group the file
+  does not list (`forest_types`), a share outside 0 to 1.
+- **A cycle**: at its start each stand's rule is read (and again every 5 years of the cycle, with the stand older; the stand's values rounded to
+  the grid the rules were fitted on); the stand is cut in the cycle with probability 1 - exp(-sum of the yearly rates); the draw gives the 5-year
+  step and the kind by their rates' shares. The plots of one stand are decided together (area-weighted mean of the rates of the plots that can
+  be cut); each plot is then cut by the rule it meets at that step (the leading plot's where its own has no such cutting). A clearcut takes every
+  cohort (whatever share the rule records), resets the stand's age and may be planted (one draw a stand); any other cutting leaves a residual
+  basal area. Reserved plots and plots of an owner the rules do not know are never cut, also inside a stand that is. The years since a cutting
+  are the run's own (at most one short of "none on record").
+- **A rate** (`cut_a_year_pct`) is a yearly chance, fitted as one (C34 amendment 2): the rules file and the engine mean the same number.
 - **The stand's state** is read from the cohorts (`_rx_state`); age, origin, forest type and earlier cutting from the crew's record where the
-  unit is an inventory plot, else the cohorts' mean age, not planted, forest type unknown.
+  unit is an inventory plot, else the cohorts' mean age, not planted, forest type unknown (a plot's own `planted`, `forest_type`, `state` from
+  the caller go first). The rules file is read again when it changes on disk.
 - **The log** (the worker's `bau`): `generator: "prescriptions"`, `kinds`, per cycle the acres and units cut by kind (mean, least, most over
   replicates), `cut_by_rule`, `acres_by_rule_at_start`.
-- **Known gap**: a run of the fitted rules removes about 0.8 (Florida) and 0.75 (Georgia) of the volume FIADB reports as cut (C34, check R4);
+- **Known gap**: a run of the fitted rules removes about 0.78 (Florida) and 0.76 (Georgia) of the volume FIADB reports as cut (C34 amendment 2, check R4);
   `multiplier` scales every rate.
-- **Checks**: `tools/rx_selftest.jl` (the rules alone, no model: 20 checks) and `test/unit_scenario_rx.jl` (a cycle with stand-in stands, runs
-  on 60 plots, edited rules, replicates: 500 checks). HBAD4P does not take this action yet.
+- **Checks**: `tools/rx_selftest.jl` (the rules alone, no model: 27 checks), `test/unit_scenario_rx.jl` (a cycle with stand-in stands, mixed
+  stands, runs on 60 plots, edited rules, replicates: 1,214 checks) and `test/worker_rx.py` (the worker as Forest Explorer drives it). HBAD4P does not take this action yet.
 
 ## 4. Climate scenarios (PnET) — `src/climate_scenario.jl` (+ data in `/workspace/pan_climate`)
 PRISM monthly by EPA L4: observed 1895–2024, baseline extrapolation 2025–2150 (`pan_climate.duckdb`, benchmark and method

@@ -37,8 +37,7 @@ Base.@kwdef mutable struct ScenarioCache
   voleq::Union{Nothing,Dict{Tuple{String,String,String},VolEq}} = nothing   # volume-equation table
   spgrp::Union{Nothing,Dict{Int,Int}} = nothing                    # SPCD → FIA species group
   bau_model::Any = nothing                                         # the business-as-usual harvest model (scenario_bau.jl)
-  rx_rules_file::Any = nothing                                     # the harvest prescriptions' file as read (scenario_rx.jl)
-  rx_model::Any = nothing                                          # its rules
+  rx_rules_file::Any = nothing                                     # the harvest prescriptions: (the file's path, time and size; the file as read; its rules) (scenario_rx.jl)
   voleq_by_set::Dict{String,Vector{NTuple{2,VolEq}}} = Dict{String,Vector{NTuple{2,VolEq}}}()   # ParamSet.id → (tcuft, bdft) per global species
 end
 
@@ -622,7 +621,7 @@ function run_scenario(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=
     ned = sum(length(v) for v in values(rxm.about["edited"]); init=0)
     push!(warnings, "harvest prescriptions are experimental: stands are cut at random at the yearly rates of the first rule of their owner class they meet " *
                     "(rules fitted to FIA remeasurements, $(rxm.about["region"]); conv/DECISIONS.md C34)" * (ned > 0 ? "; $ned rule(s) of this run were edited" : "") *
-                    "; a run of the fitted rules removes about 0.8 of the volume FIA reports as cut in Florida and 0.75 in Georgia")
+                    "; a run of the fitted rules removes about 0.78 of the volume FIA reports as cut in Florida and 0.76 in Georgia")
     SP === PnETPlugin.PnET && push!(warnings, "harvest prescriptions with PnET-Succession: this engine has no establishment, so a clearcut stand that is not planted stays empty")
   elseif bact !== nothing
     start = [_bau_state(ps, usites(u)) for u in 1:nu]

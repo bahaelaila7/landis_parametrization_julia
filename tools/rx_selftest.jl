@@ -79,4 +79,36 @@ for o in R.RX_OWNERS, a in (0.0, 5.0, 15.0, 30.0, 80.0), b in (0.0, 40.0, 90.0, 
   global n0 += R.rx_match(m.classes[o], stand(age=a, ba=b, planted=pl, soft=sw, height=h)) == 0
 end
 check("the file's rules leave no stand without a rule", n0 == 0)
+
+# review round 1 (C34 amendment 2): the steps of a cycle, when a cutting falls, the rules' grid, what a run's class changes
+st = R.rx_steps(fam, stand(age=18.0), 10, 1.0, 99.0)
+check("steps: per 5 years the rule met there and its rates; the cycle's sums are theirs", length(st) == 2 && st[1][1] == 2 && st[2][1] == 1 && isapprox(st[1][2][2], 0.05) && isapprox(st[2][2][1], 0.20) &&
+      all(isapprox(sum(h[j] for (_, h) in st), H[j]) for j in 1:4))
+Hst = [h for (_, h) in st]; rng = MersenneTwister(11); N2 = 200_000; got2 = zeros(Int, 2, 4); none2 = 0
+for _ in 1:N2
+  s_, j_ = R.rx_draw_step(Hst, rand(rng), rand(rng)); j_ == 0 ? (global none2 += 1) : (got2[s_, j_] += 1)
+end
+tot2 = sum(sum, Hst); p2 = -expm1(-tot2)
+check("draw over the steps: the share cut is 1 - exp(-the summed rates); step and kind in proportion to their rates; never a kind without a rate",
+      abs(1 - none2 / N2 - p2) < 4 * sqrt(p2 * (1 - p2) / N2) && abs(got2[2, 1] / (N2 - none2) - 0.20 / tot2) < 0.01 && abs(got2[1, 2] / (N2 - none2) - 0.05 / tot2) < 0.01 && got2[1, 1] == 0 && sum(got2[:, 3:4]) == 0, string(got2))
+check("draw over the steps: no rate, never cut; the last number still names a kind with a rate", R.rx_draw_step([(0.0, 0.0, 0.0, 0.0)], 0.0, 0.5) == (0, 0) && R.rx_draw_step(Hst, 0.0, 0.9999999999) == (2, 2))
+g = m.about["grid"]; xs = R.rx_snap(stand(age=22.4, ba=53.49, qmd=8.26, soft=0.354), g)
+check("the rules' grid: a stand's values rounded to it (age and basal area to 1, diameter to 0.1, softwood share to 0.01); none on record and words untouched",
+      g["stand_age"] == 1.0 && xs.stand_age == 22.0 && xs.ba == 53.0 && isapprox(xs.qmd, 8.3) && isapprox(xs.softwood_share, 0.35) && xs.cut_years == 99.0 && xs.planted === true && xs.forest_type == stand().forest_type &&
+      isnan(R.rx_snap(stand(age=NaN), g).stand_age))
+sw = deepcopy(raw["owner_classes"]["family"]); sw["rules"] = vcat(sw["rules"][2:2], sw["rules"][1:1], sw["rules"][3:end]); ms = R.rx_parse(raw; classes=Dict{String,Any}("family" => sw))
+dl = deepcopy(raw["owner_classes"]["family"]); deleteat!(dl["rules"], 2); md = R.rx_parse(raw; classes=Dict{String,Any}("family" => dl))
+pp = deepcopy(raw["owner_classes"]["family"]); pp["planting"]["softwood before"]["share_planted"] = 0.1; mp = R.rx_parse(raw; classes=Dict{String,Any}("family" => pp))
+check("a run's class: a new order, a rule taken out and a changed planting step are said (no rule's own number changed); the same class given back changes nothing",
+      ms.about["changed"] == Dict("family" => ["the order or the number of the rules"]) && isempty(ms.about["edited"]) && md.about["changed"]["family"] == ["the order or the number of the rules"] &&
+      mp.about["changed"] == Dict("family" => ["the planting step"]) && isempty(R.rx_parse(raw; classes=Dict{String,Any}("family" => deepcopy(raw["owner_classes"]["family"]))).about["changed"]) && isempty(m.about["changed"]))
+refused(rules) = try; R.rx_parse(made(rules)); false; catch e; e isa ErrorException; end
+E1 = mk("E", Dict{String,Any}("forest_type" => Dict{String,Any}("in" => Any[])), Dict{String,Any}("thinning" => 1.0))
+E2 = mk("E", Dict{String,Any}("forest_type" => Dict{String,Any}("not_in" => Any["Oak hickory"])), Dict{String,Any}("thinning" => 1.0))
+E3 = mk("E", Dict{String,Any}("forest_type" => Dict{String,Any}("in" => Any["unknown", "Oak / hickory group"])), Dict{String,Any}("thinning" => 1.0))
+CC = mk("CC", Dict{String,Any}(), Dict{String,Any}("clearcut" => 2.0)); CC["removal"]["clearcut"] = nothing
+TH = mk("TH", Dict{String,Any}(), Dict{String,Any}("thinning" => 0.0)); TH["removal"]["thinning"]["share_of_basal_area"] = 1.5
+check("refused: a forest-type condition that names nothing, a name that is not a forest-type group of the file, two rules of one name, a share over 1 even at a rate of 0",
+      refused(Any[E1, C]) && refused(Any[E2, C]) && !refused(Any[E3, C]) && refused(Any[A, A, C]) && refused(Any[TH]) && length(m.about["rules"]) == 5 && length(raw["forest_types"]) >= 5)
+check("a clearcut needs no share: it clears the stand", !refused(Any[CC]))
 println("RX_SELFTEST_DONE ", length(fails), " failed"); exit(isempty(fails) ? 0 : 1)
