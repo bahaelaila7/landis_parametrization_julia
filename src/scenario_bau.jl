@@ -231,7 +231,7 @@ function bau_units(ps::ParamSet, act, umeta, plots, unit_state, warnings)
     x = get(given, m.cn, nothing)
     own = x !== nothing && get(x, :owner, nothing) !== nothing ? String(x.owner) : owner == "recorded" ? (r === nothing ? "unknown" : r.owner) : owner
     rsv = x !== nothing && get(x, :reserved, nothing) !== nothing ? Bool(x.reserved) : res == "recorded" ? (r !== nothing && r.reserved) : Bool(res)
-    push!(units, BauUnit(r === nothing ? unit_state[u].mean_age : r.stand_age, 0, r !== nothing && r.planted, r === nothing ? "unknown" : r.forest_type,
+    push!(units, BauUnit(x !== nothing && get(x, :stand_age, nothing) !== nothing ? Float64(x.stand_age) : r === nothing ? unit_state[u].mean_age : r.stand_age, 0, r !== nothing && r.planted, r === nothing ? "unknown" : r.forest_type,
                          r !== nothing && r.cut_before, r !== nothing && r.disturbed_before, own, rsv,
                          Float64(get(m, :siteclcd, 0)) > 0 ? Float64(m.siteclcd) : NaN,
                          (isnan(Float64(m.lon)) && r !== nothing) ? r.lat : Float64(m.lat), (isnan(Float64(m.lon)) && r !== nothing) ? r.lon : Float64(m.lon)))    # no place given: the plot's own
