@@ -1,6 +1,6 @@
 # Harvest prescriptions in the scenario engine (src/scenario_rx.jl, src/scenario_rx_rules.jl; conv/DECISIONS.md C34, check R5).
 #   a cycle with stand-in stands: the rates are the rules', a stand is decided as one, a clearcut resets the stand and may be planted,
-#   reserved land and unknown owners are not cut, the years since a cutting are the run's;
+#   reserved land is not cut; an owner the rules do not know takes the class `unknown` (not cut where the rules have no such class); the years since a cutting are the run's;
 #   a run: cuttings happen, are reported per cycle and by rule, are repeatable; edited rules are the ones used; replicates are the runs' mean.
 # The rules alone are checked without Pan by tools/rx_selftest.jl. The run needs the national FIA database (PAN_FIA_DB, READ_ONLY); skipped without it.
 module UnitScenarioRX
@@ -9,6 +9,7 @@ const P = Pan
 const YAML_PATH = joinpath(dirname(@__DIR__), "results", "params_yaml", "r4_hbad2_v2j.yaml")
 const RAW = P._rx_plain(JSON3.read(read(P.rx_rules_path(), String)))
 const MODEL = P.rx_parse(RAW)
+const RAW0 = merge(RAW, Dict{String,Any}("owner_classes" => Dict{String,Any}(k => v for (k, v) in RAW["owner_classes"] if k != P.RX_UNKNOWN)))      # a file of before C34 am. 4: no class for an owner not known
 
 rule(name, cond, rates; share=0.5, from="below") = Dict{String,Any}("name" => name, "if" => cond, "cut_a_year_pct" => rates,
   "removal" => Dict{String,Any}(k => Dict{String,Any}("share_of_basal_area" => (k == "clearcut" ? 1.0 : share), "from" => (k == "clearcut" ? "across" : from)) for k in P.RX_KINDS))
@@ -18,12 +19,13 @@ unit(; age=30.0, owner="family", reserved=false, cut0=99.0) = P.RxUnit(age, 0, t
 state(; ba=100.0, soft=0.9) = (ba=ba, qmd=8.0, height=60.0, softwood_share=soft, big_ba=0.9 * ba, mean_age=30.0)
 
 @testset "the file" begin
-  @test Set(keys(MODEL.classes)) == Set(P.RX_OWNERS) && isempty(MODEL.about["edited"])
+  @test !haskey(P.rx_parse(RAW0).classes, P.RX_UNKNOWN) && Set(keys(P.rx_parse(RAW0).classes)) == Set(P.RX_OWNERS)
+  @test Set(keys(MODEL.classes)) == union(Set(P.RX_OWNERS), Set([P.RX_UNKNOWN])) && isempty(MODEL.about["edited"])      # the six owner classes and the class of an owner not known (C34 am. 4)
   @test MODEL.trees_per_acre == 600 && MODEL.survival_percent == 80 && MODEL.none_years == 99
 end
 
 @testset "a cycle with stand-in stands" begin
-  m = P.rx_parse(RAW; classes=classes(Any[rule("A", Dict{String,Any}("stand_age" => Dict{String,Any}("over" => 20)), Dict{String,Any}("clearcut" => 6.0, "thinning" => 3.0); share=0.4, from="across"),
+  m = P.rx_parse(RAW0; classes=classes(Any[rule("A", Dict{String,Any}("stand_age" => Dict{String,Any}("over" => 20)), Dict{String,Any}("clearcut" => 6.0, "thinning" => 3.0); share=0.4, from="across"),
                                           rule("Z", Dict{String,Any}(), Dict{String,Any}())]))
   n = 4000; units = [unit(reserved=(i > 3000), owner=(i > 2000 && i <= 3000) ? "unknown" : "family", age=(i <= 1000 ? 30.0 : i <= 2000 ? 5.0 : 30.0)) for i in 1:n]
   did = Dict{Int,Any}(); planted = Dict{Int,Any}(); warns = String[]
@@ -33,6 +35,12 @@ end
   @test all(u -> u <= 1000, cut)                                                     # young stands meet only the rule without rates; unknown owners and reserved land are not cut
   @test all(isapprox(collect(Hs[u]), [0.3, 0.15, 0.0, 0.0]) for u in 1:1000) && all(sum(Hs[u]) == 0 for u in 1001:n) && all(at[u] == 1 for u in 1:1000) && all(at[u] == 2 for u in 1001:2000) && all(at[u] == 0 for u in 2001:n)
   p = -expm1(-0.45); @test abs(length(cut) / 1000 - p) < 4 * sqrt(p * (1 - p) / 1000)            # R5: the share cut in a cycle is the rule's
+  # C34 am. 4: with a class `unknown` in the rules, the units of an owner not known take ITS rules (here: all thinned), the others keep theirs
+  mu = P.rx_parse(RAW; classes=merge(classes(Any[rule("Z", Dict{String,Any}(), Dict{String,Any}())]),
+                                     Dict{String,Any}(P.RX_UNKNOWN => Dict{String,Any}("rules" => Any[rule("U", Dict{String,Any}(), Dict{String,Any}("thinning" => 100.0); share=0.3, from="below")], "planting" => Dict{String,Any}()))))
+  evu, Hu, atu = P.rx_cycle!(mu, units, u -> state(), Dict{String,Any}(), 0, 5, 11, groups, ones(n), (u, a) -> nothing, (u, a) -> nothing, Dict(131 => "PITA"), String[])
+  cutu = [u for u in 2001:3000 if evu[u] !== nothing]                               # a yearly chance of 100 % over 5 years: 1 - e^-5 of them
+  @test length(cutu) >= 970 && all(evu[u].kind == "thinning" && evu[u].rule == "U" for u in cutu) && all(evu[u] === nothing for u in vcat(1:2000, 3001:n)) && all(atu[u] == 1 for u in 2001:3000)
   cc = [u for u in cut if ev[u].kind == "clearcut"]; th = [u for u in cut if ev[u].kind == "thinning"]
   @test abs(length(cc) / length(cut) - 2 / 3) < 0.06 && length(cc) + length(th) == length(cut)
   @test all(u -> did[u]["removal"]["type"] == "clearcut" && planted[u] == Dict{String,Any}("species" => "PITA", "tpa" => 600.0, "survival" => 80.0), cc)
@@ -61,7 +69,7 @@ end
   e0, _, _ = P.rx_cycle!(m, [unit(reserved=true), unit(owner="unknown")], u -> state(), Dict{String,Any}("multiplier" => 50.0), 0, 5, 1, [("st", [1, 2])], [1.0, 1.0], (u, a) -> error("cut"), (u, a) -> error("planted"), Dict(131 => "PITA"), warns)
   @test all(isnothing, e0)
   # two owner classes in one stand: cut together, each plot by its own class's rule (what is taken, from where)
-  two = P.rx_parse(RAW; classes=merge(classes(Any[rule("A", Dict{String,Any}(), Dict{String,Any}("thinning" => 30.0); share=0.4, from="across")]),
+  two = P.rx_parse(RAW0; classes=merge(classes(Any[rule("A", Dict{String,Any}(), Dict{String,Any}("thinning" => 30.0); share=0.4, from="across")]),
     Dict{String,Any}("corporate" => Dict{String,Any}("rules" => Any[rule("K", Dict{String,Any}(), Dict{String,Any}("thinning" => 30.0); share=0.2, from="below")], "planting" => nothing))))
   did2 = Dict{Int,Any}(); e5, _, _ = P.rx_cycle!(two, [unit(), unit(owner="corporate")], u -> state(), Dict{String,Any}(), 0, 5, 1, [("st", [1, 2])], [1.0, 1.0], (u, a) -> (did2[u] = a), (u, a) -> nothing, Dict(131 => "PITA"), warns)
   @test e5[1].rule == "A" && e5[1].share == 0.4 && e5[2].rule == "K" && e5[2].share == 0.2 && did2[1]["removal"]["direction"] == "proportional" && did2[2]["removal"]["direction"] == "below" &&
@@ -145,13 +153,17 @@ else
     rti = Dict{String,Any}(); P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => "timber investment"))]); bau_out=rti)
     @test all(v -> v["inputs"]["owner"] == "timber investment", values(rti["start"])) && Set(e["rule"] for e in rti["events"]) ⊆ Set(r.name for r in MODEL.classes["timber investment"]) && !isempty(rti["events"])
     @test_throws ErrorException P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => "recorded", "private_class" => "tribal"))]))
-    # owner "map": the caller gives each plot its class (an ownership map knows federal land as one class); a class the rules do not know is not cut
+    # owner "map": the caller gives each plot its class (an ownership map knows federal land as one class); a class the rules do not know takes the class `unknown`
     pm = [(cn=c, acres=10.0, owner=("federal", "family", "non-forest")[1 + i % 3]) for (i, c) in enumerate(cns)]
     mp = Dict{String,Any}(); P.run_scenario(ps, pm, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => "map", "federal_class" => "other federal"))]); bau_out=mp)
-    @test Set(v["inputs"]["owner"] for v in values(mp["start"])) == Set(["other federal", "family", "non-forest"]) && mp["settings"]["owner"] == "map" && mp["settings"]["federal_class"] == "other federal"
-    @test all(v -> v["inputs"]["owner"] != "non-forest" || sum(v["H"]) == 0, values(mp["start"])) && sum(values(mp["acres_by_owner"])) ≈ 10.0 * length(cns) && haskey(mp["acres_by_owner"], "non-forest")
+    @test mp["settings"]["owner"] == "map" && mp["settings"]["federal_class"] == "other federal"
+    @test Set(v["inputs"]["owner"] for v in values(mp["start"])) == Set(["other federal", "family", "unknown"]) && sum(values(mp["acres_by_owner"])) ≈ 10.0 * length(cns) && haskey(mp["acres_by_owner"], "unknown")
+    @test any(v -> v["inputs"]["owner"] == "unknown" && sum(v["H"]) > 0, values(mp["start"]))                         # a class the rules do not know: the rules of the class `unknown` (C34 am. 4), no longer "not cut"
     m0 = Dict{String,Any}(); P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => "map"))]); bau_out=m0)
-    @test isempty(m0["events"]) && collect(keys(m0["acres_by_owner"])) == ["unknown"]          # no class given: nothing is cut
+    @test collect(keys(m0["acres_by_owner"])) == ["unknown"] && all(v -> v["inputs"]["owner"] == "unknown", values(m0["start"]))          # no class given: every unit is of the class `unknown`
+    @test Set(e["rule"] for e in m0["events"]) ⊆ Set(r.name for r in MODEL.classes[P.RX_UNKNOWN]) && any(v -> sum(v["H"]) > 0, values(m0["start"]))
+    old = Dict{String,Any}(); P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => P.RX_UNKNOWN))]); bau_out=old)       # the class can be asked for by name too
+    @test all(v -> v["inputs"]["owner"] == "unknown", values(old["start"])) && Set(e["rule"] for e in old["events"]) ⊆ Set(r.name for r in MODEL.classes[P.RX_UNKNOWN])
     @test_throws ErrorException P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => "map", "federal_class" => "federal"))]))
     @test_throws ErrorException P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => "private"))]))
     @test_throws ErrorException P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[act, Dict{String,Any}("kind" => "bau_harvest")]))

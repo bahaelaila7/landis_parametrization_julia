@@ -5,7 +5,7 @@
 #   {"kind": "rx_harvest", "owner": "family" | "corporate" | "timber investment" | "state and local" | "national forest" | "other federal" | "recorded" | "map",
 #    "private_class": "family" | "corporate" | "timber investment" (what a plot recorded as private is, with owner "recorded"; a plot's own `owner` goes first),
 #    "federal_class": "national forest" | "other federal" (what a plot given as "federal" is: owner "map", where the caller reads each plot's
-#                     class from an ownership map and gives it as the plot's `owner`; a plot without one, or of a class the rules do not know, is not cut),
+#                     class from an ownership map and gives it as the plot's `owner`; a plot without one, or of a class the rules do not know, takes the rules of the class `unknown`: every owner together, CONV C34 am. 4; with a file that has no such class it is not cut),
 #    "reserved": false | true | "recorded", "multiplier": 1.0, "replicates": 1, "state": "Georgia" (a plot's own `state` goes first),
 #    "rules": {owner class: {"rules": [...], "planting": {...}}}   (optional: the page's edited rules, in place of the file's for those classes)}
 #
@@ -58,7 +58,7 @@ function rx_units(ps::ParamSet, m::RxModel, act, umeta, plots, unit_state, warni
   cns = String[String(something(get(x, :veg_cn, nothing), x.cn)) for x in umeta]
   rec = any(x -> get(x, :gen, nothing) === nothing, umeta) ? bau_records(ps.scen, cns) : Dict{String,Any}()
   owner = String(get(act, "owner", "family")); pclass = String(get(act, "private_class", "family")); res = get(act, "reserved", false)
-  (owner in RX_OWNERS || owner in ("recorded", "map")) || error("rx_harvest: owner '$owner' is not one of $(RX_OWNERS), 'recorded' or 'map'")
+  (owner in RX_OWNERS || owner in ("recorded", "map", RX_UNKNOWN)) || error("rx_harvest: owner '$owner' is not one of $(RX_OWNERS), '$RX_UNKNOWN', 'recorded' or 'map'")
   pclass in RX_PRIVATE || error("rx_harvest: private_class '$pclass' is not one of $(RX_PRIVATE)")
   fclass = String(get(act, "federal_class", "national forest"))            # an ownership map knows federal land only as one class
   fclass in ("national forest", "other federal") || error("rx_harvest: federal_class '$fclass' is not national forest or other federal")
@@ -70,7 +70,7 @@ function rx_units(ps::ParamSet, m::RxModel, act, umeta, plots, unit_state, warni
     own = x !== nothing && get(x, :owner, nothing) !== nothing ? String(x.owner) : owner == "recorded" ? (r === nothing ? "unknown" : r.owner) :
           owner == "map" ? "unknown" : owner                               # "map": the caller gives each plot its owner class (read from an ownership map)
     own == "private" && (own = pclass); own == "federal" && (own = fclass)
-    own in RX_OWNERS || (unknown += 1)
+    own in RX_OWNERS || (unknown += 1; haskey(m.classes, RX_UNKNOWN) && (own = RX_UNKNOWN))      # no class the rules know (no owner data on the map, tribal land): the class of every owner together, where the file has it
     rsv = x !== nothing && get(x, :reserved, nothing) !== nothing ? Bool(x.reserved) : res == "recorded" ? (r !== nothing && r.reserved) : Bool(res)
     st = x !== nothing && get(x, :state, nothing) !== nothing ? String(x.state) : String(get(act, "state", "unknown"))
     age = x !== nothing && get(x, :stand_age, nothing) !== nothing ? Float64(x.stand_age) : r === nothing ? unit_state[u].mean_age : r.stand_age      # the caller's own word goes first
@@ -83,7 +83,8 @@ function rx_units(ps::ParamSet, m::RxModel, act, umeta, plots, unit_state, warni
   none > 0 && push!(warnings, "harvest prescriptions: $none of $(length(umeta)) units have no inventory record of their stand (age, origin, forest type, earlier cutting); " *
                               "their age is the mean age of their trees; unless the caller gives their origin or a chance of it they count as not planted (the rules for planted stands, the most cut, do not reach them) and their forest type is unknown to the rules")
   drawn > 0 && push!(warnings, "harvest prescriptions: the origin (planted or not) of $drawn of $(length(umeta)) stands is drawn at the start of every run from the chance their source gives (a map stand's chance of being planted)")
-  unknown > 0 && push!(warnings, "harvest prescriptions: $unknown of $(length(umeta)) units have no owner class the rules know; they are not cut")
+  unknown > 0 && push!(warnings, "harvest prescriptions: $unknown of $(length(umeta)) units have no owner class the rules know (no owner data, tribal land); " *
+                                 (haskey(m.classes, RX_UNKNOWN) ? "they take the rules of the class '$RX_UNKNOWN' (every owner together)" : "they are not cut (the rules' file has no class '$RX_UNKNOWN')"))
   units
 end
 
