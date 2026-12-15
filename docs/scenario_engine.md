@@ -119,6 +119,38 @@ not a prescription. **Experimental**: see "Checks" below.
     simulated stand's basal area and diameters after five and ten years against the real ones). The scenario stays experimental.
   - Of the model's own checks (C18), X2 is missed for "other cutting" forward in time (no better than one constant rate there).
 
+## 3c. Harvest prescriptions: rules a person can read and change — `src/scenario_rx.jl`, `src/scenario_rx_rules.jl`
+
+The other harvest generator (CONV C34), beside business as usual; a plan holds one or the other. Experimental.
+
+```json
+{"kind":"rx_harvest", "owner":"family|corporate|state and local|national forest|other federal|recorded", "private_class":"family|corporate",
+ "reserved":false, "multiplier":1.0, "replicates":1, "state":"Georgia",
+ "rules": {"family": {"rules":[...], "planting":{...}}}}
+```
+
+- **The rules file**: `data/harvest_rx_gafl.json` (a copy of `conv/results/harvest_rx/prescriptions_GAFL.json`, format `conv-harvest-rx/2`; `PAN_RX_RULES`
+  names another). Per owner class an ordered list of rules. **A stand takes the first rule whose conditions it meets** (as LANDIS-II Biomass
+  Harvest: a stand qualifies, then cohorts are removed, then it may be planted). Conditions: ranges (`over` < x <= `up_to`) on stand age, basal
+  area, mean diameter and height of the trees of 5 in and more, softwood share, years since a disturbance, years since a cutting; planted or not;
+  forest-type group and State in / not in. Action: per kind (clearcut, thinning, partial, other cut) the per cent of such stands cut in a year and
+  what the cutting removes (share of the basal area of the trees of 5 in and more; from below, across, from above). A class's planting step:
+  after a clearcut, the share planted and the species, by what stood before (softwood / hardwood); 600 trees an acre at 80 % survival (assumed).
+- **`rules`** (optional): a run's own classes in place of the file's (the page's edited rules). A rule whose numbers or conditions differ from
+  its `fitted` copy is reported as edited (`model.edited` of the log).
+- **A cycle**: at its start each stand's rule is read (and again every 5 years of the cycle, with the stand older); the stand is cut in the cycle
+  with probability 1 - exp(-sum of the yearly rates); the kind by the rates' shares. The plots of one stand are decided together (area-weighted
+  mean of their rates). A clearcut (removing 95 % or more) takes every cohort, resets the stand's age and may be planted; any other cutting
+  leaves a residual basal area. Reserved land and owners the rules do not know are not cut. The years since a cutting are the run's own.
+- **The stand's state** is read from the cohorts (`_rx_state`); age, origin, forest type and earlier cutting from the crew's record where the
+  unit is an inventory plot, else the cohorts' mean age, not planted, forest type unknown.
+- **The log** (the worker's `bau`): `generator: "prescriptions"`, `kinds`, per cycle the acres and units cut by kind (mean, least, most over
+  replicates), `cut_by_rule`, `acres_by_rule_at_start`.
+- **Known gap**: a run of the fitted rules removes about 0.8 (Florida) and 0.75 (Georgia) of the volume FIADB reports as cut (C34, check R4);
+  `multiplier` scales every rate.
+- **Checks**: `tools/rx_selftest.jl` (the rules alone, no model: 20 checks) and `test/unit_scenario_rx.jl` (a cycle with stand-in stands, runs
+  on 60 plots, edited rules, replicates: 500 checks). HBAD4P does not take this action yet.
+
 ## 4. Climate scenarios (PnET) — `src/climate_scenario.jl` (+ data in `/workspace/pan_climate`)
 PRISM monthly by EPA L4: observed 1895–2024, baseline extrapolation 2025–2150 (`pan_climate.duckdb`, benchmark and method
 choice in `/workspace/pan_climate/BENCHMARK.md`: AutoETS temperatures without trend, 1995–2024 precipitation climatology).

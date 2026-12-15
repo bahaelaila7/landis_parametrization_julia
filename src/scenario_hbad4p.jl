@@ -267,7 +267,7 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
     return results, ["HBAD4P: this engine starts from stand cohort tables; the plots of this request are FIA plot visits and were not simulated"]
   end
   append!(warnings, ps.meta.warnings)
-  _bau_action(plan) === nothing || push!(warnings, "HBAD4P: business-as-usual harvest is not available for this engine yet; that action was left out")
+  _bau_action(plan) === nothing || push!(warnings, "HBAD4P: business-as-usual harvest and harvest prescriptions are not available for this engine yet; that action was left out")
   info = gen_units(ps.scen, plots, warnings); acres = Dict(String(x.cn) => Float64(x.acres) for x in plots)
   meta = NamedTuple[]; stands = H4Stand[]; small = 0.0
   for r in info

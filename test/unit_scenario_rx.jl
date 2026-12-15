@@ -1,0 +1,132 @@
+# Harvest prescriptions in the scenario engine (src/scenario_rx.jl, src/scenario_rx_rules.jl; conv/DECISIONS.md C34, check R5).
+#   a cycle with stand-in stands: the rates are the rules', a stand is decided as one, a clearcut resets the stand and may be planted,
+#   reserved land and unknown owners are not cut, the years since a cutting are the run's;
+#   a run: cuttings happen, are reported per cycle and by rule, are repeatable; edited rules are the ones used; replicates are the runs' mean.
+# The rules alone are checked without Pan by tools/rx_selftest.jl. The run needs the national FIA database (PAN_FIA_DB, READ_ONLY); skipped without it.
+module UnitScenarioRX
+using Test, Pan, DuckDB, DataFrames, JSON3
+const P = Pan
+const YAML_PATH = joinpath(dirname(@__DIR__), "results", "params_yaml", "r4_hbad2_v2j.yaml")
+const RAW = P._rx_plain(JSON3.read(read(P.rx_rules_path(), String)))
+const MODEL = P.rx_parse(RAW)
+
+rule(name, cond, rates; share=0.5, from="below") = Dict{String,Any}("name" => name, "if" => cond, "cut_a_year_pct" => rates,
+  "removal" => Dict{String,Any}(k => Dict{String,Any}("share_of_basal_area" => (k == "clearcut" ? 1.0 : share), "from" => (k == "clearcut" ? "across" : from)) for k in P.RX_KINDS))
+classes(rules; planted=1.0) = Dict{String,Any}("family" => Dict{String,Any}("rules" => rules,
+  "planting" => Dict{String,Any}("softwood before" => Dict{String,Any}("share_planted" => planted, "species" => Dict{String,Any}("131" => 1.0)), "hardwood before" => nothing)))
+unit(; age=30.0, owner="family", reserved=false, cut0=99.0) = P.RxUnit(age, 0, true, "unknown", "Georgia", owner, reserved, cut0, 99.0, -1)
+state(; ba=100.0, soft=0.9) = (ba=ba, qmd=8.0, height=60.0, softwood_share=soft, big_ba=0.9 * ba, mean_age=30.0)
+
+@testset "the file" begin
+  @test Set(keys(MODEL.classes)) == Set(P.RX_OWNERS) && isempty(MODEL.about["edited"])
+  @test MODEL.trees_per_acre == 600 && MODEL.survival_percent == 80 && MODEL.none_years == 99
+end
+
+@testset "a cycle with stand-in stands" begin
+  m = P.rx_parse(RAW; classes=classes(Any[rule("A", Dict{String,Any}("stand_age" => Dict{String,Any}("over" => 20)), Dict{String,Any}("clearcut" => 6.0, "thinning" => 3.0); share=0.4, from="across"),
+                                          rule("Z", Dict{String,Any}(), Dict{String,Any}())]))
+  n = 4000; units = [unit(reserved=(i > 3000), owner=(i > 2000 && i <= 3000) ? "unknown" : "family", age=(i <= 1000 ? 30.0 : i <= 2000 ? 5.0 : 30.0)) for i in 1:n]
+  did = Dict{Int,Any}(); planted = Dict{Int,Any}(); warns = String[]
+  groups = [(string(i), [i]) for i in 1:n]
+  ev, Hs, at = P.rx_cycle!(m, units, u -> state(), Dict{String,Any}(), 0, 5, 11, groups, ones(n), (u, a) -> (did[u] = a), (u, a) -> (planted[u] = a), Dict(131 => "PITA"), warns)
+  cut = [u for u in 1:n if ev[u] !== nothing]
+  @test all(u -> u <= 1000, cut)                                                     # young stands meet only the rule without rates; unknown owners and reserved land are not cut
+  @test all(isapprox(collect(Hs[u]), [0.3, 0.15, 0.0, 0.0]) for u in 1:1000) && all(sum(Hs[u]) == 0 for u in 1001:n) && all(at[u] == 1 for u in 1:1000) && all(at[u] == 2 for u in 1001:2000) && all(at[u] == 0 for u in 2001:n)
+  p = -expm1(-0.45); @test abs(length(cut) / 1000 - p) < 4 * sqrt(p * (1 - p) / 1000)            # R5: the share cut in a cycle is the rule's
+  cc = [u for u in cut if ev[u].kind == "clearcut"]; th = [u for u in cut if ev[u].kind == "thinning"]
+  @test abs(length(cc) / length(cut) - 2 / 3) < 0.06 && length(cc) + length(th) == length(cut)
+  @test all(u -> did[u]["removal"]["type"] == "clearcut" && planted[u] == Dict{String,Any}("species" => "PITA", "tpa" => 600.0, "survival" => 80.0), cc)
+  @test all(u -> units[u].age == 0 && units[u].since == 0 && units[u].planted && units[u].cut_at == 0 && units[u].forest_type == "Loblolly / shortleaf pine group" && ev[u].planted == "PITA" && ev[u].rule == "A", cc)
+  @test all(u -> did[u]["removal"] == Dict{String,Any}("type" => "residual_ba", "value" => 100.0 - 0.4 * (0.9 * 100.0), "direction" => "proportional") && did[u]["selection"]["dbh_lo"] == 5.0 && !haskey(planted, u), th)
+  @test all(u -> units[u].age == 30 && units[u].cut_at == 0 && ev[u].share == 0.4, th) && isempty(warns)
+  @test P._rx_inputs(units[th[1]], state(), 5, 99.0).cut_years == 5 && P._rx_inputs(unit(cut0=3.0), state(), 10, 99.0).cut_years == 13 && P._rx_inputs(unit(), state(), 10, 99.0).cut_years == 99
+  # the next cycle: a clearcut stand is 5 years old (the rule without rates); a thinned stand is 35
+  ev2, Hs2, at2 = P.rx_cycle!(m, units, u -> state(), Dict{String,Any}("multiplier" => 2.0), 1, 5, 11, groups, ones(n), (u, a) -> nothing, (u, a) -> nothing, Dict(131 => "PITA"), warns)
+  @test all(at2[u] == 2 && ev2[u] === nothing for u in cc) && all(isapprox(collect(Hs2[u]), [0.6, 0.3, 0.0, 0.0]) for u in th)
+  # a stand of several units is decided as one, by the area-weighted mean of its units' rates
+  us = [unit(age=30.0), unit(age=5.0)]; evg = Any[]
+  for s in 1:400
+    e, H, _ = P.rx_cycle!(m, [unit(age=30.0), unit(age=5.0)], u -> state(), Dict{String,Any}(), 0, 5, s, [("st", [1, 2])], [3.0, 1.0], (u, a) -> nothing, (u, a) -> nothing, Dict(131 => "PITA"), warns)
+    push!(evg, e); @test (e[1] === nothing) == (e[2] === nothing) && (e[1] === nothing || e[1].kind == e[2].kind)
+  end
+  pg = -expm1(-0.45 * 0.75); @test abs(count(e -> e[1] !== nothing, evg) / 400 - pg) < 4 * sqrt(pg * (1 - pg) / 400)
+  # planted, but the species is not in the parameter set: said, left to seed in; hardwood before: no planting step, never planted
+  w2 = String[]; e3, _, _ = P.rx_cycle!(m, [unit() for _ in 1:300], u -> state(), Dict{String,Any}("multiplier" => 20.0), 0, 5, 3, [(string(i), [i]) for i in 1:300], ones(300), (u, a) -> nothing, (u, a) -> error("planted"), Dict(111 => "PIEL"), w2)
+  @test any(e -> e !== nothing && e.kind == "clearcut" && e.planted == "", e3) && !isempty(w2)
+  e4, _, _ = P.rx_cycle!(m, [unit() for _ in 1:300], u -> state(soft=0.1), Dict{String,Any}("multiplier" => 20.0), 0, 5, 3, [(string(i), [i]) for i in 1:300], ones(300), (u, a) -> nothing, (u, a) -> error("planted"), Dict(131 => "PITA"), String[])
+  @test any(e -> e !== nothing && e.kind == "clearcut", e4)
+  @test_throws ErrorException P.rx_cycle!(m, [unit()], u -> state(), Dict{String,Any}("multiplier" => 0.0), 0, 5, 1, [("a", [1])], [1.0], (u, a) -> nothing, (u, a) -> nothing, Dict(131 => "PITA"), String[])
+  # the log: by kind, by rule, the acres by rule at the start; several runs as one
+  log = P._rx_log(m, Dict{String,Any}("diagnostics" => true), Any[(cycle=0, events=ev, H=Hs, rule=at)], string.(1:n), ones(n), 5, [Dict{String,Any}() for _ in 1:n], units)
+  @test log["kinds"] == collect(P.RX_KINDS) && log["generator"] == "prescriptions" && log["cycles"][1]["acres"]["clearcut"] == length(cc) && log["cut_by_rule"]["A"]["units"] == length(cut)
+  @test log["acres_by_rule_at_start"] == Dict("A" => 1000.0, "Z" => 1000.0, "no rule" => 1000.0, "reserved" => 1000.0) && length(log["events"]) == length(cut) && log["model"]["edited"]["family"] == ["A", "Z"]
+  s2 = P._bau_summary([log, log]); @test s2["replicates"] == 2 && s2["cycles"][1]["acres"]["thinning"] == length(th) && s2["cut_by_rule"]["A"]["acres"] == length(cut) && length(s2["events"]) == 2 * length(cut)
+end
+
+const SCEN = P.ScenarioConfig()
+if !isfile(SCEN.fia_db)
+  @info "unit_scenario_rx: no FIA database at $(SCEN.fia_db); the run is skipped"
+else
+  db = DuckDB.DB(SCEN.fia_db; readonly=true); con = DuckDB.DBInterface.connect(db)
+  cns = String.(DataFrame(DuckDB.DBInterface.execute(con, """SELECT p.CN cn FROM PLOT p JOIN (SELECT DISTINCT plt_cn k FROM $(SCEN.cohort_table) WHERE epa_l3 IN ('8.3.5','8.5.3')) c
+      ON c.k = concat_ws('_', p.STATECD, p.UNITCD, p.COUNTYCD, p.PLOT) WHERE p.INVYR BETWEEN 2012 AND 2019 AND p.STATECD = 13 ORDER BY p.CN LIMIT 60""")).cn)
+  DuckDB.DBInterface.close!(con); DuckDB.close(db)
+  ps = P.load_paramset(read(YAML_PATH, String), SCEN)
+  plots = [(cn=c, acres=10.0) for c in cns]
+  act = Dict{String,Any}("kind" => "rx_harvest", "owner" => "corporate", "multiplier" => 6.0, "diagnostics" => true)       # six times the rates: enough cuttings in 60 plots to test on
+  plan = Dict{String,Any}("cycles" => 4, "period" => 5, "actions" => Any[act])
+
+  @testset "a run under the prescriptions" begin
+    log = Dict{String,Any}()
+    res, warns = P.run_scenario(ps, plots, plan; seed=7, bau_out=log)
+    ok = [cn for cn in cns if res[cn].status == "ok"]
+    @test length(ok) >= 40 && any(w -> occursin("harvest prescriptions are experimental", w), warns)
+    @test length(log["cycles"]) == 4 && [c["cycle"] for c in log["cycles"]] == [0, 1, 2, 3] && log["generator"] == "prescriptions"
+    ev = log["events"]; names = Set(r.name for r in MODEL.classes["corporate"])
+    @test length(ev) >= 10 && all(e -> e["kind"] in P.RX_KINDS && e["rule"] in names, ev)
+    @test sum(sum(values(c["acres"])) for c in log["cycles"]) ≈ 10.0 * length(ev) ≈ sum(v["acres"] for v in values(log["cut_by_rule"]))
+    @test sum(values(log["acres_by_rule_at_start"])) ≈ 10.0 * length(log["start"])
+    for e in ev
+      e["kind"] == "clearcut" || continue
+      m = res[e["cn"]].metrics
+      @test m[e["cycle"] + 1].tcuft == 0 || m[e["cycle"] + 1].rem_tcuft > 0
+    end
+    @test all(v -> v["inputs"]["owner"] == "corporate" && (v["rule"] == 0 || sum(v["H"]) >= 0), values(log["start"]))
+    @test all(isfinite(getfield(m, f)) for cn in ok for m in res[cn].metrics for f in fieldnames(P.SCMetrics))
+    log2 = Dict{String,Any}(); res2, _ = P.run_scenario(ps, plots, plan; seed=7, bau_out=log2)
+    @test log2["events"] == ev && all(res2[cn].metrics[end].ba == res[cn].metrics[end].ba for cn in ok)
+    log3 = Dict{String,Any}(); P.run_scenario(ps, plots, plan; seed=8, bau_out=log3)
+    @test log3["events"] != ev && [v["H"] for v in values(log3["start"])] == [v["H"] for v in values(log["start"])]
+    none = Dict{String,Any}("cycles" => 4, "period" => 5, "actions" => Any[])
+    res0, _ = P.run_scenario(ps, plots, none; seed=7)
+    @test sum(res[cn].metrics[end].ba for cn in ok) < sum(res0[cn].metrics[end].ba for cn in ok)
+  end
+
+  @testset "edited rules are the ones used; the owner class; one generator a plan" begin
+    never = Dict{String,Any}("corporate" => Dict{String,Any}("rules" => Any[rule("none", Dict{String,Any}(), Dict{String,Any}())], "planting" => Dict{String,Any}()))
+    l0 = Dict{String,Any}(); P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 2, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("rules" => never))]); seed=7, bau_out=l0)
+    @test isempty(l0["events"]) && l0["model"]["edited"] == Dict("corporate" => ["none"]) && l0["model"]["classes_given_by_the_run"] == ["corporate"]
+    all_ = Dict{String,Any}("corporate" => Dict{String,Any}("rules" => Any[rule("all", Dict{String,Any}(), Dict{String,Any}("thinning" => 100.0); share=0.3, from="above")], "planting" => Dict{String,Any}()))
+    l1 = Dict{String,Any}(); P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("rules" => all_, "multiplier" => 1.0))]); seed=7, bau_out=l1)
+    @test length(l1["events"]) >= 0.95 * length(l1["start"]) && all(e -> e["kind"] == "thinning" && e["share"] == 0.3 && e["rule"] == "all", l1["events"])
+    nf = Dict{String,Any}(); P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => "national forest"))]); bau_out=nf)
+    co = Dict{String,Any}(); P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[act]); bau_out=co)
+    @test sum(sum(v["H"]) for v in values(nf["start"])) < sum(sum(v["H"]) for v in values(co["start"]))
+    rec = Dict{String,Any}(); P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => "recorded", "private_class" => "family", "reserved" => "recorded"))]); bau_out=rec)
+    @test Set(v["inputs"]["owner"] for v in values(rec["start"])) ⊆ Set(["family", "national forest", "other federal", "state and local", "unknown"])
+    @test_throws ErrorException P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => "private"))]))
+    @test_throws ErrorException P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[act, Dict{String,Any}("kind" => "bau_harvest")]))
+  end
+
+  @testset "replicates are the runs' mean" begin
+    logr = Dict{String,Any}()
+    resr, _ = P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 4, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("replicates" => 3))]); seed=7, bau_out=logr)
+    singles = [(l = Dict{String,Any}(); (P.run_scenario(ps, plots, plan; seed=7 + r, bau_out=l)[1], l)) for r in 0:2]
+    cn = first(c for c in cns if resr[c].status == "ok")
+    @test resr[cn].metrics[end].ba ≈ sum(s[1][cn].metrics[end].ba for s in singles) / 3
+    @test logr["replicates"] == 3 && logr["kinds"] == collect(P.RX_KINDS)
+    @test logr["cycles"][2]["acres"]["clearcut"] ≈ sum(s[2]["cycles"][2]["acres"]["clearcut"] for s in singles) / 3
+    @test sum(v["acres"] for v in values(logr["cut_by_rule"])) ≈ sum(sum(values(c["acres"])) for c in logr["cycles"])
+  end
+end
+end

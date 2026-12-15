@@ -1,0 +1,3508 @@
+{
+ "format": "conv-harvest-rx/2",
+ "region": "GAFL",
+ "made_by": "conv/python/harvest_rx.py prescribe (C34)",
+ "kinds": [
+  "clearcut",
+  "thinning",
+  "partial",
+  "other cut"
+ ],
+ "reading": "A stand takes the FIRST rule of its owner class whose conditions it meets; the last rule of a class has no conditions. cut_a_year_pct: the share of such stands cut in a year, by kind. removal: what a cutting of the kind takes. A number that differs from the rule's `fitted` copy is an edit.",
+ "columns": {
+  "stand_age": {
+   "label": "stand age",
+   "unit": "yr",
+   "grid": 1.0
+  },
+  "ba": {
+   "label": "basal area",
+   "unit": "ft2/ac",
+   "grid": 1.0
+  },
+  "qmd": {
+   "label": "mean diameter of the trees of 5 in and more",
+   "unit": "in",
+   "grid": 0.1
+  },
+  "height": {
+   "label": "height of the trees of 5 in and more (weighted by basal area)",
+   "unit": "ft",
+   "grid": 1.0
+  },
+  "softwood_share": {
+   "label": "softwood share of the basal area (trees of 5 in and more)",
+   "unit": "",
+   "grid": 0.01
+  },
+  "dstrb_years": {
+   "label": "years since a disturbance",
+   "unit": "yr",
+   "grid": 1.0,
+   "none_on_record": 99.0
+  },
+  "cut_years": {
+   "label": "years since a cutting",
+   "unit": "yr",
+   "grid": 1.0,
+   "none_on_record": 99.0
+  }
+ },
+ "conditions": {
+  "over": "the value is greater than",
+  "up_to": "the value is at most",
+  "planted": "true / false",
+  "forest_type": "in / not_in: FIA forest-type groups",
+  "state": "in / not_in: States"
+ },
+ "removal_from": {
+  "below": "the smallest trees first",
+  "across": "every size alike",
+  "above": "the largest trees first"
+ },
+ "owner_raster": "2022",
+ "years_on_record_without_a_year": {
+  "dstrb_years": 2.0,
+  "cut_years": 3.0
+ },
+ "planting_defaults": {
+  "trees_per_acre": 600,
+  "survival_percent": 80,
+  "source": "assumed: Forest Explorer's planting defaults, as the survival model's generator (C18); not measured"
+ },
+ "owner_classes": {
+  "family": {
+   "fitted": {
+    "intervals": 15619.0,
+    "rows": 24295,
+    "plots": 5542,
+    "stand_years": 82982.9,
+    "cuttings": 2558.9,
+    "cut_a_year_pct": {
+     "clearcut": 1.395,
+     "thinning": 1.211,
+     "partial": 0.382,
+     "other cut": 0.095
+    },
+    "any_cut_a_year_pct": 3.084,
+    "standard_error": 0.053,
+    "removal": {
+     "clearcut": {
+      "events": 1154.2,
+      "share_of_basal_area": 1.0,
+      "share_quartiles": [
+       0.813,
+       1.0
+      ],
+      "cut_over_stand_diameter": 1.0,
+      "from": "across",
+      "softwood_share_of_cut": 0.958
+     },
+     "thinning": {
+      "events": 997.8,
+      "share_of_basal_area": 0.46,
+      "share_quartiles": [
+       0.311,
+       0.581
+      ],
+      "cut_over_stand_diameter": 0.968,
+      "from": "across",
+      "softwood_share_of_cut": 1.0
+     },
+     "partial": {
+      "events": 315.0,
+      "share_of_basal_area": 0.515,
+      "share_quartiles": [
+       0.247,
+       0.803
+      ],
+      "cut_over_stand_diameter": 1.003,
+      "from": "across",
+      "softwood_share_of_cut": 0.903
+     },
+     "other cut": {
+      "events": 72.2,
+      "share_of_basal_area": 0.318,
+      "share_quartiles": [
+       0.059,
+       0.712
+      ],
+      "cut_over_stand_diameter": 1.0,
+      "from": "across",
+      "softwood_share_of_cut": 1.0
+     }
+    },
+    "min_leaf": 79,
+    "max_leaves": 12,
+    "pruning": 0.001853,
+    "pruning_table": [
+     [
+      0.0,
+      12,
+      0.52762,
+      0.00098
+     ],
+     [
+      0.00072,
+      12,
+      0.52762,
+      0.00098
+     ],
+     [
+      0.001621,
+      11,
+      0.52787,
+      0.001
+     ],
+     [
+      0.001805,
+      10,
+      0.52837,
+      0.00065
+     ],
+     [
+      0.001853,
+      9,
+      0.52828,
+      0.00068
+     ],
+     [
+      0.002522,
+      8,
+      0.5299,
+      0.00089
+     ],
+     [
+      0.003878,
+      7,
+      0.53397,
+      0.00108
+     ],
+     [
+      0.004631,
+      6,
+      0.53504,
+      0.00109
+     ],
+     [
+      0.005553,
+      5,
+      0.53691,
+      0.00097
+     ],
+     [
+      0.008971,
+      4,
+      0.54021,
+      0.00074
+     ],
+     [
+      0.019759,
+      3,
+      0.54682,
+      0.00099
+     ],
+     [
+      0.056785,
+      2,
+      0.5659,
+      0.00189
+     ],
+     [
+      0.086396,
+      1,
+      0.60351,
+      0.01511
+     ]
+    ],
+    "forest_types_as_columns": [
+     "Loblolly / shortleaf pine group",
+     "Longleaf / slash pine group",
+     "Oak / gum / cypress group",
+     "Oak / hickory group",
+     "Oak / pine group"
+    ],
+    "held_out": {
+     "intervals": 3801.7,
+     "cuttings": 625.3,
+     "log_loss_rules": 0.52904,
+     "log_loss_class_rate": 0.62733,
+     "share_removed": 0.1567,
+     "rules_with_held_out_rate_inside_the_train_interval": [
+      6,
+      9
+     ],
+     "rules_whose_held_out_and_train_rates_differ_by_under_1.96_of_both_errors": [
+      8,
+      9
+     ]
+    }
+   },
+   "rules": [
+    {
+     "name": "F1",
+     "if": {
+      "planted": true,
+      "stand_age": {
+       "over": 10.0,
+       "up_to": 22.0
+      },
+      "ba": {
+       "over": 86.0
+      }
+     },
+     "text": "planted AND stand age over 10 yr up to 22 yr AND basal area over 86 ft2/ac",
+     "cut_a_year_pct": {
+      "clearcut": 2.924,
+      "thinning": 7.085,
+      "partial": 0.261,
+      "other cut": 0.061
+     },
+     "removal": {
+      "clearcut": {
+       "events": 157.6,
+       "share_of_basal_area": 1.0,
+       "share_quartiles": [
+        0.969,
+        1.0
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "thinning": {
+       "events": 382.0,
+       "share_of_basal_area": 0.501,
+       "share_quartiles": [
+        0.397,
+        0.618
+       ],
+       "cut_over_stand_diameter": 0.971,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "partial": {
+       "events": 14.1,
+       "share_of_basal_area": 0.728,
+       "share_quartiles": [
+        0.528,
+        0.915
+       ],
+       "cut_over_stand_diameter": 0.987,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "other cut": {
+       "events": 72.2,
+       "share_of_basal_area": 0.318,
+       "share_quartiles": [
+        0.059,
+        0.712
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "class"
+      }
+     },
+     "source": "fitted",
+     "fitted": {
+      "intervals": 1022.8,
+      "stand_years": 5390.8,
+      "cuttings": 557.0,
+      "share_of_class": 0.0655,
+      "cut_a_year_pct": {
+       "clearcut": 2.924,
+       "thinning": 7.085,
+       "partial": 0.261,
+       "other cut": 0.061
+      },
+      "any_cut_a_year_pct": 10.332,
+      "interval_95": [
+       9.589,
+       11.075
+      ],
+      "removal": {
+       "clearcut": {
+        "events": 157.6,
+        "share_of_basal_area": 1.0,
+        "share_quartiles": [
+         0.969,
+         1.0
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "thinning": {
+        "events": 382.0,
+        "share_of_basal_area": 0.501,
+        "share_quartiles": [
+         0.397,
+         0.618
+        ],
+        "cut_over_stand_diameter": 0.971,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "partial": {
+        "events": 14.1,
+        "share_of_basal_area": 0.728,
+        "share_quartiles": [
+         0.528,
+         0.915
+        ],
+        "cut_over_stand_diameter": 0.987,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "other cut": {
+        "events": 72.2,
+        "share_of_basal_area": 0.318,
+        "share_quartiles": [
+         0.059,
+         0.712
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "class"
+       }
+      },
+      "held_out": {
+       "intervals": 267.8,
+       "cut_a_year_pct": {
+        "clearcut": 2.397,
+        "thinning": 6.861,
+        "partial": 0.358,
+        "other cut": 0.178
+       },
+       "any_cut_a_year_pct": 9.794
+      },
+      "if": {
+       "planted": true,
+       "stand_age": {
+        "over": 10.0,
+        "up_to": 22.0
+       },
+       "ba": {
+        "over": 86.0
+       }
+      }
+     }
+    },
+    {
+     "name": "F2",
+     "if": {
+      "planted": true,
+      "stand_age": {
+       "over": 22.0
+      }
+     },
+     "text": "planted AND stand age over 22 yr",
+     "cut_a_year_pct": {
+      "clearcut": 4.746,
+      "thinning": 2.797,
+      "partial": 0.411,
+      "other cut": 0.3
+     },
+     "removal": {
+      "clearcut": {
+       "events": 328.5,
+       "share_of_basal_area": 1.0,
+       "share_quartiles": [
+        0.934,
+        1.0
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "thinning": {
+       "events": 192.8,
+       "share_of_basal_area": 0.403,
+       "share_quartiles": [
+        0.292,
+        0.544
+       ],
+       "cut_over_stand_diameter": 0.952,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "partial": {
+       "events": 28.4,
+       "share_of_basal_area": 0.688,
+       "share_quartiles": [
+        0.41,
+        0.894
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "other cut": {
+       "events": 19.9,
+       "share_of_basal_area": 0.555,
+       "share_quartiles": [
+        0.207,
+        0.78
+       ],
+       "cut_over_stand_diameter": 0.999,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      }
+     },
+     "source": "fitted",
+     "fitted": {
+      "intervals": 1280.7,
+      "stand_years": 6920.3,
+      "cuttings": 571.3,
+      "share_of_class": 0.082,
+      "cut_a_year_pct": {
+       "clearcut": 4.746,
+       "thinning": 2.797,
+       "partial": 0.411,
+       "other cut": 0.3
+      },
+      "any_cut_a_year_pct": 8.255,
+      "interval_95": [
+       7.673,
+       8.837
+      ],
+      "removal": {
+       "clearcut": {
+        "events": 328.5,
+        "share_of_basal_area": 1.0,
+        "share_quartiles": [
+         0.934,
+         1.0
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "thinning": {
+        "events": 192.8,
+        "share_of_basal_area": 0.403,
+        "share_quartiles": [
+         0.292,
+         0.544
+        ],
+        "cut_over_stand_diameter": 0.952,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "partial": {
+        "events": 28.4,
+        "share_of_basal_area": 0.688,
+        "share_quartiles": [
+         0.41,
+         0.894
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "other cut": {
+        "events": 19.9,
+        "share_of_basal_area": 0.555,
+        "share_quartiles": [
+         0.207,
+         0.78
+        ],
+        "cut_over_stand_diameter": 0.999,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       }
+      },
+      "held_out": {
+       "intervals": 292.2,
+       "cut_a_year_pct": {
+        "clearcut": 5.257,
+        "thinning": 3.009,
+        "partial": 0.278,
+        "other cut": 0.183
+       },
+       "any_cut_a_year_pct": 8.728
+      },
+      "if": {
+       "planted": true,
+       "stand_age": {
+        "over": 22.0
+       }
+      }
+     }
+    },
+    {
+     "name": "F3",
+     "if": {
+      "planted": true,
+      "stand_age": {
+       "over": 10.0,
+       "up_to": 22.0
+      },
+      "ba": {
+       "up_to": 86.0
+      }
+     },
+     "text": "planted AND stand age over 10 yr up to 22 yr AND basal area up to 86 ft2/ac",
+     "cut_a_year_pct": {
+      "clearcut": 1.924,
+      "thinning": 3.727,
+      "partial": 0.328,
+      "other cut": 0.292
+     },
+     "removal": {
+      "clearcut": {
+       "events": 87.2,
+       "share_of_basal_area": 1.0,
+       "share_quartiles": [
+        0.97,
+        1.0
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "thinning": {
+       "events": 168.3,
+       "share_of_basal_area": 0.414,
+       "share_quartiles": [
+        0.294,
+        0.516
+       ],
+       "cut_over_stand_diameter": 0.969,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "partial": {
+       "events": 14.8,
+       "share_of_basal_area": 0.737,
+       "share_quartiles": [
+        0.446,
+        0.876
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "other cut": {
+       "events": 13.2,
+       "share_of_basal_area": 0.324,
+       "share_quartiles": [
+        0.0,
+        0.899
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      }
+     },
+     "source": "fitted",
+     "fitted": {
+      "intervals": 837.8,
+      "stand_years": 4531.3,
+      "cuttings": 284.1,
+      "share_of_class": 0.0536,
+      "cut_a_year_pct": {
+       "clearcut": 1.924,
+       "thinning": 3.727,
+       "partial": 0.328,
+       "other cut": 0.292
+      },
+      "any_cut_a_year_pct": 6.27,
+      "interval_95": [
+       5.647,
+       6.894
+      ],
+      "removal": {
+       "clearcut": {
+        "events": 87.2,
+        "share_of_basal_area": 1.0,
+        "share_quartiles": [
+         0.97,
+         1.0
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "thinning": {
+        "events": 168.3,
+        "share_of_basal_area": 0.414,
+        "share_quartiles": [
+         0.294,
+         0.516
+        ],
+        "cut_over_stand_diameter": 0.969,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "partial": {
+        "events": 14.8,
+        "share_of_basal_area": 0.737,
+        "share_quartiles": [
+         0.446,
+         0.876
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "other cut": {
+        "events": 13.2,
+        "share_of_basal_area": 0.324,
+        "share_quartiles": [
+         0.0,
+         0.899
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       }
+      },
+      "held_out": {
+       "intervals": 202.6,
+       "cut_a_year_pct": {
+        "clearcut": 1.897,
+        "thinning": 3.658,
+        "partial": 0.215,
+        "other cut": 0.297
+       },
+       "any_cut_a_year_pct": 6.068
+      },
+      "if": {
+       "planted": true,
+       "stand_age": {
+        "over": 10.0,
+        "up_to": 22.0
+       },
+       "ba": {
+        "up_to": 86.0
+       }
+      }
+     }
+    },
+    {
+     "name": "F4",
+     "if": {
+      "planted": true,
+      "stand_age": {
+       "up_to": 10.0
+      },
+      "ba": {
+       "over": 53.0
+      }
+     },
+     "text": "planted AND stand age up to 10 yr AND basal area over 53 ft2/ac",
+     "cut_a_year_pct": {
+      "clearcut": 0.729,
+      "thinning": 3.089,
+      "partial": 0.215,
+      "other cut": 0.056
+     },
+     "removal": {
+      "clearcut": {
+       "events": 14.0,
+       "share_of_basal_area": 0.736,
+       "share_quartiles": [
+        0.404,
+        1.0
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "thinning": {
+       "events": 59.5,
+       "share_of_basal_area": 0.501,
+       "share_quartiles": [
+        0.352,
+        0.588
+       ],
+       "cut_over_stand_diameter": 0.988,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "partial": {
+       "events": 315.0,
+       "share_of_basal_area": 0.515,
+       "share_quartiles": [
+        0.247,
+        0.803
+       ],
+       "cut_over_stand_diameter": 1.003,
+       "from": "across",
+       "softwood_share_of_cut": 0.903,
+       "basis": "class"
+      },
+      "other cut": {
+       "events": 72.2,
+       "share_of_basal_area": 0.318,
+       "share_quartiles": [
+        0.059,
+        0.712
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "class"
+      }
+     },
+     "source": "fitted",
+     "fitted": {
+      "intervals": 367.4,
+      "stand_years": 1925.4,
+      "cuttings": 78.7,
+      "share_of_class": 0.0235,
+      "cut_a_year_pct": {
+       "clearcut": 0.729,
+       "thinning": 3.089,
+       "partial": 0.215,
+       "other cut": 0.056
+      },
+      "any_cut_a_year_pct": 4.088,
+      "interval_95": [
+       3.306,
+       4.871
+      ],
+      "removal": {
+       "clearcut": {
+        "events": 14.0,
+        "share_of_basal_area": 0.736,
+        "share_quartiles": [
+         0.404,
+         1.0
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "thinning": {
+        "events": 59.5,
+        "share_of_basal_area": 0.501,
+        "share_quartiles": [
+         0.352,
+         0.588
+        ],
+        "cut_over_stand_diameter": 0.988,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "partial": {
+        "events": 315.0,
+        "share_of_basal_area": 0.515,
+        "share_quartiles": [
+         0.247,
+         0.803
+        ],
+        "cut_over_stand_diameter": 1.003,
+        "from": "across",
+        "softwood_share_of_cut": 0.903,
+        "basis": "class"
+       },
+       "other cut": {
+        "events": 72.2,
+        "share_of_basal_area": 0.318,
+        "share_quartiles": [
+         0.059,
+         0.712
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "class"
+       }
+      },
+      "held_out": {
+       "intervals": 85.4,
+       "cut_a_year_pct": {
+        "clearcut": 0.756,
+        "thinning": 2.067,
+        "partial": 0.195,
+        "other cut": 0.176
+       },
+       "any_cut_a_year_pct": 3.193
+      },
+      "if": {
+       "planted": true,
+       "stand_age": {
+        "up_to": 10.0
+       },
+       "ba": {
+        "over": 53.0
+       }
+      }
+     }
+    },
+    {
+     "name": "F5",
+     "if": {
+      "planted": false,
+      "softwood_share": {
+       "over": 0.43
+      },
+      "height": {
+       "over": 47.0
+      }
+     },
+     "text": "not planted AND softwood share of the basal area over 0.43 AND height over 47 ft",
+     "cut_a_year_pct": {
+      "clearcut": 1.698,
+      "thinning": 0.709,
+      "partial": 0.669,
+      "other cut": 0.111
+     },
+     "removal": {
+      "clearcut": {
+       "events": 283.7,
+       "share_of_basal_area": 0.979,
+       "share_quartiles": [
+        0.839,
+        1.0
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 0.891,
+       "basis": "rule"
+      },
+      "thinning": {
+       "events": 118.4,
+       "share_of_basal_area": 0.425,
+       "share_quartiles": [
+        0.23,
+        0.587
+       ],
+       "cut_over_stand_diameter": 0.961,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "partial": {
+       "events": 111.8,
+       "share_of_basal_area": 0.608,
+       "share_quartiles": [
+        0.369,
+        0.837
+       ],
+       "cut_over_stand_diameter": 1.021,
+       "from": "across",
+       "softwood_share_of_cut": 0.949,
+       "basis": "rule"
+      },
+      "other cut": {
+       "events": 18.5,
+       "share_of_basal_area": 0.395,
+       "share_quartiles": [
+        0.107,
+        0.746
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      }
+     },
+     "source": "fitted",
+     "fitted": {
+      "intervals": 3142.6,
+      "stand_years": 16706.9,
+      "cuttings": 532.4,
+      "share_of_class": 0.2012,
+      "cut_a_year_pct": {
+       "clearcut": 1.698,
+       "thinning": 0.709,
+       "partial": 0.669,
+       "other cut": 0.111
+      },
+      "any_cut_a_year_pct": 3.187,
+      "interval_95": [
+       2.95,
+       3.424
+      ],
+      "removal": {
+       "clearcut": {
+        "events": 283.7,
+        "share_of_basal_area": 0.979,
+        "share_quartiles": [
+         0.839,
+         1.0
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 0.891,
+        "basis": "rule"
+       },
+       "thinning": {
+        "events": 118.4,
+        "share_of_basal_area": 0.425,
+        "share_quartiles": [
+         0.23,
+         0.587
+        ],
+        "cut_over_stand_diameter": 0.961,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "partial": {
+        "events": 111.8,
+        "share_of_basal_area": 0.608,
+        "share_quartiles": [
+         0.369,
+         0.837
+        ],
+        "cut_over_stand_diameter": 1.021,
+        "from": "across",
+        "softwood_share_of_cut": 0.949,
+        "basis": "rule"
+       },
+       "other cut": {
+        "events": 18.5,
+        "share_of_basal_area": 0.395,
+        "share_quartiles": [
+         0.107,
+         0.746
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       }
+      },
+      "held_out": {
+       "intervals": 730.7,
+       "cut_a_year_pct": {
+        "clearcut": 1.9,
+        "thinning": 0.724,
+        "partial": 0.45,
+        "other cut": 0.069
+       },
+       "any_cut_a_year_pct": 3.143
+      },
+      "if": {
+       "planted": false,
+       "softwood_share": {
+        "over": 0.43
+       },
+       "height": {
+        "over": 47.0
+       }
+      }
+     }
+    },
+    {
+     "name": "F6",
+     "if": {
+      "planted": false,
+      "softwood_share": {
+       "over": 0.01,
+       "up_to": 0.43
+      }
+     },
+     "text": "not planted AND softwood share of the basal area over 0.01 up to 0.43",
+     "cut_a_year_pct": {
+      "clearcut": 0.854,
+      "thinning": 0.156,
+      "partial": 0.487,
+      "other cut": 0.053
+     },
+     "removal": {
+      "clearcut": {
+       "events": 142.7,
+       "share_of_basal_area": 0.8,
+       "share_quartiles": [
+        0.512,
+        1.0
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 0.179,
+       "basis": "rule"
+      },
+      "thinning": {
+       "events": 26.0,
+       "share_of_basal_area": 0.218,
+       "share_quartiles": [
+        0.093,
+        0.392
+       ],
+       "cut_over_stand_diameter": 0.871,
+       "from": "below",
+       "softwood_share_of_cut": 0.374,
+       "basis": "rule"
+      },
+      "partial": {
+       "events": 81.3,
+       "share_of_basal_area": 0.274,
+       "share_quartiles": [
+        0.128,
+        0.487
+       ],
+       "cut_over_stand_diameter": 1.005,
+       "from": "across",
+       "softwood_share_of_cut": 0.441,
+       "basis": "rule"
+      },
+      "other cut": {
+       "events": 72.2,
+       "share_of_basal_area": 0.318,
+       "share_quartiles": [
+        0.059,
+        0.712
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "class"
+      }
+     },
+     "source": "fitted",
+     "fitted": {
+      "intervals": 3186.5,
+      "stand_years": 16701.6,
+      "cuttings": 258.7,
+      "share_of_class": 0.204,
+      "cut_a_year_pct": {
+       "clearcut": 0.854,
+       "thinning": 0.156,
+       "partial": 0.487,
+       "other cut": 0.053
+      },
+      "any_cut_a_year_pct": 1.549,
+      "interval_95": [
+       1.384,
+       1.714
+      ],
+      "removal": {
+       "clearcut": {
+        "events": 142.7,
+        "share_of_basal_area": 0.8,
+        "share_quartiles": [
+         0.512,
+         1.0
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 0.179,
+        "basis": "rule"
+       },
+       "thinning": {
+        "events": 26.0,
+        "share_of_basal_area": 0.218,
+        "share_quartiles": [
+         0.093,
+         0.392
+        ],
+        "cut_over_stand_diameter": 0.871,
+        "from": "below",
+        "softwood_share_of_cut": 0.374,
+        "basis": "rule"
+       },
+       "partial": {
+        "events": 81.3,
+        "share_of_basal_area": 0.274,
+        "share_quartiles": [
+         0.128,
+         0.487
+        ],
+        "cut_over_stand_diameter": 1.005,
+        "from": "across",
+        "softwood_share_of_cut": 0.441,
+        "basis": "rule"
+       },
+       "other cut": {
+        "events": 72.2,
+        "share_of_basal_area": 0.318,
+        "share_quartiles": [
+         0.059,
+         0.712
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "class"
+       }
+      },
+      "held_out": {
+       "intervals": 796.2,
+       "cut_a_year_pct": {
+        "clearcut": 0.795,
+        "thinning": 0.129,
+        "partial": 0.361,
+        "other cut": 0.101
+       },
+       "any_cut_a_year_pct": 1.386
+      },
+      "if": {
+       "planted": false,
+       "softwood_share": {
+        "over": 0.01,
+        "up_to": 0.43
+       }
+      }
+     }
+    },
+    {
+     "name": "F7",
+     "if": {
+      "planted": false,
+      "softwood_share": {
+       "over": 0.43
+      },
+      "height": {
+       "up_to": 47.0
+      }
+     },
+     "text": "not planted AND softwood share of the basal area over 0.43 AND height up to 47 ft",
+     "cut_a_year_pct": {
+      "clearcut": 0.541,
+      "thinning": 0.35,
+      "partial": 0.277,
+      "other cut": 0.047
+     },
+     "removal": {
+      "clearcut": {
+       "events": 24.3,
+       "share_of_basal_area": 1.0,
+       "share_quartiles": [
+        0.66,
+        1.0
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 0.881,
+       "basis": "rule"
+      },
+      "thinning": {
+       "events": 15.7,
+       "share_of_basal_area": 0.513,
+       "share_quartiles": [
+        0.42,
+        0.686
+       ],
+       "cut_over_stand_diameter": 0.986,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "partial": {
+       "events": 12.5,
+       "share_of_basal_area": 0.645,
+       "share_quartiles": [
+        0.35,
+        0.733
+       ],
+       "cut_over_stand_diameter": 0.994,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "other cut": {
+       "events": 72.2,
+       "share_of_basal_area": 0.318,
+       "share_quartiles": [
+        0.059,
+        0.712
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "class"
+      }
+     },
+     "source": "fitted",
+     "fitted": {
+      "intervals": 836.1,
+      "stand_years": 4497.7,
+      "cuttings": 54.6,
+      "share_of_class": 0.0535,
+      "cut_a_year_pct": {
+       "clearcut": 0.541,
+       "thinning": 0.35,
+       "partial": 0.277,
+       "other cut": 0.047
+      },
+      "any_cut_a_year_pct": 1.215,
+      "interval_95": [
+       0.942,
+       1.487
+      ],
+      "removal": {
+       "clearcut": {
+        "events": 24.3,
+        "share_of_basal_area": 1.0,
+        "share_quartiles": [
+         0.66,
+         1.0
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 0.881,
+        "basis": "rule"
+       },
+       "thinning": {
+        "events": 15.7,
+        "share_of_basal_area": 0.513,
+        "share_quartiles": [
+         0.42,
+         0.686
+        ],
+        "cut_over_stand_diameter": 0.986,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "partial": {
+        "events": 12.5,
+        "share_of_basal_area": 0.645,
+        "share_quartiles": [
+         0.35,
+         0.733
+        ],
+        "cut_over_stand_diameter": 0.994,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "other cut": {
+        "events": 72.2,
+        "share_of_basal_area": 0.318,
+        "share_quartiles": [
+         0.059,
+         0.712
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "class"
+       }
+      },
+      "held_out": {
+       "intervals": 205.7,
+       "cut_a_year_pct": {
+        "clearcut": 0.475,
+        "thinning": 0.592,
+        "partial": 0.718,
+        "other cut": 0.236
+       },
+       "any_cut_a_year_pct": 2.021
+      },
+      "if": {
+       "planted": false,
+       "softwood_share": {
+        "over": 0.43
+       },
+       "height": {
+        "up_to": 47.0
+       }
+      }
+     }
+    },
+    {
+     "name": "F8",
+     "if": {
+      "planted": false,
+      "softwood_share": {
+       "up_to": 0.01
+      }
+     },
+     "text": "not planted AND softwood share of the basal area up to 0.01",
+     "cut_a_year_pct": {
+      "clearcut": 0.535,
+      "thinning": 0.097,
+      "partial": 0.224,
+      "other cut": 0.015
+     },
+     "removal": {
+      "clearcut": {
+       "events": 112.6,
+       "share_of_basal_area": 0.856,
+       "share_quartiles": [
+        0.531,
+        1.0
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 0.0,
+       "basis": "rule"
+      },
+      "thinning": {
+       "events": 20.6,
+       "share_of_basal_area": 0.18,
+       "share_quartiles": [
+        0.0,
+        0.463
+       ],
+       "cut_over_stand_diameter": 0.881,
+       "from": "below",
+       "softwood_share_of_cut": 0.0,
+       "basis": "rule"
+      },
+      "partial": {
+       "events": 46.2,
+       "share_of_basal_area": 0.515,
+       "share_quartiles": [
+        0.243,
+        0.754
+       ],
+       "cut_over_stand_diameter": 1.023,
+       "from": "across",
+       "softwood_share_of_cut": 0.0,
+       "basis": "rule"
+      },
+      "other cut": {
+       "events": 72.2,
+       "share_of_basal_area": 0.318,
+       "share_quartiles": [
+        0.059,
+        0.712
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "class"
+      }
+     },
+     "source": "fitted",
+     "fitted": {
+      "intervals": 4092.3,
+      "stand_years": 21672.2,
+      "cuttings": 188.8,
+      "share_of_class": 0.262,
+      "cut_a_year_pct": {
+       "clearcut": 0.535,
+       "thinning": 0.097,
+       "partial": 0.224,
+       "other cut": 0.015
+      },
+      "any_cut_a_year_pct": 0.871,
+      "interval_95": [
+       0.763,
+       0.979
+      ],
+      "removal": {
+       "clearcut": {
+        "events": 112.6,
+        "share_of_basal_area": 0.856,
+        "share_quartiles": [
+         0.531,
+         1.0
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 0.0,
+        "basis": "rule"
+       },
+       "thinning": {
+        "events": 20.6,
+        "share_of_basal_area": 0.18,
+        "share_quartiles": [
+         0.0,
+         0.463
+        ],
+        "cut_over_stand_diameter": 0.881,
+        "from": "below",
+        "softwood_share_of_cut": 0.0,
+        "basis": "rule"
+       },
+       "partial": {
+        "events": 46.2,
+        "share_of_basal_area": 0.515,
+        "share_quartiles": [
+         0.243,
+         0.754
+        ],
+        "cut_over_stand_diameter": 1.023,
+        "from": "across",
+        "softwood_share_of_cut": 0.0,
+        "basis": "rule"
+       },
+       "other cut": {
+        "events": 72.2,
+        "share_of_basal_area": 0.318,
+        "share_quartiles": [
+         0.059,
+         0.712
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "class"
+       }
+      },
+      "held_out": {
+       "intervals": 1007.8,
+       "cut_a_year_pct": {
+        "clearcut": 0.638,
+        "thinning": 0.034,
+        "partial": 0.264,
+        "other cut": 0.078
+       },
+       "any_cut_a_year_pct": 1.014
+      },
+      "if": {
+       "planted": false,
+       "softwood_share": {
+        "up_to": 0.01
+       }
+      }
+     }
+    },
+    {
+     "name": "F9",
+     "if": {},
+     "text": "any other stand",
+     "cut_a_year_pct": {
+      "clearcut": 0.086,
+      "thinning": 0.427,
+      "partial": 0.038,
+      "other cut": 0.166
+     },
+     "removal": {
+      "clearcut": {
+       "events": 1154.2,
+       "share_of_basal_area": 1.0,
+       "share_quartiles": [
+        0.813,
+        1.0
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 0.958,
+       "basis": "class"
+      },
+      "thinning": {
+       "events": 14.7,
+       "share_of_basal_area": 0.347,
+       "share_quartiles": [
+        0.121,
+        0.656
+       ],
+       "cut_over_stand_diameter": 0.997,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "partial": {
+       "events": 315.0,
+       "share_of_basal_area": 0.515,
+       "share_quartiles": [
+        0.247,
+        0.803
+       ],
+       "cut_over_stand_diameter": 1.003,
+       "from": "across",
+       "softwood_share_of_cut": 0.903,
+       "basis": "class"
+      },
+      "other cut": {
+       "events": 72.2,
+       "share_of_basal_area": 0.318,
+       "share_quartiles": [
+        0.059,
+        0.712
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "class"
+      }
+     },
+     "source": "fitted",
+     "fitted": {
+      "intervals": 852.8,
+      "stand_years": 4636.7,
+      "cuttings": 33.2,
+      "share_of_class": 0.0546,
+      "cut_a_year_pct": {
+       "clearcut": 0.086,
+       "thinning": 0.427,
+       "partial": 0.038,
+       "other cut": 0.166
+      },
+      "any_cut_a_year_pct": 0.717,
+      "interval_95": [
+       0.51,
+       0.924
+      ],
+      "removal": {
+       "clearcut": {
+        "events": 1154.2,
+        "share_of_basal_area": 1.0,
+        "share_quartiles": [
+         0.813,
+         1.0
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 0.958,
+        "basis": "class"
+       },
+       "thinning": {
+        "events": 14.7,
+        "share_of_basal_area": 0.347,
+        "share_quartiles": [
+         0.121,
+         0.656
+        ],
+        "cut_over_stand_diameter": 0.997,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "partial": {
+        "events": 315.0,
+        "share_of_basal_area": 0.515,
+        "share_quartiles": [
+         0.247,
+         0.803
+        ],
+        "cut_over_stand_diameter": 1.003,
+        "from": "across",
+        "softwood_share_of_cut": 0.903,
+        "basis": "class"
+       },
+       "other cut": {
+        "events": 72.2,
+        "share_of_basal_area": 0.318,
+        "share_quartiles": [
+         0.059,
+         0.712
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "class"
+       }
+      },
+      "held_out": {
+       "intervals": 213.2,
+       "cut_a_year_pct": {
+        "clearcut": 0.068,
+        "thinning": 0.489,
+        "partial": 0.065,
+        "other cut": 0.155
+       },
+       "any_cut_a_year_pct": 0.778
+      },
+      "the_stands_left": "planted AND stand age up to 10 yr AND basal area up to 53 ft2/ac",
+      "if": {}
+     }
+    }
+   ],
+   "planting": {
+    "softwood before": {
+     "clearcuts": 348.0,
+     "share_planted": 0.588,
+     "species": {
+      "131": 0.633,
+      "111": 0.279,
+      "121": 0.077,
+      "107": 0.008,
+      "471": 0.003
+     }
+    },
+    "hardwood before": {
+     "clearcuts": 156.3,
+     "share_planted": 0.196,
+     "species": {
+      "131": 0.7,
+      "111": 0.249,
+      "121": 0.043,
+      "513": 0.008
+     }
+    },
+    "all": {
+     "clearcuts": 504.3,
+     "share_planted": 0.467,
+     "species": {
+      "131": 0.642,
+      "111": 0.275,
+      "121": 0.073,
+      "107": 0.007,
+      "471": 0.002,
+      "513": 0.001
+     }
+    }
+   }
+  },
+  "corporate": {
+   "fitted": {
+    "intervals": 9567.0,
+    "rows": 24598,
+    "plots": 5645,
+    "stand_years": 52228.6,
+    "cuttings": 1859.1,
+    "cut_a_year_pct": {
+     "clearcut": 1.672,
+     "thinning": 1.386,
+     "partial": 0.382,
+     "other cut": 0.119
+    },
+    "any_cut_a_year_pct": 3.56,
+    "standard_error": 0.067,
+    "removal": {
+     "clearcut": {
+      "events": 868.8,
+      "share_of_basal_area": 1.0,
+      "share_quartiles": [
+       0.864,
+       1.0
+      ],
+      "cut_over_stand_diameter": 1.0,
+      "from": "across",
+      "softwood_share_of_cut": 1.0
+     },
+     "thinning": {
+      "events": 719.2,
+      "share_of_basal_area": 0.469,
+      "share_quartiles": [
+       0.319,
+       0.605
+      ],
+      "cut_over_stand_diameter": 0.972,
+      "from": "across",
+      "softwood_share_of_cut": 1.0
+     },
+     "partial": {
+      "events": 198.0,
+      "share_of_basal_area": 0.59,
+      "share_quartiles": [
+       0.283,
+       0.831
+      ],
+      "cut_over_stand_diameter": 1.004,
+      "from": "across",
+      "softwood_share_of_cut": 0.936
+     },
+     "other cut": {
+      "events": 56.8,
+      "share_of_basal_area": 0.549,
+      "share_quartiles": [
+       0.151,
+       0.976
+      ],
+      "cut_over_stand_diameter": 1.0,
+      "from": "across",
+      "softwood_share_of_cut": 1.0
+     }
+    },
+    "min_leaf": 48,
+    "max_leaves": 12,
+    "pruning": 0.005309,
+    "pruning_table": [
+     [
+      0.0,
+      12,
+      0.58961,
+      0.01123
+     ],
+     [
+      0.001357,
+      12,
+      0.58961,
+      0.01123
+     ],
+     [
+      0.002946,
+      10,
+      0.59077,
+      0.012
+     ],
+     [
+      0.003195,
+      9,
+      0.59142,
+      0.01211
+     ],
+     [
+      0.003302,
+      8,
+      0.59128,
+      0.01209
+     ],
+     [
+      0.003989,
+      7,
+      0.59389,
+      0.01235
+     ],
+     [
+      0.005309,
+      6,
+      0.59848,
+      0.01275
+     ],
+     [
+      0.007897,
+      5,
+      0.60139,
+      0.01192
+     ],
+     [
+      0.009995,
+      4,
+      0.60872,
+      0.01063
+     ],
+     [
+      0.025013,
+      3,
+      0.61323,
+      0.011
+     ],
+     [
+      0.068432,
+      2,
+      0.64063,
+      0.01375
+     ],
+     [
+      0.09804,
+      1,
+      0.66716,
+      0.02931
+     ]
+    ],
+    "forest_types_as_columns": [
+     "Loblolly / shortleaf pine group",
+     "Longleaf / slash pine group",
+     "Oak / gum / cypress group",
+     "Oak / hickory group",
+     "Oak / pine group"
+    ],
+    "held_out": {
+     "intervals": 2478.3,
+     "cuttings": 481.7,
+     "log_loss_rules": 0.5935,
+     "log_loss_class_rate": 0.7029,
+     "share_removed": 0.1556,
+     "rules_with_held_out_rate_inside_the_train_interval": [
+      4,
+      6
+     ],
+     "rules_whose_held_out_and_train_rates_differ_by_under_1.96_of_both_errors": [
+      6,
+      6
+     ]
+    }
+   },
+   "rules": [
+    {
+     "name": "C1",
+     "if": {
+      "planted": true,
+      "stand_age": {
+       "over": 9.0,
+       "up_to": 18.0
+      },
+      "ba": {
+       "over": 75.0
+      }
+     },
+     "text": "planted AND stand age over 9 yr up to 18 yr AND basal area over 75 ft2/ac",
+     "cut_a_year_pct": {
+      "clearcut": 2.615,
+      "thinning": 6.931,
+      "partial": 0.281,
+      "other cut": 0.111
+     },
+     "removal": {
+      "clearcut": {
+       "events": 94.2,
+       "share_of_basal_area": 1.0,
+       "share_quartiles": [
+        0.96,
+        1.0
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "thinning": {
+       "events": 249.6,
+       "share_of_basal_area": 0.515,
+       "share_quartiles": [
+        0.389,
+        0.622
+       ],
+       "cut_over_stand_diameter": 0.979,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "partial": {
+       "events": 10.1,
+       "share_of_basal_area": 0.724,
+       "share_quartiles": [
+        0.412,
+        0.861
+       ],
+       "cut_over_stand_diameter": 0.983,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "other cut": {
+       "events": 56.8,
+       "share_of_basal_area": 0.549,
+       "share_quartiles": [
+        0.151,
+        0.976
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "class"
+      }
+     },
+     "source": "fitted",
+     "fitted": {
+      "intervals": 667.9,
+      "stand_years": 3600.8,
+      "cuttings": 357.9,
+      "share_of_class": 0.0698,
+      "cut_a_year_pct": {
+       "clearcut": 2.615,
+       "thinning": 6.931,
+       "partial": 0.281,
+       "other cut": 0.111
+      },
+      "any_cut_a_year_pct": 9.938,
+      "interval_95": [
+       9.087,
+       10.79
+      ],
+      "removal": {
+       "clearcut": {
+        "events": 94.2,
+        "share_of_basal_area": 1.0,
+        "share_quartiles": [
+         0.96,
+         1.0
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "thinning": {
+        "events": 249.6,
+        "share_of_basal_area": 0.515,
+        "share_quartiles": [
+         0.389,
+         0.622
+        ],
+        "cut_over_stand_diameter": 0.979,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "partial": {
+        "events": 10.1,
+        "share_of_basal_area": 0.724,
+        "share_quartiles": [
+         0.412,
+         0.861
+        ],
+        "cut_over_stand_diameter": 0.983,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "other cut": {
+        "events": 56.8,
+        "share_of_basal_area": 0.549,
+        "share_quartiles": [
+         0.151,
+         0.976
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "class"
+       }
+      },
+      "held_out": {
+       "intervals": 179.3,
+       "cut_a_year_pct": {
+        "clearcut": 2.201,
+        "thinning": 5.906,
+        "partial": 0.218,
+        "other cut": 0.237
+       },
+       "any_cut_a_year_pct": 8.562
+      },
+      "if": {
+       "planted": true,
+       "stand_age": {
+        "over": 9.0,
+        "up_to": 18.0
+       },
+       "ba": {
+        "over": 75.0
+       }
+      }
+     }
+    },
+    {
+     "name": "C2",
+     "if": {
+      "planted": true,
+      "stand_age": {
+       "over": 18.0
+      }
+     },
+     "text": "planted AND stand age over 18 yr",
+     "cut_a_year_pct": {
+      "clearcut": 5.029,
+      "thinning": 3.187,
+      "partial": 0.459,
+      "other cut": 0.294
+     },
+     "removal": {
+      "clearcut": {
+       "events": 403.2,
+       "share_of_basal_area": 1.0,
+       "share_quartiles": [
+        0.968,
+        1.0
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "thinning": {
+       "events": 255.3,
+       "share_of_basal_area": 0.454,
+       "share_quartiles": [
+        0.302,
+        0.602
+       ],
+       "cut_over_stand_diameter": 0.961,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "partial": {
+       "events": 36.8,
+       "share_of_basal_area": 0.73,
+       "share_quartiles": [
+        0.451,
+        0.898
+       ],
+       "cut_over_stand_diameter": 0.997,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "other cut": {
+       "events": 23.5,
+       "share_of_basal_area": 0.631,
+       "share_quartiles": [
+        0.321,
+        1.0
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      }
+     },
+     "source": "fitted",
+     "fitted": {
+      "intervals": 1457.9,
+      "stand_years": 8016.9,
+      "cuttings": 719.1,
+      "share_of_class": 0.1524,
+      "cut_a_year_pct": {
+       "clearcut": 5.029,
+       "thinning": 3.187,
+       "partial": 0.459,
+       "other cut": 0.294
+      },
+      "any_cut_a_year_pct": 8.97,
+      "interval_95": [
+       8.427,
+       9.513
+      ],
+      "removal": {
+       "clearcut": {
+        "events": 403.2,
+        "share_of_basal_area": 1.0,
+        "share_quartiles": [
+         0.968,
+         1.0
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "thinning": {
+        "events": 255.3,
+        "share_of_basal_area": 0.454,
+        "share_quartiles": [
+         0.302,
+         0.602
+        ],
+        "cut_over_stand_diameter": 0.961,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "partial": {
+        "events": 36.8,
+        "share_of_basal_area": 0.73,
+        "share_quartiles": [
+         0.451,
+         0.898
+        ],
+        "cut_over_stand_diameter": 0.997,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "other cut": {
+        "events": 23.5,
+        "share_of_basal_area": 0.631,
+        "share_quartiles": [
+         0.321,
+         1.0
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       }
+      },
+      "held_out": {
+       "intervals": 363.3,
+       "cut_a_year_pct": {
+        "clearcut": 5.626,
+        "thinning": 3.154,
+        "partial": 0.346,
+        "other cut": 0.28
+       },
+       "any_cut_a_year_pct": 9.407
+      },
+      "if": {
+       "planted": true,
+       "stand_age": {
+        "over": 18.0
+       }
+      }
+     }
+    },
+    {
+     "name": "C3",
+     "if": {
+      "planted": true,
+      "stand_age": {
+       "over": 9.0,
+       "up_to": 18.0
+      },
+      "ba": {
+       "up_to": 75.0
+      }
+     },
+     "text": "planted AND stand age over 9 yr up to 18 yr AND basal area up to 75 ft2/ac",
+     "cut_a_year_pct": {
+      "clearcut": 1.628,
+      "thinning": 3.015,
+      "partial": 0.219,
+      "other cut": 0.124
+     },
+     "removal": {
+      "clearcut": {
+       "events": 40.7,
+       "share_of_basal_area": 1.0,
+       "share_quartiles": [
+        1.0,
+        1.0
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "thinning": {
+       "events": 74.9,
+       "share_of_basal_area": 0.448,
+       "share_quartiles": [
+        0.331,
+        0.546
+       ],
+       "cut_over_stand_diameter": 0.978,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "partial": {
+       "events": 198.0,
+       "share_of_basal_area": 0.59,
+       "share_quartiles": [
+        0.283,
+        0.831
+       ],
+       "cut_over_stand_diameter": 1.004,
+       "from": "across",
+       "softwood_share_of_cut": 0.936,
+       "basis": "class"
+      },
+      "other cut": {
+       "events": 56.8,
+       "share_of_basal_area": 0.549,
+       "share_quartiles": [
+        0.151,
+        0.976
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "class"
+      }
+     },
+     "source": "fitted",
+     "fitted": {
+      "intervals": 450.9,
+      "stand_years": 2497.4,
+      "cuttings": 124.5,
+      "share_of_class": 0.0471,
+      "cut_a_year_pct": {
+       "clearcut": 1.628,
+       "thinning": 3.015,
+       "partial": 0.219,
+       "other cut": 0.124
+      },
+      "any_cut_a_year_pct": 4.985,
+      "interval_95": [
+       4.246,
+       5.724
+      ],
+      "removal": {
+       "clearcut": {
+        "events": 40.7,
+        "share_of_basal_area": 1.0,
+        "share_quartiles": [
+         1.0,
+         1.0
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "thinning": {
+        "events": 74.9,
+        "share_of_basal_area": 0.448,
+        "share_quartiles": [
+         0.331,
+         0.546
+        ],
+        "cut_over_stand_diameter": 0.978,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "partial": {
+        "events": 198.0,
+        "share_of_basal_area": 0.59,
+        "share_quartiles": [
+         0.283,
+         0.831
+        ],
+        "cut_over_stand_diameter": 1.004,
+        "from": "across",
+        "softwood_share_of_cut": 0.936,
+        "basis": "class"
+       },
+       "other cut": {
+        "events": 56.8,
+        "share_of_basal_area": 0.549,
+        "share_quartiles": [
+         0.151,
+         0.976
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "class"
+       }
+      },
+      "held_out": {
+       "intervals": 112.8,
+       "cut_a_year_pct": {
+        "clearcut": 1.552,
+        "thinning": 3.839,
+        "partial": 0.04,
+        "other cut": 0.088
+       },
+       "any_cut_a_year_pct": 5.518
+      },
+      "if": {
+       "planted": true,
+       "stand_age": {
+        "over": 9.0,
+        "up_to": 18.0
+       },
+       "ba": {
+        "up_to": 75.0
+       }
+      }
+     }
+    },
+    {
+     "name": "C4",
+     "if": {
+      "planted": false,
+      "softwood_share": {
+       "over": 0.48
+      }
+     },
+     "text": "not planted AND softwood share of the basal area over 0.48",
+     "cut_a_year_pct": {
+      "clearcut": 1.399,
+      "thinning": 0.626,
+      "partial": 0.568,
+      "other cut": 0.131
+     },
+     "removal": {
+      "clearcut": {
+       "events": 174.5,
+       "share_of_basal_area": 0.974,
+       "share_quartiles": [
+        0.827,
+        1.0
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 0.902,
+       "basis": "rule"
+      },
+      "thinning": {
+       "events": 78.1,
+       "share_of_basal_area": 0.397,
+       "share_quartiles": [
+        0.236,
+        0.592
+       ],
+       "cut_over_stand_diameter": 0.952,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "partial": {
+       "events": 70.8,
+       "share_of_basal_area": 0.676,
+       "share_quartiles": [
+        0.419,
+        0.857
+       ],
+       "cut_over_stand_diameter": 1.02,
+       "from": "across",
+       "softwood_share_of_cut": 0.957,
+       "basis": "rule"
+      },
+      "other cut": {
+       "events": 16.3,
+       "share_of_basal_area": 0.305,
+       "share_quartiles": [
+        0.173,
+        0.996
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      }
+     },
+     "source": "fitted",
+     "fitted": {
+      "intervals": 2258.8,
+      "stand_years": 12468.0,
+      "cuttings": 339.7,
+      "share_of_class": 0.2361,
+      "cut_a_year_pct": {
+       "clearcut": 1.399,
+       "thinning": 0.626,
+       "partial": 0.568,
+       "other cut": 0.131
+      },
+      "any_cut_a_year_pct": 2.725,
+      "interval_95": [
+       2.498,
+       2.951
+      ],
+      "removal": {
+       "clearcut": {
+        "events": 174.5,
+        "share_of_basal_area": 0.974,
+        "share_quartiles": [
+         0.827,
+         1.0
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 0.902,
+        "basis": "rule"
+       },
+       "thinning": {
+        "events": 78.1,
+        "share_of_basal_area": 0.397,
+        "share_quartiles": [
+         0.236,
+         0.592
+        ],
+        "cut_over_stand_diameter": 0.952,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "partial": {
+        "events": 70.8,
+        "share_of_basal_area": 0.676,
+        "share_quartiles": [
+         0.419,
+         0.857
+        ],
+        "cut_over_stand_diameter": 1.02,
+        "from": "across",
+        "softwood_share_of_cut": 0.957,
+        "basis": "rule"
+       },
+       "other cut": {
+        "events": 16.3,
+        "share_of_basal_area": 0.305,
+        "share_quartiles": [
+         0.173,
+         0.996
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       }
+      },
+      "held_out": {
+       "intervals": 575.6,
+       "cut_a_year_pct": {
+        "clearcut": 1.274,
+        "thinning": 0.771,
+        "partial": 0.547,
+        "other cut": 0.117
+       },
+       "any_cut_a_year_pct": 2.71
+      },
+      "if": {
+       "planted": false,
+       "softwood_share": {
+        "over": 0.48
+       }
+      }
+     }
+    },
+    {
+     "name": "C5",
+     "if": {
+      "planted": true,
+      "stand_age": {
+       "up_to": 9.0
+      }
+     },
+     "text": "planted AND stand age up to 9 yr",
+     "cut_a_year_pct": {
+      "clearcut": 0.254,
+      "thinning": 0.891,
+      "partial": 0.007,
+      "other cut": 0.18
+     },
+     "removal": {
+      "clearcut": {
+       "events": 10.2,
+       "share_of_basal_area": 0.969,
+       "share_quartiles": [
+        0.603,
+        1.0
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "thinning": {
+       "events": 37.1,
+       "share_of_basal_area": 0.525,
+       "share_quartiles": [
+        0.32,
+        0.665
+       ],
+       "cut_over_stand_diameter": 0.994,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "partial": {
+       "events": 198.0,
+       "share_of_basal_area": 0.59,
+       "share_quartiles": [
+        0.283,
+        0.831
+       ],
+       "cut_over_stand_diameter": 1.004,
+       "from": "across",
+       "softwood_share_of_cut": 0.936,
+       "basis": "class"
+      },
+      "other cut": {
+       "events": 56.8,
+       "share_of_basal_area": 0.549,
+       "share_quartiles": [
+        0.151,
+        0.976
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "class"
+      }
+     },
+     "source": "fitted",
+     "fitted": {
+      "intervals": 832.8,
+      "stand_years": 4592.5,
+      "cuttings": 61.2,
+      "share_of_class": 0.087,
+      "cut_a_year_pct": {
+       "clearcut": 0.254,
+       "thinning": 0.891,
+       "partial": 0.007,
+       "other cut": 0.18
+      },
+      "any_cut_a_year_pct": 1.332,
+      "interval_95": [
+       1.057,
+       1.608
+      ],
+      "removal": {
+       "clearcut": {
+        "events": 10.2,
+        "share_of_basal_area": 0.969,
+        "share_quartiles": [
+         0.603,
+         1.0
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "thinning": {
+        "events": 37.1,
+        "share_of_basal_area": 0.525,
+        "share_quartiles": [
+         0.32,
+         0.665
+        ],
+        "cut_over_stand_diameter": 0.994,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "partial": {
+        "events": 198.0,
+        "share_of_basal_area": 0.59,
+        "share_quartiles": [
+         0.283,
+         0.831
+        ],
+        "cut_over_stand_diameter": 1.004,
+        "from": "across",
+        "softwood_share_of_cut": 0.936,
+        "basis": "class"
+       },
+       "other cut": {
+        "events": 56.8,
+        "share_of_basal_area": 0.549,
+        "share_quartiles": [
+         0.151,
+         0.976
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "class"
+       }
+      },
+      "held_out": {
+       "intervals": 207.3,
+       "cut_a_year_pct": {
+        "clearcut": 0.362,
+        "thinning": 0.745,
+        "partial": 0.013,
+        "other cut": 0.02
+       },
+       "any_cut_a_year_pct": 1.14
+      },
+      "if": {
+       "planted": true,
+       "stand_age": {
+        "up_to": 9.0
+       }
+      }
+     }
+    },
+    {
+     "name": "C6",
+     "if": {},
+     "text": "any other stand",
+     "cut_a_year_pct": {
+      "clearcut": 0.707,
+      "thinning": 0.117,
+      "partial": 0.361,
+      "other cut": 0.034
+     },
+     "removal": {
+      "clearcut": {
+       "events": 146.1,
+       "share_of_basal_area": 0.828,
+       "share_quartiles": [
+        0.473,
+        1.0
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 0.039,
+       "basis": "rule"
+      },
+      "thinning": {
+       "events": 24.2,
+       "share_of_basal_area": 0.299,
+       "share_quartiles": [
+        0.102,
+        0.503
+       ],
+       "cut_over_stand_diameter": 0.877,
+       "from": "below",
+       "softwood_share_of_cut": 0.0,
+       "basis": "rule"
+      },
+      "partial": {
+       "events": 74.5,
+       "share_of_basal_area": 0.372,
+       "share_quartiles": [
+        0.166,
+        0.684
+       ],
+       "cut_over_stand_diameter": 1.007,
+       "from": "across",
+       "softwood_share_of_cut": 0.093,
+       "basis": "rule"
+      },
+      "other cut": {
+       "events": 56.8,
+       "share_of_basal_area": 0.549,
+       "share_quartiles": [
+        0.151,
+        0.976
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "class"
+      }
+     },
+     "source": "fitted",
+     "fitted": {
+      "intervals": 3898.8,
+      "stand_years": 21053.0,
+      "cuttings": 256.7,
+      "share_of_class": 0.4075,
+      "cut_a_year_pct": {
+       "clearcut": 0.707,
+       "thinning": 0.117,
+       "partial": 0.361,
+       "other cut": 0.034
+      },
+      "any_cut_a_year_pct": 1.219,
+      "interval_95": [
+       1.109,
+       1.33
+      ],
+      "removal": {
+       "clearcut": {
+        "events": 146.1,
+        "share_of_basal_area": 0.828,
+        "share_quartiles": [
+         0.473,
+         1.0
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 0.039,
+        "basis": "rule"
+       },
+       "thinning": {
+        "events": 24.2,
+        "share_of_basal_area": 0.299,
+        "share_quartiles": [
+         0.102,
+         0.503
+        ],
+        "cut_over_stand_diameter": 0.877,
+        "from": "below",
+        "softwood_share_of_cut": 0.0,
+        "basis": "rule"
+       },
+       "partial": {
+        "events": 74.5,
+        "share_of_basal_area": 0.372,
+        "share_quartiles": [
+         0.166,
+         0.684
+        ],
+        "cut_over_stand_diameter": 1.007,
+        "from": "across",
+        "softwood_share_of_cut": 0.093,
+        "basis": "rule"
+       },
+       "other cut": {
+        "events": 56.8,
+        "share_of_basal_area": 0.549,
+        "share_quartiles": [
+         0.151,
+         0.976
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "class"
+       }
+      },
+      "held_out": {
+       "intervals": 1040.0,
+       "cut_a_year_pct": {
+        "clearcut": 0.706,
+        "thinning": 0.102,
+        "partial": 0.431,
+        "other cut": 0.1
+       },
+       "any_cut_a_year_pct": 1.339
+      },
+      "the_stands_left": "not planted AND softwood share of the basal area up to 0.48",
+      "if": {}
+     }
+    }
+   ],
+   "planting": {
+    "softwood before": {
+     "clearcuts": 242.0,
+     "share_planted": 0.671,
+     "species": {
+      "131": 0.527,
+      "111": 0.418,
+      "121": 0.038,
+      "107": 0.014,
+      "471": 0.003
+     }
+    },
+    "hardwood before": {
+     "clearcuts": 85.7,
+     "share_planted": 0.226,
+     "species": {
+      "131": 0.7,
+      "111": 0.225,
+      "513": 0.039,
+      "121": 0.036
+     }
+    },
+    "all": {
+     "clearcuts": 327.7,
+     "share_planted": 0.554,
+     "species": {
+      "131": 0.545,
+      "111": 0.398,
+      "121": 0.038,
+      "107": 0.013,
+      "513": 0.004,
+      "471": 0.002
+     }
+    }
+   }
+  },
+  "state and local": {
+   "fitted": {
+    "intervals": 1947.0,
+    "rows": 1947,
+    "plots": 614,
+    "stand_years": 11436.4,
+    "cuttings": 138.0,
+    "cut_a_year_pct": {
+     "clearcut": 0.411,
+     "thinning": 0.516,
+     "partial": 0.131,
+     "other cut": 0.149
+    },
+    "any_cut_a_year_pct": 1.207,
+    "standard_error": 0.103,
+    "removal": {
+     "clearcut": {
+      "events": 46.0,
+      "share_of_basal_area": 1.0,
+      "share_quartiles": [
+       0.928,
+       1.0
+      ],
+      "cut_over_stand_diameter": 1.0,
+      "from": "across",
+      "softwood_share_of_cut": 0.965
+     },
+     "thinning": {
+      "events": 59.0,
+      "share_of_basal_area": 0.511,
+      "share_quartiles": [
+       0.411,
+       0.597
+      ],
+      "cut_over_stand_diameter": 0.965,
+      "from": "across",
+      "softwood_share_of_cut": 1.0
+     },
+     "partial": {
+      "events": 15.0,
+      "share_of_basal_area": 0.481,
+      "share_quartiles": [
+       0.268,
+       0.632
+      ],
+      "cut_over_stand_diameter": 0.948,
+      "from": "below",
+      "softwood_share_of_cut": 1.0
+     },
+     "other cut": {
+      "events": 17.0,
+      "share_of_basal_area": 0.443,
+      "share_quartiles": [
+       0.272,
+       0.565
+      ],
+      "cut_over_stand_diameter": 0.965,
+      "from": "across",
+      "softwood_share_of_cut": 0.918
+     }
+    },
+    "min_leaf": 30,
+    "max_leaves": 12,
+    "pruning": 0.0567,
+    "pruning_table": [
+     [
+      0.0,
+      12,
+      0.3365,
+      0.03481
+     ],
+     [
+      0.002654,
+      12,
+      0.3365,
+      0.03481
+     ],
+     [
+      0.005591,
+      11,
+      0.3302,
+      0.03621
+     ],
+     [
+      0.005914,
+      9,
+      0.32626,
+      0.0331
+     ],
+     [
+      0.006021,
+      8,
+      0.32626,
+      0.0331
+     ],
+     [
+      0.007021,
+      7,
+      0.32486,
+      0.03281
+     ],
+     [
+      0.008379,
+      6,
+      0.32063,
+      0.03471
+     ],
+     [
+      0.00916,
+      5,
+      0.319,
+      0.03454
+     ],
+     [
+      0.010331,
+      4,
+      0.32108,
+      0.03336
+     ],
+     [
+      0.012332,
+      3,
+      0.31706,
+      0.03484
+     ],
+     [
+      0.034829,
+      2,
+      0.30947,
+      0.02978
+     ],
+     [
+      0.0567,
+      1,
+      0.33214,
+      0.04073
+     ]
+    ],
+    "forest_types_as_columns": [
+     "Elm / ash / cottonwood group",
+     "Loblolly / shortleaf pine group",
+     "Longleaf / slash pine group",
+     "Oak / gum / cypress group",
+     "Oak / hickory group",
+     "Oak / pine group",
+     "Tropical hardwoods group"
+    ],
+    "held_out": {
+     "intervals": 425.0,
+     "cuttings": 26.0,
+     "log_loss_rules": 0.29633,
+     "log_loss_class_rate": 0.29645,
+     "share_removed": 0.0004,
+     "rules_with_held_out_rate_inside_the_train_interval": null,
+     "rules_whose_held_out_and_train_rates_differ_by_under_1.96_of_both_errors": null
+    }
+   },
+   "rules": [
+    {
+     "name": "S1",
+     "if": {},
+     "text": "any other stand",
+     "cut_a_year_pct": {
+      "clearcut": 0.411,
+      "thinning": 0.516,
+      "partial": 0.131,
+      "other cut": 0.149
+     },
+     "removal": {
+      "clearcut": {
+       "events": 46.0,
+       "share_of_basal_area": 1.0,
+       "share_quartiles": [
+        0.928,
+        1.0
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 0.965,
+       "basis": "rule"
+      },
+      "thinning": {
+       "events": 59.0,
+       "share_of_basal_area": 0.511,
+       "share_quartiles": [
+        0.411,
+        0.597
+       ],
+       "cut_over_stand_diameter": 0.965,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "partial": {
+       "events": 15.0,
+       "share_of_basal_area": 0.481,
+       "share_quartiles": [
+        0.268,
+        0.632
+       ],
+       "cut_over_stand_diameter": 0.948,
+       "from": "below",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "other cut": {
+       "events": 17.0,
+       "share_of_basal_area": 0.443,
+       "share_quartiles": [
+        0.272,
+        0.565
+       ],
+       "cut_over_stand_diameter": 0.965,
+       "from": "across",
+       "softwood_share_of_cut": 0.918,
+       "basis": "rule"
+      }
+     },
+     "source": "fitted",
+     "fitted": {
+      "intervals": 1947.0,
+      "stand_years": 11436.4,
+      "cuttings": 138.0,
+      "share_of_class": 1.0,
+      "cut_a_year_pct": {
+       "clearcut": 0.411,
+       "thinning": 0.516,
+       "partial": 0.131,
+       "other cut": 0.149
+      },
+      "any_cut_a_year_pct": 1.207,
+      "interval_95": [
+       1.005,
+       1.408
+      ],
+      "removal": {
+       "clearcut": {
+        "events": 46.0,
+        "share_of_basal_area": 1.0,
+        "share_quartiles": [
+         0.928,
+         1.0
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 0.965,
+        "basis": "rule"
+       },
+       "thinning": {
+        "events": 59.0,
+        "share_of_basal_area": 0.511,
+        "share_quartiles": [
+         0.411,
+         0.597
+        ],
+        "cut_over_stand_diameter": 0.965,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "partial": {
+        "events": 15.0,
+        "share_of_basal_area": 0.481,
+        "share_quartiles": [
+         0.268,
+         0.632
+        ],
+        "cut_over_stand_diameter": 0.948,
+        "from": "below",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "other cut": {
+        "events": 17.0,
+        "share_of_basal_area": 0.443,
+        "share_quartiles": [
+         0.272,
+         0.565
+        ],
+        "cut_over_stand_diameter": 0.965,
+        "from": "across",
+        "softwood_share_of_cut": 0.918,
+        "basis": "rule"
+       }
+      },
+      "held_out": {
+       "intervals": 425.0,
+       "cut_a_year_pct": {
+        "clearcut": 0.281,
+        "thinning": 0.643,
+        "partial": 0.121,
+        "other cut": 0.0
+       },
+       "any_cut_a_year_pct": 1.045
+      },
+      "the_stands_left": null,
+      "if": {}
+     }
+    }
+   ],
+   "planting": {
+    "softwood before": {
+     "clearcuts": 12.0,
+     "share_planted": 0.583,
+     "species": {
+      "111": 0.429,
+      "131": 0.429,
+      "121": 0.143
+     }
+    },
+    "hardwood before": null,
+    "all": {
+     "clearcuts": 17.0,
+     "share_planted": 0.588,
+     "species": {
+      "131": 0.5,
+      "111": 0.4,
+      "121": 0.1
+     }
+    }
+   }
+  },
+  "national forest": {
+   "fitted": {
+    "intervals": 1827.0,
+    "rows": 1827,
+    "plots": 595,
+    "stand_years": 10320.1,
+    "cuttings": 43.0,
+    "cut_a_year_pct": {
+     "clearcut": 0.116,
+     "thinning": 0.184,
+     "partial": 0.087,
+     "other cut": 0.029
+    },
+    "any_cut_a_year_pct": 0.417,
+    "standard_error": 0.064,
+    "removal": {
+     "clearcut": {
+      "events": 12.0,
+      "share_of_basal_area": 1.0,
+      "share_quartiles": [
+       0.454,
+       1.0
+      ],
+      "cut_over_stand_diameter": 1.0,
+      "from": "across",
+      "softwood_share_of_cut": 1.0
+     },
+     "thinning": {
+      "events": 19.0,
+      "share_of_basal_area": 0.369,
+      "share_quartiles": [
+       0.196,
+       0.511
+      ],
+      "cut_over_stand_diameter": 0.945,
+      "from": "below",
+      "softwood_share_of_cut": 1.0
+     },
+     "partial": null,
+     "other cut": null
+    },
+    "min_leaf": 30,
+    "max_leaves": 12,
+    "pruning": null,
+    "pruning_table": [],
+    "forest_types_as_columns": [
+     "Loblolly / shortleaf pine group",
+     "Longleaf / slash pine group",
+     "Oak / gum / cypress group",
+     "Oak / hickory group",
+     "Oak / pine group",
+     "White / red / jack pine group"
+    ],
+    "held_out": {
+     "intervals": 470.0,
+     "cuttings": 12.0,
+     "log_loss_rules": 0.15215,
+     "log_loss_class_rate": 0.15209,
+     "share_removed": -0.0004,
+     "rules_with_held_out_rate_inside_the_train_interval": null,
+     "rules_whose_held_out_and_train_rates_differ_by_under_1.96_of_both_errors": null
+    }
+   },
+   "rules": [
+    {
+     "name": "N1",
+     "if": {},
+     "text": "any other stand",
+     "cut_a_year_pct": {
+      "clearcut": 0.116,
+      "thinning": 0.184,
+      "partial": 0.087,
+      "other cut": 0.029
+     },
+     "removal": {
+      "clearcut": {
+       "events": 12.0,
+       "share_of_basal_area": 1.0,
+       "share_quartiles": [
+        0.454,
+        1.0
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "thinning": {
+       "events": 19.0,
+       "share_of_basal_area": 0.369,
+       "share_quartiles": [
+        0.196,
+        0.511
+       ],
+       "cut_over_stand_diameter": 0.945,
+       "from": "below",
+       "softwood_share_of_cut": 1.0,
+       "basis": "rule"
+      },
+      "partial": {
+       "events": 546.0,
+       "share_of_basal_area": 0.526,
+       "share_quartiles": [
+        0.263,
+        0.804
+       ],
+       "cut_over_stand_diameter": 1.002,
+       "from": "across",
+       "softwood_share_of_cut": 0.926,
+       "basis": "all owners"
+      },
+      "other cut": {
+       "events": 157.0,
+       "share_of_basal_area": 0.413,
+       "share_quartiles": [
+        0.09,
+        0.763
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "all owners"
+      }
+     },
+     "source": "fitted",
+     "fitted": {
+      "intervals": 1827.0,
+      "stand_years": 10320.1,
+      "cuttings": 43.0,
+      "share_of_class": 1.0,
+      "cut_a_year_pct": {
+       "clearcut": 0.116,
+       "thinning": 0.184,
+       "partial": 0.087,
+       "other cut": 0.029
+      },
+      "any_cut_a_year_pct": 0.417,
+      "interval_95": [
+       0.292,
+       0.541
+      ],
+      "removal": {
+       "clearcut": {
+        "events": 12.0,
+        "share_of_basal_area": 1.0,
+        "share_quartiles": [
+         0.454,
+         1.0
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "thinning": {
+        "events": 19.0,
+        "share_of_basal_area": 0.369,
+        "share_quartiles": [
+         0.196,
+         0.511
+        ],
+        "cut_over_stand_diameter": 0.945,
+        "from": "below",
+        "softwood_share_of_cut": 1.0,
+        "basis": "rule"
+       },
+       "partial": {
+        "events": 546.0,
+        "share_of_basal_area": 0.526,
+        "share_quartiles": [
+         0.263,
+         0.804
+        ],
+        "cut_over_stand_diameter": 1.002,
+        "from": "across",
+        "softwood_share_of_cut": 0.926,
+        "basis": "all owners"
+       },
+       "other cut": {
+        "events": 157.0,
+        "share_of_basal_area": 0.413,
+        "share_quartiles": [
+         0.09,
+         0.763
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "all owners"
+       }
+      },
+      "held_out": {
+       "intervals": 470.0,
+       "cut_a_year_pct": {
+        "clearcut": 0.261,
+        "thinning": 0.112,
+        "partial": 0.037,
+        "other cut": 0.037
+       },
+       "any_cut_a_year_pct": 0.447
+      },
+      "the_stands_left": null,
+      "if": {}
+     }
+    }
+   ],
+   "planting": {
+    "softwood before": null,
+    "hardwood before": null,
+    "all": null
+   }
+  },
+  "other federal": {
+   "fitted": {
+    "intervals": 708.0,
+    "rows": 708,
+    "plots": 190,
+    "stand_years": 3883.2,
+    "cuttings": 48.0,
+    "cut_a_year_pct": {
+     "clearcut": 0.283,
+     "thinning": 0.464,
+     "partial": 0.258,
+     "other cut": 0.232
+    },
+    "any_cut_a_year_pct": 1.236,
+    "standard_error": 0.178,
+    "removal": {
+     "clearcut": {
+      "events": 11.0,
+      "share_of_basal_area": 1.0,
+      "share_quartiles": [
+       0.875,
+       1.0
+      ],
+      "cut_over_stand_diameter": 1.0,
+      "from": "across",
+      "softwood_share_of_cut": 0.962
+     },
+     "thinning": {
+      "events": 18.0,
+      "share_of_basal_area": 0.412,
+      "share_quartiles": [
+       0.226,
+       0.618
+      ],
+      "cut_over_stand_diameter": 0.928,
+      "from": "below",
+      "softwood_share_of_cut": 0.937
+     },
+     "partial": null,
+     "other cut": null
+    },
+    "min_leaf": 30,
+    "max_leaves": 12,
+    "pruning": null,
+    "pruning_table": [],
+    "forest_types_as_columns": [
+     "Loblolly / shortleaf pine group",
+     "Longleaf / slash pine group",
+     "Oak / gum / cypress group",
+     "Oak / hickory group",
+     "Oak / pine group"
+    ],
+    "held_out": {
+     "intervals": 216.0,
+     "cuttings": 23.0,
+     "log_loss_rules": 0.49673,
+     "log_loss_class_rate": 0.49605,
+     "share_removed": -0.0014,
+     "rules_with_held_out_rate_inside_the_train_interval": null,
+     "rules_whose_held_out_and_train_rates_differ_by_under_1.96_of_both_errors": null
+    }
+   },
+   "rules": [
+    {
+     "name": "O1",
+     "if": {},
+     "text": "any other stand",
+     "cut_a_year_pct": {
+      "clearcut": 0.283,
+      "thinning": 0.464,
+      "partial": 0.258,
+      "other cut": 0.232
+     },
+     "removal": {
+      "clearcut": {
+       "events": 11.0,
+       "share_of_basal_area": 1.0,
+       "share_quartiles": [
+        0.875,
+        1.0
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 0.962,
+       "basis": "rule"
+      },
+      "thinning": {
+       "events": 18.0,
+       "share_of_basal_area": 0.412,
+       "share_quartiles": [
+        0.226,
+        0.618
+       ],
+       "cut_over_stand_diameter": 0.928,
+       "from": "below",
+       "softwood_share_of_cut": 0.937,
+       "basis": "rule"
+      },
+      "partial": {
+       "events": 546.0,
+       "share_of_basal_area": 0.526,
+       "share_quartiles": [
+        0.263,
+        0.804
+       ],
+       "cut_over_stand_diameter": 1.002,
+       "from": "across",
+       "softwood_share_of_cut": 0.926,
+       "basis": "all owners"
+      },
+      "other cut": {
+       "events": 157.0,
+       "share_of_basal_area": 0.413,
+       "share_quartiles": [
+        0.09,
+        0.763
+       ],
+       "cut_over_stand_diameter": 1.0,
+       "from": "across",
+       "softwood_share_of_cut": 1.0,
+       "basis": "all owners"
+      }
+     },
+     "source": "fitted",
+     "fitted": {
+      "intervals": 708.0,
+      "stand_years": 3883.2,
+      "cuttings": 48.0,
+      "share_of_class": 1.0,
+      "cut_a_year_pct": {
+       "clearcut": 0.283,
+       "thinning": 0.464,
+       "partial": 0.258,
+       "other cut": 0.232
+      },
+      "any_cut_a_year_pct": 1.236,
+      "interval_95": [
+       0.886,
+       1.586
+      ],
+      "removal": {
+       "clearcut": {
+        "events": 11.0,
+        "share_of_basal_area": 1.0,
+        "share_quartiles": [
+         0.875,
+         1.0
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 0.962,
+        "basis": "rule"
+       },
+       "thinning": {
+        "events": 18.0,
+        "share_of_basal_area": 0.412,
+        "share_quartiles": [
+         0.226,
+         0.618
+        ],
+        "cut_over_stand_diameter": 0.928,
+        "from": "below",
+        "softwood_share_of_cut": 0.937,
+        "basis": "rule"
+       },
+       "partial": {
+        "events": 546.0,
+        "share_of_basal_area": 0.526,
+        "share_quartiles": [
+         0.263,
+         0.804
+        ],
+        "cut_over_stand_diameter": 1.002,
+        "from": "across",
+        "softwood_share_of_cut": 0.926,
+        "basis": "all owners"
+       },
+       "other cut": {
+        "events": 157.0,
+        "share_of_basal_area": 0.413,
+        "share_quartiles": [
+         0.09,
+         0.763
+        ],
+        "cut_over_stand_diameter": 1.0,
+        "from": "across",
+        "softwood_share_of_cut": 1.0,
+        "basis": "all owners"
+       }
+      },
+      "held_out": {
+       "intervals": 216.0,
+       "cut_a_year_pct": {
+        "clearcut": 0.418,
+        "thinning": 0.669,
+        "partial": 0.084,
+        "other cut": 0.752
+       },
+       "any_cut_a_year_pct": 1.923
+      },
+      "the_stands_left": null,
+      "if": {}
+     }
+    }
+   ],
+   "planting": {
+    "softwood before": null,
+    "hardwood before": null,
+    "all": null
+   }
+  }
+ }
+}
