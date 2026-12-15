@@ -2,8 +2,8 @@
 # one or the other). The rules themselves, their reading and their draws are in scenario_rx_rules.jl; here: the stand's state from the cohorts,
 # the units' records, one cycle's cuttings, and the log.
 #
-#   {"kind": "rx_harvest", "owner": "family" | "corporate" | "state and local" | "national forest" | "other federal" | "recorded" | "map",
-#    "private_class": "family" | "corporate" (what a plot recorded as private is, with owner "recorded"; a plot's own `owner` goes first),
+#   {"kind": "rx_harvest", "owner": "family" | "corporate" | "timber investment" | "state and local" | "national forest" | "other federal" | "recorded" | "map",
+#    "private_class": "family" | "corporate" | "timber investment" (what a plot recorded as private is, with owner "recorded"; a plot's own `owner` goes first),
 #    "federal_class": "national forest" | "other federal" (what a plot given as "federal" is: owner "map", where the caller reads each plot's
 #                     class from an ownership map and gives it as the plot's `owner`; a plot without one, or of a class the rules do not know, is not cut),
 #    "reserved": false | true | "recorded", "multiplier": 1.0, "replicates": 1, "state": "Georgia" (a plot's own `state` goes first),
@@ -59,7 +59,7 @@ function rx_units(ps::ParamSet, m::RxModel, act, umeta, plots, unit_state, warni
   rec = any(x -> get(x, :gen, nothing) === nothing, umeta) ? bau_records(ps.scen, cns) : Dict{String,Any}()
   owner = String(get(act, "owner", "family")); pclass = String(get(act, "private_class", "family")); res = get(act, "reserved", false)
   (owner in RX_OWNERS || owner in ("recorded", "map")) || error("rx_harvest: owner '$owner' is not one of $(RX_OWNERS), 'recorded' or 'map'")
-  pclass in ("family", "corporate") || error("rx_harvest: private_class '$pclass' is not family or corporate")
+  pclass in RX_PRIVATE || error("rx_harvest: private_class '$pclass' is not one of $(RX_PRIVATE)")
   fclass = String(get(act, "federal_class", "national forest"))            # an ownership map knows federal land only as one class
   fclass in ("national forest", "other federal") || error("rx_harvest: federal_class '$fclass' is not national forest or other federal")
   med = m.about["years_without_a_year"]; mcut = Float64(get(med, "cut_years", 3.0)); mdis = Float64(get(med, "dstrb_years", 2.0))
