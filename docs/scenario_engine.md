@@ -143,7 +143,8 @@ The other harvest generator (CONV C34), beside business as usual; a plan holds o
   `planted_chance` (0 to 1) is its chance of being planted: every run draws the stand's origin once from it, the same for a seed and a stand
   whatever the order of the plots, so replicates draw their own (`_unit_planted`, both generators; a plot's `planted` goes before the chance;
   the plots of one `stand` draw together). HBAD4P's kernel grows the stand by the same word or draw, with or without a harvest generator,
-  and a whole-stand clearcut ends it (the stand is planted again only by a planting; seedings on their way are dropped). With replicates
+  and a clearcut that leaves no tree of 1 inch ends it, however the action is written (the stand is planted again only by a planting;
+  seedings on their way are dropped). The HBAD2 and HBAD3P kernels do not take the drawn origin yet (open). With replicates
   the log's `acres_by_rule_at_start` is the runs' mean and `start` is the first run's (`start_of`). Under the survival model with
   `owner: "map"`, a stand whose owner the model does not know (no owner data, tribal) is cut at the model's rates without an owner's
   effect and counted in a warning; the prescriptions do not cut such stands.

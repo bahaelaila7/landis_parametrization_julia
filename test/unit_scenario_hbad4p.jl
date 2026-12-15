@@ -148,6 +148,11 @@ else
     ccp = act(cls(rule("all", Dict{String,Any}("clearcut" => 100.0)); planting=Dict{String,Any}("softwood before" => nothing, "hardwood before" => nothing)))        # a planted stand clearcut and not planted again
     after_p, _ = grown(merge(plots[1], (planted=true,)); a=ccp, cycles=6); after_n, _ = grown(merge(plots[1], (planted=false,)); a=ccp, cycles=6)
     @test after_p.metrics[2].ba < 0.2 * pla.metrics[2].ba && after_p.metrics[end].ba == after_n.metrics[end].ba        # ... grows on as a stand that is not planted
+    # the page's own clearcut (it always sends the ranges of size and age, here all of them) ends a planted stand too; one that leaves the trees under 12 inches does not
+    page(lo) = Dict{String,Any}("kind" => "harvest", "cycle" => 1, "selection" => Dict{String,Any}("species" => "all", "age_lo" => 0, "age_hi" => 999, "dbh_lo" => lo, "dbh_hi" => 999), "removal" => Dict{String,Any}("type" => "clearcut"))
+    pg_p, _ = grown(merge(plots[1], (planted=true,)); a=page(0), cycles=6); pg_n, _ = grown(merge(plots[1], (planted=false,)); a=page(0), cycles=6)
+    part_p, _ = grown(merge(plots[1], (planted=true,)); a=page(12), cycles=6); part_n, _ = grown(merge(plots[1], (planted=false,)); a=page(12), cycles=6)
+    @test pg_p.metrics[3].ba < 0.2 * pla.metrics[3].ba && pg_p.metrics[end].ba == pg_n.metrics[end].ba && part_p.metrics[end].ba != part_n.metrics[end].ba && part_p.metrics[3].ba > 0
     println("hbad4p harvest generators: prescriptions' state ", (ba=round(rxs.ba; digits=1), qmd=round(rxs.qmd; digits=2), height=round(rxs.height; digits=1), softwood=round(rxs.softwood_share; digits=3)),
             " | survival model at 40 times its rates: ", [(e["cycle"], e["kind"]) for e in lb["events"]])
   end
