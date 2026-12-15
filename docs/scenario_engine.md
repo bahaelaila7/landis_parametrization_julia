@@ -141,7 +141,12 @@ The other harvest generator (CONV C34), beside business as usual; a plan holds o
   class, or of one the rules do not know, is not cut. The log's `acres_by_owner` holds the acres by class.
 - **A stand without an inventory record** (a map stand): the plot's own `stand_age` goes before the mean age of its trees, and its
   `planted_chance` (0 to 1) is its chance of being planted: every run draws the stand's origin once from it, the same for a seed and a stand
-  whatever the order of the plots, so replicates draw their own (`_unit_planted`, both generators; a plot's `planted` goes before the chance).
+  whatever the order of the plots, so replicates draw their own (`_unit_planted`, both generators; a plot's `planted` goes before the chance;
+  the plots of one `stand` draw together). HBAD4P's kernel grows the stand by the same word or draw, with or without a harvest generator,
+  and a whole-stand clearcut ends it (the stand is planted again only by a planting; seedings on their way are dropped). With replicates
+  the log's `acres_by_rule_at_start` is the runs' mean and `start` is the first run's (`start_of`). Under the survival model with
+  `owner: "map"`, a stand whose owner the model does not know (no owner data, tribal) is cut at the model's rates without an owner's
+  effect and counted in a warning; the prescriptions do not cut such stands.
   Without either the stand counts as not planted and the planted rules, the most cut, do not reach it. From the vegetation map (standmap G57):
   the age is a bank-weighted mean and too old for young plantations in about half of the cases on held-out plots, so they are clearcut too
   often and thinned too seldom; the chance is honest in total and at each of its levels, and not sharp.

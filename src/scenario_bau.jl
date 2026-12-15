@@ -220,12 +220,15 @@ end
 
 """A unit's origin (planted or not) at the start of a run: the caller's own word (`planted`); else a draw from the caller's chance
 (`planted_chance` in [0, 1]: a map stand's, standmap G57 am. 1), one draw a run, the same for a seed and a stand whatever the order of the
-units, another for another seed (so every replicate draws its own); else the inventory record's; without any: not planted."""
+units, another for another seed (so every replicate draws its own); else the inventory record's; without any: not planted. The plots of one
+stand (`stand`) draw together. The stream is seeded from a text (the stand or plot and the seed), not from `hash`, whose values change
+between Julia versions."""
 function _unit_planted(x, r, seed::Integer)
   x !== nothing && get(x, :planted, nothing) !== nothing && return Bool(x.planted)
   if x !== nothing && get(x, :planted_chance, nothing) !== nothing
     p = Float64(x.planted_chance); 0 <= p <= 1 || error("a plot's planted_chance is $(p): not a chance")
-    return rand(Random.Xoshiro(hash((String(x.cn), Int(seed)), UInt(0x70a17ed)))) < p
+    key = get(x, :stand, nothing) !== nothing ? "stand " * string(x.stand) : "plot " * String(x.cn)
+    return rand(Random.Xoshiro("origin|" * key * "|" * string(Int(seed)))) < p
   end
   r !== nothing && r.planted
 end
@@ -255,6 +258,9 @@ function bau_units(ps::ParamSet, act, umeta, plots, unit_state, warnings; seed::
   end
   none > 0 && push!(warnings, "business-as-usual harvest: $none of $(length(umeta)) units have no inventory record of their stand (age, origin, forest type); " *
                               "their age is the mean age of their trees and their forest type is unknown to the model")
+  odd = owner == "map" ? count(b -> !(b.owner in BAU_OWNERS), units) : 0
+  odd > 0 && push!(warnings, "business-as-usual harvest: $odd of $(length(umeta)) stands have an owner on the map that the survival model does not know (no owner data, tribal); " *
+                             "they are cut at the model's rates without an owner's effect (the prescriptions do not cut such stands)")
   drawn > 0 && push!(warnings, "business-as-usual harvest: the origin (planted or not) of $drawn of $(length(umeta)) stands is drawn at the start of every run from the chance their source gives (a map stand's chance of being planted)")
   units
 end
@@ -383,6 +389,11 @@ function _bau_summary(logs)
     out["cut_by_rule"] = Dict{String,Any}(r => Dict{String,Any}("acres" => sum(get(l["cut_by_rule"], r, Dict("acres" => 0.0))["acres"] for l in logs) / n,
                                                                "units" => sum(get(l["cut_by_rule"], r, Dict("units" => 0))["units"] for l in logs) / n) for r in names)
   end
+  if haskey(out, "acres_by_rule_at_start")                      # (a stand's origin may be drawn anew in every run: the rule it starts under differs between runs)
+    names = unique(reduce(vcat, [collect(keys(l["acres_by_rule_at_start"])) for l in logs]; init=String[]))
+    out["acres_by_rule_at_start"] = Dict{String,Any}(r => sum(Float64(get(l["acres_by_rule_at_start"], r, 0.0)) for l in logs) / n for r in names)
+  end
+  haskey(out, "start") && (out["start_of"] = "the first of the $n runs (a stand's drawn origin and its rule at the start are that run's)")
   haskey(out, "events") && (out["events"] = [merge(e, Dict{String,Any}("run" => r)) for (r, l) in enumerate(logs) for e in l["events"]])
   out
 end

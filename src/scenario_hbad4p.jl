@@ -341,6 +341,13 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
       end
     end
   end
+  # a clearcut ends what the stand was: it is no planted stand any more (a planting that follows makes it one again) and the seedings on their way are gone
+  function cleared!(u, act)                                                  # (a clearcut of some species, sizes or ages only is no clearing of the stand)
+    sl = get(act, "selection", Dict{String,Any}())
+    whole = String(get(sl, "species", "all")) == "all" && !any(k -> haskey(sl, k) || haskey(act, k), ("dbh_lo", "dbh_hi", "age_lo", "age_hi"))
+    (whole && String(get(get(act, "removal", Dict{String,Any}()), "type", "")) == "clearcut") && (stands[u].planted = false; empty!(pending[u]))
+    nothing
+  end
   function grow!(c)                                                          # one cycle's growth; the trees of a seeding enter in the year they reach 1 in
     left = period
     while left > 0
@@ -356,9 +363,12 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
   end
   # the harvest generators (scenario_rx.jl, scenario_bau.jl), as the other engines run them: the stand table gives the state, a cutting is a removal
   # on the stand, a planting after a clearcut is a seeding event (HBAD4P+S)
+  let given = Dict(String(x.cn) => x for x in plots)                        # the kernel grows a planted stand as one: the plot's own word or a draw from its chance, the same draw the harvest generators make
+    for u in 1:nu; stands[u].planted = _unit_planted(get(given, String(meta[u].cn), nothing), nothing, seed); end
+  end
   bact = _bau_action(plan); rx = nothing; bau = nothing; umeta = [merge(m, (gen=true,)) for m in meta]      # (`gen`: a stand of a map, no inventory record)
   clean(d) = Dict{String,Any}(k => (v isa AbstractFloat && isnan(v) ? nothing : v) for (k, v) in d)
-  cut!(u, a) = (r3 = _h4_remove!(ps, stands[u], a, key -> true); rem[u] .+= r3; nothing)
+  cut!(u, a) = (r3 = _h4_remove!(ps, stands[u], a, key -> true); rem[u] .+= r3; cleared!(u, a); nothing)
   if bact !== nothing && String(bact["kind"]) == "rx_harvest"
     rxm = rx_model(ps.scen, bact); start = [_h4_harvest_state(ps, st, :rx) for st in stands]; runits = rx_units(ps, rxm, bact, umeta, plots, start, warnings; seed=seed)
     rx = (model=rxm, units=runits, log=Any[], groups=bau_groups(plots, umeta), known=Dict{Int,String}(Int(v) => String(k) for (k, v) in ps.spcd if Int(v) > 0),
@@ -393,7 +403,7 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
         spf = _sel_species(get(get(act, "selection", Dict()), "species", "all"))
         ok(key) = spf === nothing || any(s -> set.keys[_h4_key(ps, s)] == key, spf)
         us = selected(act, sms, c)
-        for u in us; r3 = _h4_remove!(ps, stands[u], act, ok); rem[u] .+= r3; end
+        for u in us; r3 = _h4_remove!(ps, stands[u], act, ok); rem[u] .+= r3; cleared!(u, act); end
         pa = get(act, "plant_after", nothing)
         pa === nothing || plant!(us, Dict{String,Any}(String(k) => v for (k, v) in pairs(pa)))
       end

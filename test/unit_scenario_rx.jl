@@ -189,6 +189,12 @@ else
     h9, _, l9 = origin(half; seed=9); _, _, l8 = origin(half; seed=8)
     @test lr["cycles"][1]["acres"]["clearcut"] ≈ (l7["cycles"][1]["acres"]["clearcut"] + l8["cycles"][1]["acres"]["clearcut"] + l9["cycles"][1]["acres"]["clearcut"]) / 3
     @test h9 != h7 && h9 != h8
+    rules_at(l) = l["acres_by_rule_at_start"]; names = union(keys(rules_at(l7)), keys(rules_at(l8)), keys(rules_at(l9)))
+    @test all(isapprox(get(rules_at(lr), k, 0.0), (get(rules_at(l7), k, 0.0) + get(rules_at(l8), k, 0.0) + get(rules_at(l9), k, 0.0)) / 3; rtol=1e-9) for k in names) && rules_at(l7) != rules_at(l8)   # the rules at the start: the runs' mean
+    @test occursin("the first of the 3 runs", lr["start_of"])
+    # the plots of one stand draw together; plots of different stands apart
+    pairs2 = [(cn=c, acres=10.0, planted_chance=0.5, stand=string((i + 1) ÷ 2)) for (i, c) in enumerate(cns)]; hp, _, _ = origin(pairs2)
+    @test all(hp[cns[i]] == hp[cns[i + 1]] for i in 1:2:length(cns) - 1 if haskey(hp, cns[i]) && haskey(hp, cns[i + 1])) && 3 < count(values(hp)) < length(hp) - 3
     # the survival model draws the same origins from the same chance
     bact = Dict{String,Any}("kind" => "bau_harvest", "owner" => "private", "diagnostics" => true); lb = Dict{String,Any}()
     _, wb = P.run_scenario(ps, half, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[bact]); seed=7, bau_out=lb)

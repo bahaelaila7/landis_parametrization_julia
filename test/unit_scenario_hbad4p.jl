@@ -133,6 +133,21 @@ else
     aged(a, v) = (l = Dict{String,Any}(); P.run_scenario(ps, [merge(plots[1], (stand_age=v,))], Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[a]); seed=3, bau_out=l); first(values(l["start"]))["inputs"]["stand_age"])
     own = first(values(lt["start"]))["inputs"]["stand_age"]
     @test aged(act(cls(rule("none", Dict{String,Any}()))), 61.5) == 61.5 && aged(bact, 61.5) == 61.5 && isapprox(own, rxs.mean_age; rtol=1e-9) && aged(act(cls(rule("none", Dict{String,Any}()))), nothing) == own   # a stand's given age goes before the mean age of its trees
+    # a stand's origin: the plot's own word or a draw from its chance, for the kernel and for the generators alike (review 2026-12-15)
+    grown(pl; seed=3, cycles=4, a=Dict{String,Any}("kind" => "harvest", "cycle" => 99, "removal" => Dict("type" => "clearcut"))) =
+      (l = Dict{String,Any}(); r = P.run_scenario(ps, [pl], Dict{String,Any}("cycles" => cycles, "period" => 5, "actions" => Any[a]); seed=seed, bau_out=l); (r[1]["gen:1"], l))
+    nat, _ = grown(merge(plots[1], (planted=false,))); pla, _ = grown(merge(plots[1], (planted=true,))); c1, _ = grown(merge(plots[1], (planted_chance=1.0,))); c0, _ = grown(merge(plots[1], (planted_chance=0.0,)))
+    @test pla.metrics[end].ba != nat.metrics[end].ba                                              # the kernel grows a planted stand as one
+    @test c1.metrics[end].ba == pla.metrics[end].ba && c0.metrics[end].ba == nat.metrics[end].ba && none.metrics[2].ba == nat.metrics[2].ba      # a chance of 1 and of 0; no word at all: not planted
+    halves = [grown(merge(plots[1], (planted_chance=0.5,)); seed=sd)[1].metrics[end].ba for sd in 1:12]
+    @test Set(halves) == Set([pla.metrics[end].ba, nat.metrics[end].ba])                          # a chance of a half over twelve seeds: both origins come up, and nothing else
+    quiet = act(cls(rule("none", Dict{String,Any}()))); gens = [grown(merge(plots[1], (planted_chance=0.5,)); seed=sd, a=quiet) for sd in 1:12]
+    @test all(first(values(l["start"]))["inputs"]["planted"] == (r.metrics[end].ba == pla.metrics[end].ba) for (r, l) in gens)      # the generator's record and the kernel hold the same draw
+    rp, lrp = grown(merge(plots[1], (planted_chance=0.5,)); seed=1, a=merge(quiet, Dict{String,Any}("replicates" => 12)))
+    @test lrp["replicates"] == 12 && isapprox(rp.metrics[end].ba, sum(halves) / 12; rtol=1e-9) && min(pla.metrics[end].ba, nat.metrics[end].ba) < rp.metrics[end].ba < max(pla.metrics[end].ba, nat.metrics[end].ba)   # replicates: each its own seed and draw
+    ccp = act(cls(rule("all", Dict{String,Any}("clearcut" => 100.0)); planting=Dict{String,Any}("softwood before" => nothing, "hardwood before" => nothing)))        # a planted stand clearcut and not planted again
+    after_p, _ = grown(merge(plots[1], (planted=true,)); a=ccp, cycles=6); after_n, _ = grown(merge(plots[1], (planted=false,)); a=ccp, cycles=6)
+    @test after_p.metrics[2].ba < 0.2 * pla.metrics[2].ba && after_p.metrics[end].ba == after_n.metrics[end].ba        # ... grows on as a stand that is not planted
     println("hbad4p harvest generators: prescriptions' state ", (ba=round(rxs.ba; digits=1), qmd=round(rxs.qmd; digits=2), height=round(rxs.height; digits=1), softwood=round(rxs.softwood_share; digits=3)),
             " | survival model at 40 times its rates: ", [(e["cycle"], e["kind"]) for e in lb["events"]])
   end
