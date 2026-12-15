@@ -7,7 +7,8 @@
 #                trees merged to the kernel's atoms, split over the lanes by their weights; a cohort without a height takes the key's allometric height
 #   growth       cycle by cycle with the kernel's annual step; the climate of a cycle is its mean (the model was fitted to interval means): water index
 #                and its normal (the HBAD3P bucket at the stand's location), mean annual temperature of the L4, CO2
-#   management   the engine's harvest and planting actions, acting on the cells (key x class; the lanes are cut alike)
+#   management   the engine's harvest and planting actions, acting on the cells (key x class; the lanes are cut alike). A planting is a seeding event
+#                ("HBAD4P+S"): its trees are in the 1-inch class after a lag (default 4 years; `lag` in the action, 0 = at once)
 #   outputs      the engine's metrics and species x 2-inch tally, from the cells
 # FIA plot visits are not wired (the model needs the tree list by forested fraction: owed); business-as-usual harvest is not available yet.
 
@@ -177,6 +178,14 @@ function _h4_remove!(ps::ParamSet, st::H4Stand, act, sym_ok::Function)
   rb, rv, rs
 end
 
+# HBAD4P+S (landis_hbad4 docs/hbad4p_decisions.md, H30): a planting is a seeding EVENT. The trees are in the 1-inch class H4_PLANT_LAG years after it
+# (FIA's planted stands of Georgia + Florida: the planted species is at 1 in in 57 % of the stands at age 3, 90 % at age 4); the stand counts as
+# planted from the event on; the kernel's own recruitment goes on beside it. Defaults where the action gives none (tools/hbad4/planted_stands.py):
+# the trees an acre of the planted species that are at 1 in at ages 4 to 7, and the species most planted in the unit's ecoregion.
+const H4_PLANT_LAG = 4
+const H4_PLANT_TPA = Dict(131 => 480.0, 111 => 395.0, 121 => 260.0)       # FIA species code => trees an acre at 1 in (loblolly, slash, longleaf); another species: 480
+const H4_PLANT_SPCD = Dict("8.5.3" => 111)                                 # EPA level 3 => the species planted where none is given (slash on the Southern Coastal Plain); elsewhere loblolly (131)
+
 "Plant `tpa` trees/ac (× survival) of a species: trees of 1 inch in class 1 of its key, at the key's height there, aged as the kernel's recruits; the stand is then a planted one."
 function _h4_plant!(ps::ParamSet, st::H4Stand, sym::AbstractString, tpa::Real, survival::Real)
   set = ps.params.h4; n = Float64(tpa) / SC_HA_PER_AC * clamp(Float64(survival), 0, 100) / 100; n > 0 || return
@@ -292,10 +301,37 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
     for u in sort(ids; by=score, rev=true); got >= target && break; push!(out, u); got += acr[u]; end
     out
   end
-  function plant!(units, act)
+  pending = [Tuple{Int,String,Float64}[] for _ in 1:nu]                       # seedings on their way: (years until the trees are at 1 in, species, trees/ac then)
+  symof = Dict(v => k for (k, v) in ps.spcd)
+  function plant!(units, act)                                                # HBAD4P+S: the seeding event (see H4_PLANT_LAG)
     syms = [uppercase(strip(x)) for x in split(String(something(get(act, "species", ""), "")), ',') if !isempty(strip(x))]
-    tpa = Float64(something(get(act, "tpa", 0.0), 0.0)); surv = Float64(something(get(act, "survival", 100.0), 100.0))
-    for u in units, sym in syms; _h4_plant!(ps, stands[u], sym, tpa, surv); end
+    tpa = get(act, "tpa", nothing); surv = Float64(something(get(act, "survival", 100.0), 100.0)); lag = Int(something(get(act, "lag", nothing), H4_PLANT_LAG))
+    lag >= 0 || error("HBAD4P: a planting's lag must be 0 or more years")
+    for u in units
+      us = syms
+      if isempty(us)                                                         # no species given: the one most planted in the unit's ecoregion
+        code = get(H4_PLANT_SPCD, meta[u].l3, 131); haskey(symof, code) || (push!(warnings, "HBAD4P: a planting without a species, and the default one (FIA $code) is not in this parameter set; nothing planted"); continue)
+        us = [symof[code]]
+      end
+      for sym in us
+        n = (tpa === nothing ? get(H4_PLANT_TPA, Int(get(ps.spcd, sym, 0)), 480.0) : Float64(tpa)) * clamp(surv, 0, 100) / 100
+        n > 0 || continue
+        lag == 0 ? _h4_plant!(ps, stands[u], sym, n, 100.0) : (push!(pending[u], (lag, String(sym), n)); stands[u].planted = true)
+      end
+    end
+  end
+  function grow!(c)                                                          # one cycle's growth; the trees of a seeding enter in the year they reach 1 in
+    left = period
+    while left > 0
+      due = minimum((p[1] for u in 1:nu for p in pending[u]); init=left); step = min(left, due)
+      _h4_grow!(set, P, tabs, stands, step, [W[u][c] for u in 1:nu], Wn, [T[u][c] for u in 1:nu], [C[u][c] for u in 1:nu]); left -= step
+      for u in 1:nu
+        isempty(pending[u]) && continue
+        keep = Tuple{Int,String,Float64}[]
+        for (y, sym, n) in pending[u]; y <= step ? _h4_plant!(ps, stands[u], sym, n, 100.0) : push!(keep, (y - step, sym, n)); end
+        pending[u] = keep
+      end
+    end
   end
   function manage!(c, sms)
     for (ec, kind, act) in events
@@ -313,7 +349,7 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
     end
   end
   for c in 0:cycles
-    c > 0 && _h4_grow!(set, P, tabs, stands, period, [W[u][c] for u in 1:nu], Wn, [T[u][c] for u in 1:nu], [C[u][c] for u in 1:nu])
+    c > 0 && grow!(c)
     sms = [_h4_summary(ps, st) for st in stands]
     manage!(c, sms)
     for u in 1:nu

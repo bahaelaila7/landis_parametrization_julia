@@ -85,5 +85,29 @@ else
     r5, _ = P.run_scenario(ps, plots[1:1], plan2; seed=2); pita = Int16(ps.spcd["PITA"])
     @test r5["gen:1"].metrics[1].rem_tcuft > 0 && r5["gen:1"].metrics[1].rem_tcuft < r5["gen:1"].metrics[1].tcuft                  # only the loblolly pine is cut
   end
+  @testset "seeding (HBAD4P+S, H30)" begin
+    bare = plots[2:2]; yearly(actions) = P.run_scenario(ps, bare, Dict("cycles" => 12, "period" => 1, "actions" => actions); seed=2)[1]["gen:2"]
+    pita = Int16(ps.spcd["PITA"]); piel = Int16(ps.spcd["PIEL"]); of(r, y, sp) = sum((v[1] for (k, v) in r.dist[2025 + y] if k[1] == sp); init=0.0)
+    lead(r, y) = (d = Dict{Int16,Float64}(); for (k, v) in r.dist[2025 + y]; d[k[1]] = get(d, k[1], 0.0) + v[2]; end; argmax(d))
+    none = yearly(Any[]); ev = yearly(Any[Dict("kind" => "plant", "cycle" => 0, "species" => "PITA")])
+    tp(r) = [x.tpa for x in r.metrics]; more(r, base, y, sp) = of(r, y, sp) - of(base, y, sp)       # (a year's row is the state BEFORE that year's actions)
+    ev5 = yearly(Any[Dict("kind" => "plant", "cycle" => 0, "species" => "PITA", "lag" => 5)])        # the same event, its trees a year later: the same stand until the trees come in
+    @test tp(yearly(Any[])) == tp(none)                                                               # S1: without an event the engine is as it was (one growth call a cycle)
+    @test tp(ev)[1:4] == tp(ev5)[1:4] && isapprox(more(ev, ev5, 4, pita), 480.0; rtol=1e-9)          # the trees are in the 1-inch class 4 years after the event: 480 an acre of loblolly by default
+    @test isapprox(ev.metrics[5].tpa - ev5.metrics[5].tpa, 480.0; rtol=1e-9) && all(abs(more(ev, none, y, pita)) < 25 for y in 0:3)   # (before that the stand differs from an unplanted one only by counting as planted)
+    @test lead(ev, 10) == pita                                                                        # S2: the event's species leads at 10 years
+    now = yearly(Any[Dict("kind" => "plant", "cycle" => 0, "species" => "PITA", "tpa" => 300, "survival" => 50, "lag" => 0)])
+    @test isapprox(more(now, none, 1, pita), 150.0; atol=15.0) && now.metrics[1].tpa == 0.0           # lag 0: at once, as before (in the next row); trees an acre x survival
+    dflt = yearly(Any[Dict("kind" => "plant", "cycle" => 0)]); piel5 = yearly(Any[Dict("kind" => "plant", "cycle" => 0, "species" => "PIEL", "lag" => 5)])
+    @test tp(dflt)[1:4] == tp(piel5)[1:4] && isapprox(more(dflt, piel5, 4, piel), 395.0; rtol=1e-9)   # no species given: the one most planted in the ecoregion (8.5.3: slash, 395 an acre)
+    share(r, y) = (d = Dict{Int,Float64}(); for (k, v) in r.dist[2025 + y]; d[Int(k[1])] = get(d, Int(k[1]), 0.0) + v[2]; end; t = sum(values(d)); sort([(k, round(100v / t; digits=1)) for (k, v) in d if v / t > 0.03]; by=last, rev=true))
+    println("hbad4p+s: basal-area shares (%) by species at 10 years: unplanted ", share(none, 10), " | loblolly planted ", share(ev, 10), " | slash planted (the default here) ", share(dflt, 10))
+    run3(actions) = P.run_scenario(ps, bare, Dict("cycles" => 4, "period" => 3, "actions" => actions); seed=2)[1]["gen:2"]
+    late = run3(Any[Dict("kind" => "plant", "cycle" => 1, "species" => "PITA")]); none3 = run3(Any[])
+    @test abs(more(late, none3, 6, pita)) < 25 && more(late, none3, 9, pita) >= 400                   # an event at year 3: the trees come in at year 7, inside a later cycle
+    @test_throws ErrorException yearly(Any[Dict("kind" => "plant", "cycle" => 0, "species" => "PITA", "lag" => -1)])
+    println("hbad4p+s: a bare stand planted with loblolly (480 an acre at 1 in, 4 years after the event): BA ft2/ac at 7 years $(round(ev.metrics[8].ba; digits=1)), at 10 years $(round(ev.metrics[11].ba; digits=1)), ",
+            "TPA $(round(ev.metrics[11].tpa; digits=0)); unplanted: $(round(none.metrics[8].ba; digits=1)), $(round(none.metrics[11].ba; digits=1)) (FIA planted stands: 44 at ages 6 to 7, 81 at 9 to 11; bar S3 is read over the val sites, not here)")
+  end
 end
 end

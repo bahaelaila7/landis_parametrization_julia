@@ -218,3 +218,13 @@ their text; the FE adapter re-sends uploaded YAML if the worker restarted.
 (4 subplot sites per plot, `Data.load_tree_cohorts3p`, `_hbad3p_sites`) but with 5 vigour nodes, crown ratio, diameter classes closed below at 5 / 12.7 / 25 / 40 cm, the forest-area convention (densities x 4 / a, a = max(forested fraction of the subplot, 0.25), the fractions
 from SUBP_COND x COND of the scenario's FIA database) and the plot-normal water index (W = Wn: no drought anomaly in projections; plots without a normal take the regional median, with a warning). Plot metrics = mean of the 4 sites x a. Removal at constant size, planting (density per
 forested ha), `hbad2_cleanup` as for HBAD2. Roster: `params_to_yaml(::HBAD3PParams)`; export: `tools/hbad3p_export_params.jl`.
+
+## 9. HBAD4P: planting is a seeding event ("HBAD4P+S") — `src/scenario_hbad4p.jl`
+HBAD4P's stand table starts at 1 inch, so a planting cannot put trees in it at once. A `plant` action (alone or as a harvest's `plant_after`) is
+an event: its trees enter the 1-inch class `lag` years later (default 4; `lag: 0` = at once, the earlier behaviour), in the year they are due, also
+inside a cycle (the cycle's growth is split there). The stand counts as planted from the event on; the kernel's own recruitment goes on beside it.
+- `tpa` × `survival` = the trees an acre that reach 1 inch. Without `tpa`: loblolly 480, slash 395, longleaf 260, another species 480.
+- Without `species`: slash on the Southern Coastal Plain (8.5.3), loblolly elsewhere.
+- Where the numbers come from: FIA's planted stands of Georgia + Florida (landis_hbad4 `tools/hbad4/planted_stands.py`, decisions H30).
+- A seeding still on its way when the run ends does not show. No event in the plan: the engine's output is unchanged.
+- Tests: `test/unit_scenario_hbad4p.jl`, set "seeding" (8 checks).
