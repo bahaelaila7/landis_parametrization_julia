@@ -9,7 +9,7 @@
 # 5 inches and more) and what follows a clearcut (the share planted, and the species).
 #
 # Plan action (docs/scenario_engine.md §3b):
-#   {"kind":"bau_harvest", "owner":"private|national forest|other federal|state and local|recorded", "reserved":false|true|"recorded",
+#   {"kind":"bau_harvest", "owner":"private|national forest|other federal|state and local|recorded|map" (map: each plot's own `owner`, given by the caller from an ownership map; "federal_class" names its federal land), "reserved":false|true|"recorded",
 #    "level":"recent|long_run", "multiplier":1.0, "year_effects":"level|calendar", "replicates":1, "diagnostics":false}
 # At the start of every cycle each unit is cut with probability 1 - exp(-H), H = the three kinds' yearly rates summed over the
 # cycle's years (age moving on, the rest as at the start); the kind is drawn in proportion to its share of H.
@@ -223,13 +223,17 @@ function bau_units(ps::ParamSet, act, umeta, plots, unit_state, warnings)
   cns = String[String(something(get(m, :veg_cn, nothing), m.cn)) for m in umeta]
   rec = any(m -> get(m, :gen, nothing) === nothing, umeta) ? bau_records(ps.scen, cns) : Dict{String,Any}()
   owner = String(get(act, "owner", "private")); res = get(act, "reserved", false)
-  (owner in BAU_OWNERS || owner == "recorded") || error("bau_harvest: owner '$owner' is not one of $(BAU_OWNERS) or 'recorded'")
+  (owner in BAU_OWNERS || owner in ("recorded", "map")) || error("bau_harvest: owner '$owner' is not one of $(BAU_OWNERS), 'recorded' or 'map'")
+  fclass = String(get(act, "federal_class", "national forest"))            # an ownership map knows federal land only as one class
+  fclass in ("national forest", "other federal") || error("bau_harvest: federal_class '$fclass' is not national forest or other federal")
   given = Dict(String(x.cn) => x for x in plots)
   units = BauUnit[]; none = 0
   for (u, m) in enumerate(umeta)
     r = get(rec, cns[u], nothing); r === nothing && (none += 1)
     x = get(given, m.cn, nothing)
-    own = x !== nothing && get(x, :owner, nothing) !== nothing ? String(x.owner) : owner == "recorded" ? (r === nothing ? "unknown" : r.owner) : owner
+    own = x !== nothing && get(x, :owner, nothing) !== nothing ? String(x.owner) : owner == "recorded" ? (r === nothing ? "unknown" : r.owner) :
+          owner == "map" ? "unknown" : owner                               # "map": the caller gives each plot its owner class (read from an ownership map)
+    own in ("family", "corporate", "timber investment") && (own = "private"); own == "federal" && (own = fclass)      # the map's classes as this model's (it has one private class)
     rsv = x !== nothing && get(x, :reserved, nothing) !== nothing ? Bool(x.reserved) : res == "recorded" ? (r !== nothing && r.reserved) : Bool(res)
     push!(units, BauUnit(x !== nothing && get(x, :stand_age, nothing) !== nothing ? Float64(x.stand_age) : r === nothing ? unit_state[u].mean_age : r.stand_age, 0, r !== nothing && r.planted, r === nothing ? "unknown" : r.forest_type,
                          r !== nothing && r.cut_before, r !== nothing && r.disturbed_before, own, rsv,
