@@ -85,6 +85,54 @@ else
     r5, _ = P.run_scenario(ps, plots[1:1], plan2; seed=2); pita = Int16(ps.spcd["PITA"])
     @test r5["gen:1"].metrics[1].rem_tcuft > 0 && r5["gen:1"].metrics[1].rem_tcuft < r5["gen:1"].metrics[1].tcuft                  # only the loblolly pine is cut
   end
+  @testset "the harvest generators: prescriptions and the survival model" begin
+    st = P._h4_stand(ps, P._gen_table(SCEN, coh))[1]; sm = P._h4_summary(ps, st); rxs = P._h4_harvest_state(ps, st, :rx); bs = P._h4_harvest_state(ps, st, :bau)
+    dp = sqrt((600 * 20.0^2 + 200 * 21.5^2) / 800); hh = H4.hstar(set.P[P._h4_key(ps, "ACNI5")], set.G, 30.0)
+    big = [(800.0, dp, (600 * 18 + 200 * 19) / 800, true), (40.0, 30.0, hh, false), (30.0, 28.0, 20.0, true)]          # the cells of 5 in and more (the oak, 12 cm, is not one): n, D, H, softwood
+    w = [b[1] * b[2]^2 for b in big]; bba = sum(b[1] * pi / 4 * (b[2] / 100)^2 for b in big) * P.SC_M2HA_TO_FT2AC
+    @test isapprox(rxs.ba, sm.ba; rtol=1e-12) && isapprox(rxs.big_ba, bba; rtol=1e-9) && isapprox(rxs.qmd, sqrt(sum(w) / 870) / 2.54; rtol=1e-9)
+    @test isapprox(rxs.height, sum(w[i] * big[i][3] for i in 1:3) / sum(w) * 3.280839895; rtol=1e-9) && isapprox(rxs.softwood_share, (w[1] + w[3]) / sum(w); rtol=1e-9)
+    @test bs.ba == rxs.ba && bs.tree_dia == rxs.qmd && bs.softwood_share == rxs.softwood_share && bs.big_ba == rxs.big_ba && isapprox(bs.tree_height, big[1][3] * 3.280839895; rtol=1e-9)   # 80 % of those trees are below the pines' height
+    @test isapprox(rxs.mean_age, bs.mean_age) && 15 < rxs.mean_age < 45
+    e0 = P._h4_harvest_state(ps, P._h4_stand(ps, P._gen_table(SCEN, Any[]))[1], :rx); b0 = P._h4_harvest_state(ps, P._h4_stand(ps, P._gen_table(SCEN, Any[]))[1], :bau)
+    @test e0.ba == 0 && e0.qmd == 0 && e0.big_ba == 0 && isnan(e0.mean_age) && isnan(b0.tree_dia) && b0.big_ba == 0          # bare ground, as the generators' tables have it
+    rule(name, rates; share=0.5, from="below") = Dict{String,Any}("name" => name, "if" => Dict{String,Any}(), "cut_a_year_pct" => rates,
+      "removal" => Dict{String,Any}(k => Dict{String,Any}("share_of_basal_area" => (k == "clearcut" ? 1.0 : share), "from" => (k == "clearcut" ? "across" : from)) for k in P.RX_KINDS))
+    cls(r; planting=Dict{String,Any}()) = Dict{String,Any}("family" => Dict{String,Any}("rules" => Any[r], "planting" => planting))
+    act(rules) = Dict{String,Any}("kind" => "rx_harvest", "owner" => "family", "diagnostics" => true, "rules" => rules)
+    one = plots[1:1]
+    function runx(a; cycles=1, period=5, seed=3)
+      l = Dict{String,Any}(); rw = P.run_scenario(ps, one, Dict{String,Any}("cycles" => cycles, "period" => period, "actions" => Any[a]); seed=seed, bau_out=l)
+      (rw[1]["gen:1"], l, rw[2])
+    end
+    none, _, _ = runx(Dict{String,Any}("kind" => "harvest", "cycle" => 99, "removal" => Dict("type" => "clearcut")))        # nothing cut
+    thin, lt, wt = runx(act(cls(rule("all", Dict{String,Any}("thinning" => 100.0); share=0.3, from="above"))))
+    @test lt["generator"] == "prescriptions" && length(lt["events"]) == 1 && lt["events"][1]["kind"] == "thinning" && lt["events"][1]["share"] == 0.3 && lt["events"][1]["rule"] == "all"
+    @test thin.metrics[1].rem_tcuft > 0 && thin.metrics[1].rem_tcuft < thin.metrics[1].tcuft && thin.metrics[2].ba < none.metrics[2].ba && thin.metrics[1].ba == none.metrics[1].ba
+    @test any(w -> occursin("harvest prescriptions are experimental", w), wt) && !any(w -> occursin("not available for this engine", w), wt)
+    st2 = P._h4_stand(ps, P._gen_table(SCEN, coh))[1]                                                                        # the same cutting by hand: 0.3 of the basal area of the trees of 5 in and more, from above
+    P._h4_remove!(ps, st2, Dict{String,Any}("selection" => Dict{String,Any}("dbh_lo" => 5.0), "removal" => Dict{String,Any}("type" => "residual_ba", "value" => rxs.ba - 0.3 * rxs.big_ba, "direction" => "above")), k -> true)
+    @test isapprox(P._h4_summary(ps, st2).ba, rxs.ba - 0.3 * rxs.big_ba; rtol=1e-9)
+    plant = Dict{String,Any}("softwood before" => Dict{String,Any}("share_planted" => 1.0, "species" => Dict{String,Any}("131" => 1.0)), "hardwood before" => nothing)
+    cc, lc, _ = runx(act(cls(rule("all", Dict{String,Any}("clearcut" => 100.0)); planting=plant)); cycles=2)
+    pita = Int16(ps.spcd["PITA"]); of(r, y) = sum((v[1] for (k, v) in r.dist[2025 + y] if k[1] == pita); init=0.0)
+    @test lc["events"][1]["kind"] == "clearcut" && lc["events"][1]["planted"] == "PITA" && isapprox(cc.metrics[1].rem_tcuft, cc.metrics[1].tcuft; rtol=1e-9)   # a softwood stand clearcut and planted with loblolly
+    @test of(cc, 5) >= 200 && cc.metrics[2].ba < 0.2 * none.metrics[2].ba     # its trees are in the stand table 4 years later
+    again, la, _ = runx(act(cls(rule("all", Dict{String,Any}("thinning" => 100.0); share=0.3, from="above"))))
+    @test la["events"] == lt["events"] && again.metrics[2].ba == thin.metrics[2].ba
+    never, ln, _ = runx(act(cls(rule("none", Dict{String,Any}()))))
+    @test isempty(ln["events"]) && never.metrics[2].ba == none.metrics[2].ba
+    rep, lr, _ = runx(merge(act(cls(rule("some", Dict{String,Any}("thinning" => 10.0); share=0.3))), Dict{String,Any}("replicates" => 4)); cycles=2)
+    none2, _, _ = runx(Dict{String,Any}("kind" => "harvest", "cycle" => 99, "removal" => Dict("type" => "clearcut")); cycles=2)
+    @test lr["replicates"] == 4 && none2.metrics[3].ba * 0.5 < rep.metrics[3].ba <= none2.metrics[3].ba                    # several draws: the runs' mean
+    bact = Dict{String,Any}("kind" => "bau_harvest", "owner" => "private", "multiplier" => 40.0, "diagnostics" => true)
+    b1, lb, wb = runx(bact; cycles=3); b2, lb2, _ = runx(bact; cycles=3)
+    @test lb["generator"] == "survival model" && length(lb["cycles"]) == 3 && lb["events"] == lb2["events"] && b1.metrics[end].ba == b2.metrics[end].ba
+    @test any(w -> occursin("business-as-usual harvest is experimental", w), wb) && all(isfinite(getfield(m, f)) for m in b1.metrics for f in fieldnames(P.SCMetrics))
+    @test !isempty(lb["events"]) && sum(m.rem_tcuft for m in b1.metrics) > 0 && b1.metrics[end].ba < runx(Dict{String,Any}("kind" => "harvest", "cycle" => 99, "removal" => Dict("type" => "clearcut")); cycles=3)[1].metrics[end].ba
+    println("hbad4p harvest generators: prescriptions' state ", (ba=round(rxs.ba; digits=1), qmd=round(rxs.qmd; digits=2), height=round(rxs.height; digits=1), softwood=round(rxs.softwood_share; digits=3)),
+            " | survival model at 40 times its rates: ", [(e["cycle"], e["kind"]) for e in lb["events"]])
+  end
   @testset "seeding (HBAD4P+S, H30)" begin
     bare = plots[2:2]; yearly(actions) = P.run_scenario(ps, bare, Dict("cycles" => 12, "period" => 1, "actions" => actions); seed=2)[1]["gen:2"]
     pita = Int16(ps.spcd["PITA"]); piel = Int16(ps.spcd["PIEL"]); of(r, y, sp) = sum((v[1] for (k, v) in r.dist[2025 + y] if k[1] == sp); init=0.0)

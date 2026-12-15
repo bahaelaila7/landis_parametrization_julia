@@ -159,7 +159,8 @@ The other harvest generator (CONV C34), beside business as usual; a plan holds o
 - **Known gap**: a run of the fitted rules removes about 0.78 (Florida) and 0.76 (Georgia) of the volume FIADB reports as cut (C34 amendment 2, check R4);
   `multiplier` scales every rate.
 - **Checks**: `tools/rx_selftest.jl` (the rules alone, no model: 27 checks), `test/unit_scenario_rx.jl` (a cycle with stand-in stands, mixed
-  stands, runs on 60 plots, edited rules, replicates: 1,214 checks) and `test/worker_rx.py` (the worker as Forest Explorer drives it). HBAD4P does not take this action yet.
+  stands, runs on 60 plots, edited rules, replicates: 1,214 checks) and `test/worker_rx.py` (the worker as Forest Explorer drives it). HBAD4P takes this action and `bau_harvest` (`_h4_harvest_state` reads the stand table as the generators' columns; a cell, species key x 2-inch class, counts as a tree of 5 in and more
+  when its mean diameter is; a planting after a clearcut is a seeding event, section 9; `test/unit_scenario_hbad4p.jl`, 17 checks).
 
 ## 4. Climate scenarios (PnET) — `src/climate_scenario.jl` (+ data in `/workspace/pan_climate`)
 PRISM monthly by EPA L4: observed 1895–2024, baseline extrapolation 2025–2150 (`pan_climate.duckdb`, benchmark and method
