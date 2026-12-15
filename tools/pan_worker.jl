@@ -44,7 +44,7 @@ function op_simulate(id, req)
   plots = _plots(req)
   plan = req["plan"]; climate = get(req, "climate", nothing)
   t0 = time()
-  bau = Dict{String,Any}()          # filled when the plan holds a business-as-usual harvest (src/scenario_bau.jl)
+  bau = Dict{String,Any}()          # filled when the plan holds a harvest generator: business as usual (src/scenario_bau.jl) or prescriptions (src/scenario_rx.jl)
   res, warns = P.run_scenario(ps, plots, plan; climate=climate, seed=Int(get(req, "seed", 1)), bau_out=bau,
     establishment=Bool(get(req, "establishment", true)), progress=(c, n) -> send((id=id, progress=(done=c, total=n))))
   out = Dict{String,Any}()

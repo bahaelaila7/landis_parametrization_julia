@@ -1,0 +1,164 @@
+# Harvest prescriptions in the scenario engine (CONV C34): the plan action `rx_harvest`, beside the survival model's `bau_harvest` (a plan holds
+# one or the other). The rules themselves, their reading and their draws are in scenario_rx_rules.jl; here: the stand's state from the cohorts,
+# the units' records, one cycle's cuttings, and the log.
+#
+#   {"kind": "rx_harvest", "owner": "family" | "corporate" | "state and local" | "national forest" | "other federal" | "recorded",
+#    "private_class": "family" | "corporate" (what a plot recorded as private is, with owner "recorded"; a plot's own `owner` goes first),
+#    "reserved": false | true | "recorded", "multiplier": 1.0, "replicates": 1, "state": "Georgia" (a plot's own `state` goes first),
+#    "rules": {owner class: {"rules": [...], "planting": {...}}}   (optional: the page's edited rules, in place of the file's for those classes)}
+#
+# The rules file: data/harvest_rx_gafl.json (PAN_RX_RULES), a copy of conv/results/harvest_rx/prescriptions_<REGION>.json.
+
+rx_rules_path() = get(ENV, "PAN_RX_RULES", normpath(joinpath(@__DIR__, "..", "data", "harvest_rx_gafl.json")))
+
+"The rules of a run: the file's, with the action's own classes (`rules`) in place of the file's where given."
+function rx_model(scen::ScenarioConfig, act)
+  base = get_cached!(scen.cache, :rx_rules_file) do
+    p = rx_rules_path(); isfile(p) || error("the harvest prescriptions are not at $p (PAN_RX_RULES; made by conv/python/harvest_rx.py prescribe)")
+    _rx_plain(JSON3.read(read(p, String)))
+  end
+  rules = get(act, "rules", nothing)
+  rules === nothing ? (get_cached!(scen.cache, :rx_model) do; rx_parse(base); end) : rx_parse(base; classes=rules)
+end
+
+const RX_PLANTED_TYPE = Dict(131 => "Loblolly / shortleaf pine group", 110 => "Loblolly / shortleaf pine group", 111 => "Longleaf / slash pine group", 121 => "Longleaf / slash pine group")
+
+"A unit's stand as the rules read it, from its cohorts: basal area of all trees [ft2/ac]; of the trees of 5 in and more: mean diameter [in], height weighted by basal area [ft], softwood share of the basal area; no such tree: 0, as the rules' table."
+function _rx_state(ps::ParamSet, sites)
+  ns = length(sites); ba = 0.0; aw = 0.0; T = 0.0; W = 0.0; WH = 0.0; WS = 0.0; big = 0.0
+  for s in sites, k in 1:Int(s.live)
+    t, dq, h = _cohort_struct(ps, s, k); t > 0 || continue
+    b = pi / 4 * (dq / 100)^2 * t / ns; ba += b; aw += b * Float64(s.c_age[k])
+    if dq >= 12.7
+      w = t / ns * dq^2; T += t / ns; W += w; WH += w * h; big += b
+      _bau_soft(ps, String(ps.params.SPECIES_LIST[_gsp(ps, s.eco_id, s.c_species[k])])) && (WS += w)
+    end
+  end
+  (ba=ba * SC_M2HA_TO_FT2AC, qmd=T > 0 ? sqrt(W / T) / 2.54 : 0.0, height=W > 0 ? WH / W * 3.280839895 : 0.0, softwood_share=W > 0 ? WS / W : 0.0,
+   big_ba=big * SC_M2HA_TO_FT2AC, mean_age=ba > 0 ? aw / ba : NaN)
+end
+
+mutable struct RxUnit
+  age::Float64; since::Int               # the stand's age at elapsed `since`
+  planted::Bool; forest_type::String; state::String
+  owner::String; reserved::Bool
+  cut0::Float64; dstrb0::Float64          # years since the last cutting / disturbance at the start (the rules' "none on record" where none)
+  cut_at::Int                             # the elapsed year of the last cutting of this run (-1: none)
+end
+
+"The units' starting records: the crew's where the unit is an inventory plot (else the cohorts' mean age and nothing else); the owner class from the plot's own `owner`, else the action's."
+function rx_units(ps::ParamSet, m::RxModel, act, umeta, plots, unit_state, warnings)
+  cns = String[String(something(get(x, :veg_cn, nothing), x.cn)) for x in umeta]
+  rec = any(x -> get(x, :gen, nothing) === nothing, umeta) ? bau_records(ps.scen, cns) : Dict{String,Any}()
+  owner = String(get(act, "owner", "family")); pclass = String(get(act, "private_class", "family")); res = get(act, "reserved", false)
+  (owner in RX_OWNERS || owner == "recorded") || error("rx_harvest: owner '$owner' is not one of $(RX_OWNERS) or 'recorded'")
+  pclass in ("family", "corporate") || error("rx_harvest: private_class '$pclass' is not family or corporate")
+  med = m.about["years_without_a_year"]; mcut = Float64(get(med, "cut_years", 3.0)); mdis = Float64(get(med, "dstrb_years", 2.0))
+  given = Dict(String(x.cn) => x for x in plots); units = RxUnit[]; none = 0; unknown = 0
+  for (u, x_) in enumerate(umeta)
+    r = get(rec, cns[u], nothing); r === nothing && (none += 1)
+    x = get(given, x_.cn, nothing)
+    own = x !== nothing && get(x, :owner, nothing) !== nothing ? String(x.owner) : owner == "recorded" ? (r === nothing ? "unknown" : r.owner) : owner
+    own == "private" && (own = pclass)
+    own in RX_OWNERS || (unknown += 1)
+    rsv = x !== nothing && get(x, :reserved, nothing) !== nothing ? Bool(x.reserved) : res == "recorded" ? (r !== nothing && r.reserved) : Bool(res)
+    st = x !== nothing && get(x, :state, nothing) !== nothing ? String(x.state) : String(get(act, "state", "unknown"))
+    age = r === nothing ? unit_state[u].mean_age : r.stand_age
+    (isnan(age) && unit_state[u].ba == 0) && (age = 0.0)                 # bare ground: a stand that starts now
+    push!(units, RxUnit(age, 0, r !== nothing && r.planted, r === nothing ? "unknown" : r.forest_type, st, own, rsv,
+                        (r !== nothing && r.cut_before) ? mcut : m.none_years, (r !== nothing && r.disturbed_before) ? mdis : m.none_years, -1))
+  end
+  none > 0 && push!(warnings, "harvest prescriptions: $none of $(length(umeta)) units have no inventory record of their stand (age, origin, forest type, earlier cutting); " *
+                              "their age is the mean age of their trees, they count as not planted, and their forest type is unknown to the rules")
+  unknown > 0 && push!(warnings, "harvest prescriptions: $unknown of $(length(umeta)) units have no owner class the rules know; they are not cut")
+  units
+end
+
+function _rx_inputs(b::RxUnit, s, t0::Int, none::Float64)
+  grown(v) = v >= none ? none : min(v + t0, none - 1)
+  (stand_age=isnan(b.age) ? NaN : b.age + (t0 - b.since), ba=s.ba, qmd=s.qmd, height=s.height, softwood_share=s.softwood_share,
+   dstrb_years=grown(b.dstrb0), cut_years=b.cut_at >= 0 ? Float64(t0 - b.cut_at) : grown(b.cut0), planted=b.planted, forest_type=b.forest_type, state=b.state)
+end
+
+"""
+One cycle of the prescriptions, at elapsed `c * period` years: each group of units (a stand, or a plot alone) is cut or not for the cycle to come;
+a cutting is applied now. A group's chance is the area-weighted mean of its units'; what is removed is the rule's of the unit that weighs most in
+the kind drawn. A clearcut (the kind, removing 95 % or more) takes every cohort and may be planted by the owner class's planting step; any other
+cutting takes its share of the basal area of the trees of 5 in and more, from below, across or from above.
+-> per unit `nothing` or (kind, share removed, planted species or "", rule), the units' summed rates by kind, the units' rule at the start.
+`apply!(u, removal action)`; `plant!(u, plant action)`; `known`: FIA species code => the engine's species.
+"""
+function rx_cycle!(m::RxModel, units::Vector{RxUnit}, state::Function, act, c::Int, period::Int, seed::Integer, groups, acr::Vector{Float64},
+                   apply!::Function, plant!::Function, known::Dict{Int,String}, warnings)
+  mult = Float64(get(act, "multiplier", 1.0)); mult > 0 || error("rx_harvest: multiplier must be above 0")
+  t0 = c * period; n = length(units); events = Vector{Any}(nothing, n); Hs = Vector{NTuple{4,Float64}}(undef, n); at = zeros(Int, n); codes = Set(keys(known))
+  for (key, us) in groups
+    ss = [state(u) for u in us]
+    for (a, u) in enumerate(us)
+      b = units[u]; rules = get(m.classes, b.owner, RxRule[])
+      Hs[u], at[u] = b.reserved ? ((0.0, 0.0, 0.0, 0.0), 0) : rx_period(rules, _rx_inputs(b, ss[a], t0, m.none_years), period, mult, m.none_years)
+    end
+    w = [acr[u] for u in us]; sum(w) > 0 || (w = ones(length(us)))
+    H = ntuple(j -> sum(w[a] * Hs[u][j] for (a, u) in enumerate(us)) / sum(w), 4)
+    rng = RNGType(hash((Int(seed), c, key, :rx)) % UInt32); u1, u2, u3, u4 = rand(rng), rand(rng), rand(rng), rand(rng)
+    j = rx_draw(H, u1, u2); j == 0 && continue
+    lead = us[argmax([w[a] * Hs[u][j] for (a, u) in enumerate(us)])]; at[lead] > 0 || continue       # the unit that weighs most in the kind drawn (the first of equals)
+    b1 = units[lead]; r = m.classes[b1.owner][at[lead]]; share = r.share[j]; kind = RX_KINDS[j]
+    if j == 1 && share >= 0.95
+      soft = sum(w[a] * ss[a].softwood_share for a in eachindex(us)) / sum(w) >= 0.5
+      code = rx_planting(m, b1.owner, soft, u3, u4, codes); sym = code > 0 ? known[code] : ""
+      code == -1 && push!(warnings, "harvest prescriptions: a clearcut was to be planted, but none of the species the rules plant is in this parameter set; left to seed in")
+      for u in us
+        b = units[u]
+        apply!(u, Dict{String,Any}("removal" => Dict{String,Any}("type" => "clearcut")))
+        if !isempty(sym)
+          plant!(u, Dict{String,Any}("species" => sym, "tpa" => m.trees_per_acre, "survival" => m.survival_percent))
+          b.forest_type = get(RX_PLANTED_TYPE, code, b.forest_type)
+        end
+        b.planted = !isempty(sym); b.age = 0.0; b.since = t0; b.cut_at = t0
+        events[u] = (kind=kind, share=1.0, planted=sym, rule=r.name)
+      end
+    else
+      for (a, u) in enumerate(us)
+        s = ss[a]
+        if s.big_ba > 0 && share > 0
+          apply!(u, Dict{String,Any}("selection" => Dict{String,Any}("dbh_lo" => 5.0),
+            "removal" => Dict{String,Any}("type" => "residual_ba", "value" => s.ba - share * s.big_ba, "direction" => r.from[j] == "across" ? "proportional" : r.from[j])))
+        end
+        units[u].cut_at = t0
+        events[u] = (kind=kind, share=share, planted="", rule=r.name)
+      end
+    end
+  end
+  events, Hs, at
+end
+
+"What one run did: per cycle the acres and the units cut, by kind; the acres cut by rule; the acres by rule at the start. With `diagnostics` every cutting and the units' starting inputs."
+function _rx_log(m::RxModel, act, log, cns, acr, period::Int, start, units::Vector{RxUnit})
+  cycles = Any[]; events = Any[]; byrule = Dict{String,Any}()
+  for l in log
+    acres = Dict(k => 0.0 for k in RX_KINDS); nun = Dict(k => 0 for k in RX_KINDS)
+    for (u, e) in enumerate(l.events)
+      e === nothing && continue
+      acres[e.kind] += acr[u]; nun[e.kind] += 1
+      rr = get!(byrule, e.rule, Dict{String,Any}("acres" => 0.0, "units" => 0)); rr["acres"] += acr[u]; rr["units"] += 1
+      push!(events, Dict{String,Any}("cn" => cns[u], "cycle" => l.cycle, "kind" => e.kind, "share" => e.share, "planted" => e.planted, "rule" => e.rule))
+    end
+    push!(cycles, Dict{String,Any}("cycle" => l.cycle, "acres" => acres, "acres_min" => copy(acres), "acres_max" => copy(acres),
+                                   "acres_runs" => Dict(k => [v] for (k, v) in acres), "units" => nun))
+  end
+  at0 = Dict{String,Float64}()
+  if !isempty(log)
+    for (u, i) in enumerate(log[1].rule)
+      name = i > 0 ? m.classes[units[u].owner][i].name : (units[u].reserved ? "reserved" : "no rule"); at0[name] = get(at0, name, 0.0) + acr[u]
+    end
+  end
+  out = Dict{String,Any}("generator" => "prescriptions", "kinds" => collect(RX_KINDS), "model" => m.about, "replicates" => 1, "period" => period, "area_acres" => sum(values(acr); init=0.0),
+    "units" => length(cns), "cycles" => cycles, "cut_by_rule" => byrule, "acres_by_rule_at_start" => at0,
+    "settings" => Dict{String,Any}(k => get(act, k, d) for (k, d) in (("owner", "family"), ("private_class", "family"), ("reserved", false), ("multiplier", 1.0))))
+  if Bool(get(act, "diagnostics", false))
+    out["events"] = events
+    isempty(log) || (out["start"] = Dict{String,Any}(cns[u] => Dict{String,Any}("H" => collect(log[1].H[u]), "rule" => log[1].rule[u], "inputs" => start[u]) for u in eachindex(cns)))
+  end
+  out
+end

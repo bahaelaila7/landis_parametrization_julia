@@ -37,6 +37,8 @@ Base.@kwdef mutable struct ScenarioCache
   voleq::Union{Nothing,Dict{Tuple{String,String,String},VolEq}} = nothing   # volume-equation table
   spgrp::Union{Nothing,Dict{Int,Int}} = nothing                    # SPCD → FIA species group
   bau_model::Any = nothing                                         # the business-as-usual harvest model (scenario_bau.jl)
+  rx_rules_file::Any = nothing                                     # the harvest prescriptions' file as read (scenario_rx.jl)
+  rx_model::Any = nothing                                          # its rules
   voleq_by_set::Dict{String,Vector{NTuple{2,VolEq}}} = Dict{String,Vector{NTuple{2,VolEq}}}()   # ParamSet.id → (tcuft, bdft) per global species
 end
 
@@ -493,7 +495,7 @@ function _plan_events(plan, cycles::Int)
     kind == "grow" && continue
     c0 = Int(get(d, "cycle", 1)); rep = Int(something(get(d, "repeat_every", 0), 0))
     cs = rep > 0 ? collect(c0:rep:cycles) : [c0]
-    kind == "bau_harvest" && (cs = collect(0:(cycles - 1)))      # business as usual acts at the start of every cycle (scenario_bau.jl)
+    kind in ("bau_harvest", "rx_harvest") && (cs = collect(0:(cycles - 1)))      # business as usual and the prescriptions act at the start of every cycle (scenario_bau.jl, scenario_rx.jl)
     if kind == "thin"   # FE/FVS thin → removal to a residual BA/TPA/SDI
       m = uppercase(String(get(d, "metric", "BA"))); tgt = Float64(get(d, "target", 0.0))
       d = Dict{String,Any}("kind" => "harvest", "selection" => Dict("species" => get(d, "species", "all"), "dbh_lo" => get(d, "dbh_lo", 0.0), "dbh_hi" => get(d, "dbh_hi", 999.0)),
@@ -524,7 +526,7 @@ function run_scenario(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=
   if bact !== nothing && Int(get(bact, "replicates", 1)) > 1          # business as usual drawn several times: the runs' mean, and what each run cut
     R = Int(bact["replicates"]); runs = Any[]; logs = Any[]; warns = String[]
     plan1 = Dict{String,Any}(String(k) => v for (k, v) in pairs(plan))
-    plan1["actions"] = Any[(d = Dict{String,Any}(String(k) => v for (k, v) in pairs(a)); String(get(d, "kind", "")) == "bau_harvest" && (d["replicates"] = 1); d) for a in get(plan, "actions", Any[])]
+    plan1["actions"] = Any[(d = Dict{String,Any}(String(k) => v for (k, v) in pairs(a)); String(get(d, "kind", "")) in ("bau_harvest", "rx_harvest") && (d["replicates"] = 1); d) for a in get(plan, "actions", Any[])]
     for r in 1:R
       bo = Dict{String,Any}()
       res, w = run_scenario(ps, plots, plan1; climate=climate, seed=seed + r - 1, establishment=establishment, hbad2_cleanup=hbad2_cleanup, bau_out=bo,
@@ -609,7 +611,20 @@ function run_scenario(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=
   rem = [zeros(3) for _ in 1:nu]   # removed (agb g/m², vol m³/ha, sawtimber vol m³/ha) by this cycle's management (plot means)
   usites(u) = [getsite(soa, i) for i in unit_sites[u]]
   bau = nothing                    # business as usual (scenario_bau.jl): the model, the units' records, what was cut
-  if bact !== nothing
+  rx = nothing                     # harvest prescriptions (scenario_rx.jl): the rules, the units' records, what was cut
+  if bact !== nothing && String(bact["kind"]) == "rx_harvest"
+    rxm = rx_model(ps.scen, bact); start = [_rx_state(ps, usites(u)) for u in 1:nu]
+    runits = rx_units(ps, rxm, bact, umeta, plots, start, warnings)
+    rx = (model=rxm, units=runits, log=Any[], groups=bau_groups(plots, umeta), known=Dict{Int,String}(Int(v) => String(k) for (k, v) in ps.spcd if Int(v) > 0),
+          start=[Dict{String,Any}(k => (v isa AbstractFloat && isnan(v) ? nothing : v) for (k, v) in
+                   merge(Dict{String,Any}(String(k) => v for (k, v) in pairs(start[u])), Dict{String,Any}("stand_age" => runits[u].age, "forest_type" => runits[u].forest_type,
+                         "planted" => runits[u].planted, "owner" => runits[u].owner, "reserved" => runits[u].reserved, "state" => runits[u].state))) for u in 1:nu])
+    ned = sum(length(v) for v in values(rxm.about["edited"]); init=0)
+    push!(warnings, "harvest prescriptions are experimental: stands are cut at random at the yearly rates of the first rule of their owner class they meet " *
+                    "(rules fitted to FIA remeasurements, $(rxm.about["region"]); conv/DECISIONS.md C34)" * (ned > 0 ? "; $ned rule(s) of this run were edited" : "") *
+                    "; a run of the fitted rules removes about 0.8 of the volume FIA reports as cut in Florida and 0.75 in Georgia")
+    SP === PnETPlugin.PnET && push!(warnings, "harvest prescriptions with PnET-Succession: this engine has no establishment, so a clearcut stand that is not planted stays empty")
+  elseif bact !== nothing
     start = [_bau_state(ps, usites(u)) for u in 1:nu]
     bunits = bau_units(ps, bact, umeta, plots, start, warnings)
     bau = (model=bau_model(ps.scen), units=bunits, log=Any[], groups=bau_groups(plots, umeta),
@@ -644,6 +659,12 @@ function run_scenario(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=
           (u, a) -> (r3 = _apply_removal!(ps, pc, usites(u), a, sp -> true); rem[u][1] += r3[1]; rem[u][2] += r3[2]; rem[u][3] += r3[3]; nothing),
           (u, a) -> _plant_all!(ps, pc, soa, unit_sites[u], a, warnings))
         push!(bau.log, (cycle=c, events=evs, H=Hs))
+      elseif kind == "rx_harvest"
+        c < cycles || continue                                  # nothing follows the last row
+        evs, Hs, at = rx_cycle!(rx.model, rx.units, u -> _rx_state(ps, usites(u)), act, c, period, seed, rx.groups, [acr[u] for u in 1:nu],
+          (u, a) -> (r3 = _apply_removal!(ps, pc, usites(u), a, sp -> true); rem[u][1] += r3[1]; rem[u][2] += r3[2]; rem[u][3] += r3[3]; nothing),
+          (u, a) -> _plant_all!(ps, pc, soa, unit_sites[u], a, warnings), rx.known, warnings)
+        push!(rx.log, (cycle=c, events=evs, H=Hs, rule=at))
       end
     end
   end
@@ -669,6 +690,7 @@ function run_scenario(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=
     progress === nothing || progress(c, cycles)
   end
   (bau === nothing || bau_out === nothing) || merge!(bau_out, _bau_log(bau.model, bact, bau.log, [m.cn for m in umeta], [acr[u] for u in 1:nu], period, bau.start))
+  (rx === nothing || bau_out === nothing) || merge!(bau_out, _rx_log(rx.model, bact, rx.log, [m.cn for m in umeta], [acr[u] for u in 1:nu], period, rx.start, rx.units))
   spsym = Dict{Int16,String}(Int16(v) => k for (k, v) in ps.spcd)
   for u in 1:nu
     results[umeta[u].cn] = (status="ok", message="", metrics=mets[u], dist=dists[u], spsym=spsym)

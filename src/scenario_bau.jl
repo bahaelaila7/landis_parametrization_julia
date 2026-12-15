@@ -321,11 +321,11 @@ function bau_cycle!(m::BauModel, ps::ParamSet, units::Vector{BauUnit}, state::Fu
   events, Hs
 end
 
-"The plan's business-as-usual action as a Dict with String keys, or nothing."
+"The plan's harvest generator (business as usual by the survival model, `bau_harvest`, or the prescriptions, `rx_harvest`: scenario_rx.jl) as a Dict with String keys, or nothing."
 function _bau_action(plan)
   as = [Dict{String,Any}(String(k) => v for (k, v) in pairs(a)) for a in get(plan, "actions", Any[])]
-  as = [a for a in as if String(get(a, "kind", "")) == "bau_harvest"]
-  length(as) > 1 && error("a plan holds at most one bau_harvest action")
+  as = [a for a in as if String(get(a, "kind", "")) in ("bau_harvest", "rx_harvest")]
+  length(as) > 1 && error("a plan holds at most one of bau_harvest and rx_harvest")
   isempty(as) ? nothing : as[1]
 end
 
@@ -342,7 +342,7 @@ function _bau_log(m::BauModel, act, log, cns, acr, period::Int, start)
     push!(cycles, Dict{String,Any}("cycle" => l.cycle, "acres" => acres, "acres_min" => copy(acres), "acres_max" => copy(acres),
                                    "acres_runs" => Dict(k => [v] for (k, v) in acres), "units" => units))       # one run: the same shape as several (_bau_summary)
   end
-  out = Dict{String,Any}("model" => m.about, "replicates" => 1, "period" => period, "area_acres" => sum(values(acr); init=0.0), "units" => length(cns), "cycles" => cycles,
+  out = Dict{String,Any}("generator" => "survival model", "kinds" => collect(BAU_KINDS), "model" => m.about, "replicates" => 1, "period" => period, "area_acres" => sum(values(acr); init=0.0), "units" => length(cns), "cycles" => cycles,
     "settings" => Dict{String,Any}(k => get(act, k, d) for (k, d) in (("owner", "private"), ("reserved", false), ("level", "recent"), ("multiplier", 1.0), ("year_effects", "level"))))
   if Bool(get(act, "diagnostics", false))
     out["events"] = events
@@ -353,13 +353,18 @@ end
 
 "The logs of several runs as one: per cycle and kind the mean, the least and the most acres cut; the diagnostics of every run, numbered."
 function _bau_summary(logs)
-  out = copy(logs[1]); n = length(logs); out["replicates"] = n
+  out = copy(logs[1]); n = length(logs); out["replicates"] = n; KS = haskey(out, "kinds") ? Tuple(String.(out["kinds"])) : BAU_KINDS      # (the prescriptions' log names its own kinds)
   out["cycles"] = [Dict{String,Any}("cycle" => c["cycle"],
-      "acres" => Dict(k => sum(l["cycles"][i]["acres"][k] for l in logs) / n for k in BAU_KINDS),
-      "acres_min" => Dict(k => minimum(l["cycles"][i]["acres"][k] for l in logs) for k in BAU_KINDS),
-      "acres_max" => Dict(k => maximum(l["cycles"][i]["acres"][k] for l in logs) for k in BAU_KINDS),
-      "acres_runs" => Dict(k => [l["cycles"][i]["acres"][k] for l in logs] for k in BAU_KINDS),
-      "units" => Dict(k => sum(l["cycles"][i]["units"][k] for l in logs) / n for k in BAU_KINDS)) for (i, c) in enumerate(logs[1]["cycles"])]
+      "acres" => Dict(k => sum(l["cycles"][i]["acres"][k] for l in logs) / n for k in KS),
+      "acres_min" => Dict(k => minimum(l["cycles"][i]["acres"][k] for l in logs) for k in KS),
+      "acres_max" => Dict(k => maximum(l["cycles"][i]["acres"][k] for l in logs) for k in KS),
+      "acres_runs" => Dict(k => [l["cycles"][i]["acres"][k] for l in logs] for k in KS),
+      "units" => Dict(k => sum(l["cycles"][i]["units"][k] for l in logs) / n for k in KS)) for (i, c) in enumerate(logs[1]["cycles"])]
+  if haskey(out, "cut_by_rule")                                 # the prescriptions: the runs' mean acres and units cut by rule
+    names = unique(reduce(vcat, [collect(keys(l["cut_by_rule"])) for l in logs]; init=String[]))
+    out["cut_by_rule"] = Dict{String,Any}(r => Dict{String,Any}("acres" => sum(get(l["cut_by_rule"], r, Dict("acres" => 0.0))["acres"] for l in logs) / n,
+                                                               "units" => sum(get(l["cut_by_rule"], r, Dict("units" => 0))["units"] for l in logs) / n) for r in names)
+  end
   haskey(out, "events") && (out["events"] = [merge(e, Dict{String,Any}("run" => r)) for (r, l) in enumerate(logs) for e in l["events"]])
   out
 end

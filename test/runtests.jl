@@ -26,6 +26,7 @@ using Test, Pan
   @testset "unit_hbad3p_parity" begin include("unit_hbad3p_parity.jl") end
   @testset "unit_scenario_hbad3p" begin include("unit_scenario_hbad3p.jl") end
   @testset "unit_scenario_bau" begin include("unit_scenario_bau.jl") end
+  @testset "unit_scenario_rx" begin include("unit_scenario_rx.jl") end
 
   # Pre-existing asserting scripts: run as subprocesses (they call exit(), define globals / @check macros, or print-and-exit-code).
   julia = Base.julia_cmd()
