@@ -31,7 +31,9 @@ plan (thin / harvest / plant) and — for PnET — a climate scenario. Used by t
   in a Georgia AOI), so everything that belongs to the place comes from where the pixels are: the caller (Forest Explorer)
   sends per plot the majority EPA L4 of its AOI pixels and their centroid (`l4`, `lon`, `lat`); then
   - EPA L3/L4 → parameter eco cell and PnET climate (L4 series);
-  - site class (eco-cell split) = inverse-distance vote of the 7 nearest FIA plots of the same L3 (actual plot coordinates);
+  - site class (eco-cell split) = the plot's own `site_class` (1 to 7) when the caller gives one (Forest Explorer reads it from the
+    vegetation map's site raster, standmap G62: it scores better on unseen plots than the vote); else the inverse-distance vote of the
+    7 nearest FIA plots of the same L3 (actual plot coordinates);
   - PnET soils = SOLUS100 rooting-zone hydraulics at the centroid (same procedure as `tools/build_plot_soil.jl`; `PAN_SOLUS`),
     falling back to the FIA plot's soil row, then loam.
   Without a location (older callers) the FIA plot's own L3/L4, site class and soil are used, with a warning.
