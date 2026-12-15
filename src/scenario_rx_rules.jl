@@ -43,7 +43,7 @@ _rx_plain(x) = x isa AbstractDict ? Dict{String,Any}(String(k) => _rx_plain(v) f
 _rx_num(x) = x === nothing ? NaN : Float64(x)
 _rx_list(c, k) = haskey(c, k) && c[k] !== nothing ? String[String(v) for v in c[k]] : nothing
 
-function _rx_rule(r::Dict{String,Any}, where::String)
+function _rx_rule(r::Dict{String,Any}, where::String; types=nothing)
   cond = get(r, "if", Dict{String,Any}()); cond === nothing && (cond = Dict{String,Any}())
   ranges = Tuple{Symbol,Float64,Float64}[]; planted = nothing; ft = Dict{String,Any}(); st = Dict{String,Any}()
   for (k, c) in cond
@@ -57,6 +57,14 @@ function _rx_rule(r::Dict{String,Any}, where::String)
     else error("$where: '$k' is not a condition a rule can read ($(join(RX_COLUMNS, ", ")), planted, forest_type, state)")
     end
   end
+  for (what, c) in (("forest_type", ft), ("state", st))
+    isempty(c) && continue
+    names = something(get(c, "in", nothing), get(c, "not_in", nothing), Any[])
+    isempty(names) && error("$where: the condition on $what names nothing (in / not_in with one name at least)")
+    if what == "forest_type" && types !== nothing
+      for x in names; (String(x) in types || String(x) == "unknown") || error("$where: '$x' is not a forest-type group of the rules file"); end
+    end
+  end
   rates = get(r, "cut_a_year_pct", Dict{String,Any}()); rem = get(r, "removal", Dict{String,Any}())
   rate = ntuple(j -> Float64(something(get(rates, RX_KINDS[j], 0.0), 0.0)), 4)
   all(x -> 0 <= x <= 100, rate) || error("$where: a yearly rate is not between 0 and 100 per cent")
@@ -65,7 +73,7 @@ function _rx_rule(r::Dict{String,Any}, where::String)
   for j in 1:4
     (isnan(rm[j][1]) || 0 <= rm[j][1] <= 1) || error("$where: the share removed by a $(RX_KINDS[j]) is not between 0 and 1")
     rm[j][2] in ("below", "across", "above") || error("$where: a $(RX_KINDS[j]) removes from '$(rm[j][2])': below, across or above")
-    (rate[j] > 0 && isnan(rm[j][1])) && error("$where: $(RX_KINDS[j]) has a rate and no share to remove")
+    (j > 1 && rate[j] > 0 && isnan(rm[j][1])) && error("$where: $(RX_KINDS[j]) has a rate and no share to remove")
   end
   f = get(r, "fitted", nothing)
   same = f !== nothing && _rx_plain(get(f, "if", nothing)) == _rx_plain(cond) && all(j -> isapprox(Float64(something(get(get(f, "cut_a_year_pct", Dict()), RX_KINDS[j], 0.0), 0.0)), rate[j]; atol=1e-9), 1:4) &&
@@ -84,13 +92,24 @@ The rules of a file's content `j` (format conv-harvest-rx/2). `classes`: a run's
 """
 function rx_parse(j; classes=nothing)
   j = _rx_plain(j); String(get(j, "format", "")) == RX_FORMAT || error("harvest prescriptions: format '$(get(j, "format", ""))' is not $RX_FORMAT")
-  oc = copy(j["owner_classes"]); given = String[]
+  oc = copy(j["owner_classes"]); given = String[]; changed = Dict{String,Vector{String}}()
   if classes !== nothing
-    for (o, c) in _rx_plain(classes); o in RX_OWNERS || error("harvest prescriptions: '$o' is not an owner class ($(join(RX_OWNERS, ", ")))"); oc[o] = c; push!(given, o); end
+    for (o, c) in _rx_plain(classes)
+      o in RX_OWNERS || error("harvest prescriptions: '$o' is not an owner class ($(join(RX_OWNERS, ", ")))")
+      # what the run's class changes beside the rules' own numbers (those show in each rule's `edited`): the list itself and the planting step
+      f = get(oc, o, Dict{String,Any}()); what = String[]
+      String[String(get(r, "name", "")) for r in get(c, "rules", Any[])] == String[String(get(r, "name", "")) for r in get(f, "rules", Any[])] || push!(what, "the order or the number of the rules")
+      plan(x) = Dict(String(k) => (v === nothing ? nothing : (Float64(v["share_planted"]), Dict(String(a) => Float64(b) for (a, b) in get(v, "species", Dict{String,Any}())))) for (k, v) in something(get(x, "planting", nothing), Dict{String,Any}()) if k != "all")
+      plan(c) == plan(f) || push!(what, "the planting step")
+      isempty(what) || (changed[o] = what)
+      oc[o] = c; push!(given, o)
+    end
   end
   cls = Dict{String,Vector{RxRule}}(); pl = Dict{String,Dict{String,RxPlanting}}()
+  types = haskey(j, "forest_types") ? Set(String.(j["forest_types"])) : nothing          # the forest-type groups the rules were fitted with: a name outside them would never match
   for (o, c) in oc
-    rules = RxRule[_rx_rule(r, "$o, rule $i") for (i, r) in enumerate(get(c, "rules", Any[]))]
+    rules = RxRule[_rx_rule(r, "$o, rule $i"; types=types) for (i, r) in enumerate(get(c, "rules", Any[]))]
+    allunique(r.name for r in rules) || error("harvest prescriptions: two rules of $o have the same name (the log counts by name)")
     cls[o] = rules; pl[o] = Dict{String,RxPlanting}()
     for (before, p) in something(get(c, "planting", nothing), Dict{String,Any}())
       (p === nothing || before == "all") && continue
@@ -103,7 +122,8 @@ function rx_parse(j; classes=nothing)
   med = get(j, "years_on_record_without_a_year", Dict{String,Any}())
   RxModel(cls, pl, Float64(get(d, "trees_per_acre", 600)), Float64(get(d, "survival_percent", 80)), isempty(nn) ? 99.0 : nn[1],
           Dict{String,Any}("format" => RX_FORMAT, "region" => String(get(j, "region", "")), "rules" => Dict(o => length(r) for (o, r) in cls),
-                           "edited" => Dict(o => String[r.name for r in rs if r.edited] for (o, rs) in cls if any(r -> r.edited, rs)), "classes_given_by_the_run" => given,
+                           "edited" => Dict(o => String[r.name for r in rs if r.edited] for (o, rs) in cls if any(r -> r.edited, rs)), "classes_given_by_the_run" => given, "changed" => changed,
+                           "grid" => Dict{String,Float64}(String(k) => Float64(v["grid"]) for (k, v) in get(j, "columns", Dict{String,Any}()) if haskey(v, "grid")),
                            "owner_raster" => get(j, "owner_raster", nothing), "years_without_a_year" => Dict{String,Any}(String(k) => Float64(v) for (k, v) in med)))
 end
 
@@ -132,16 +152,38 @@ A stand's chance of each kind of cutting over a cycle of `period` years, as summ
 disturbance older); the other measures are the cycle's start's. -> (H by kind, the rule at the start)
 """
 function rx_period(rules::Vector{RxRule}, x, period::Int, mult::Float64, none_years::Float64)
-  H = zeros(4); first = 0
+  st = rx_steps(rules, x, period, mult, none_years); H = zeros(4)
+  for (_, h) in st, j in 1:4; H[j] += h[j]; end
+  (H[1], H[2], H[3], H[4]), (isempty(st) ? 0 : st[1][1])
+end
+
+"The steps of a cycle (every RX_STEP years, the stand older by the step): the rule the stand meets there (0 = none) and that step's summed yearly rates by kind."
+function rx_steps(rules::Vector{RxRule}, x, period::Int, mult::Float64, none_years::Float64)
+  out = Tuple{Int,NTuple{4,Float64}}[]
   for s in 0:RX_STEP:(period - 1)
     older(v) = v >= none_years ? v : min(v + s, none_years - 1)
     xs = merge(x, (stand_age=x.stand_age + s, cut_years=older(x.cut_years), dstrb_years=older(x.dstrb_years)))
-    i = rx_match(rules, xs); s == 0 && (first = i)
-    i > 0 || continue
-    yrs = min(RX_STEP, period - s)
-    for j in 1:4; H[j] += mult * rules[i].rate[j] / 100 * yrs; end
+    i = rx_match(rules, xs); yrs = min(RX_STEP, period - s)
+    push!(out, (i, i > 0 ? ntuple(j -> mult * rules[i].rate[j] / 100 * yrs, 4) : (0.0, 0.0, 0.0, 0.0)))
   end
-  (H[1], H[2], H[3], H[4]), first
+  out
+end
+
+"A stand's values on the grid the rules were fitted on (the file's `columns`: stand age and years to 1, diameter to 0.1, ...), so that a rule's bound means in a run what it meant in the fit: an age of 22.3 is 22, not over 22."
+function rx_snap(x, grid::Dict{String,Float64})
+  f(k, v) = (v isa Real && isfinite(v) && haskey(grid, k) && grid[k] > 0) ? round(v / grid[k]) * grid[k] : v
+  merge(x, NamedTuple{Tuple(Symbol.(RX_COLUMNS))}(Tuple(f(k, getproperty(x, Symbol(k))) for k in RX_COLUMNS)))
+end
+
+"One draw over a cycle's steps: (0, 0) = not cut, else (the step, the kind's place in RX_KINDS). `H`: per step the rates by kind. A cutting falls in a step and a kind in proportion to their rates."
+function rx_draw_step(H::Vector{NTuple{4,Float64}}, u1::Float64, u2::Float64)
+  total = sum(sum, H; init=0.0); (total > 0 && u1 < -expm1(-total)) || return (0, 0)
+  z = u2 * total; acc = 0.0; last = (0, 0)
+  for (s, h) in enumerate(H), j in 1:4
+    h[j] > 0 || continue
+    acc += h[j]; last = (s, j); z < acc && return (s, j)
+  end
+  last
 end
 
 "One draw: 0 (not cut in the cycle) or the kind's place in RX_KINDS. `u1`, `u2`: two uniform numbers."

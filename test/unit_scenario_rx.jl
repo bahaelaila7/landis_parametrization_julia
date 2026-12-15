@@ -50,6 +50,34 @@ end
     push!(evg, e); @test (e[1] === nothing) == (e[2] === nothing) && (e[1] === nothing || e[1].kind == e[2].kind)
   end
   pg = -expm1(-0.45 * 0.75); @test abs(count(e -> e[1] !== nothing, evg) / 400 - pg) < 4 * sqrt(pg * (1 - pg) / 400)
+  # review round 1: a stand with reserved land and an owner the rules do not know: those plots are never cut and do not thin the stand's rates
+  n3 = 0
+  for s in 1:400
+    e, H, a3 = P.rx_cycle!(m, [unit(), unit(reserved=true), unit(owner="unknown")], u -> state(), Dict{String,Any}(), 0, 5, s, [("st", [1, 2, 3])], [1.0, 5.0, 5.0], (u, a) -> (u == 1 || error("a plot that cannot be cut was cut")), (u, a) -> (u == 1 || error("planted")), Dict(131 => "PITA"), warns)
+    @test e[2] === nothing && e[3] === nothing && a3 == [1, 0, 0] && sum(H[2]) == 0 && sum(H[3]) == 0
+    n3 += e[1] !== nothing
+  end
+  p3 = -expm1(-0.45); @test abs(n3 / 400 - p3) < 4 * sqrt(p3 * (1 - p3) / 400)
+  e0, _, _ = P.rx_cycle!(m, [unit(reserved=true), unit(owner="unknown")], u -> state(), Dict{String,Any}("multiplier" => 50.0), 0, 5, 1, [("st", [1, 2])], [1.0, 1.0], (u, a) -> error("cut"), (u, a) -> error("planted"), Dict(131 => "PITA"), warns)
+  @test all(isnothing, e0)
+  # two owner classes in one stand: cut together, each plot by its own class's rule (what is taken, from where)
+  two = P.rx_parse(RAW; classes=merge(classes(Any[rule("A", Dict{String,Any}(), Dict{String,Any}("thinning" => 30.0); share=0.4, from="across")]),
+    Dict{String,Any}("corporate" => Dict{String,Any}("rules" => Any[rule("K", Dict{String,Any}(), Dict{String,Any}("thinning" => 30.0); share=0.2, from="below")], "planting" => nothing))))
+  did2 = Dict{Int,Any}(); e5, _, _ = P.rx_cycle!(two, [unit(), unit(owner="corporate")], u -> state(), Dict{String,Any}(), 0, 5, 1, [("st", [1, 2])], [1.0, 1.0], (u, a) -> (did2[u] = a), (u, a) -> nothing, Dict(131 => "PITA"), warns)
+  @test e5[1].rule == "A" && e5[1].share == 0.4 && e5[2].rule == "K" && e5[2].share == 0.2 && did2[1]["removal"]["direction"] == "proportional" && did2[2]["removal"]["direction"] == "below" &&
+        did2[2]["removal"]["value"] == 100.0 - 0.2 * 90.0
+  # a rule met only later in the cycle: the cutting is drawn with it and done by it (age 18, the rule from over 20: the second 5 years of a 10-year cycle)
+  n6 = 0
+  for s in 1:300
+    e, H, a6 = P.rx_cycle!(m, [unit(age=18.0)], u -> state(), Dict{String,Any}(), 0, 10, s, [("st", [1])], [1.0], (u, a) -> nothing, (u, a) -> nothing, Dict(131 => "PITA"), warns)
+    @test a6 == [2] && isapprox(collect(H[1]), [0.3, 0.15, 0.0, 0.0]) && (e[1] === nothing || (e[1].rule == "A" && (e[1].kind == "clearcut" || e[1].share == 0.4)))
+    n6 += e[1] !== nothing
+  end
+  @test abs(n6 / 300 - p3) < 4 * sqrt(p3 * (1 - p3) / 300)
+  # the rules' grid: an age of 20.4 is 20 (not over 20), 20.6 is 21; years since a cutting in the run stop one short of "none on record"
+  _, _, a7 = P.rx_cycle!(m, [unit(age=20.4), unit(age=20.6)], u -> state(), Dict{String,Any}(), 0, 5, 1, [("a", [1]), ("b", [2])], [1.0, 1.0], (u, a) -> nothing, (u, a) -> nothing, Dict(131 => "PITA"), warns)
+  @test a7 == [2, 1]
+  old = unit(); old.cut_at = 0; @test P._rx_inputs(old, state(), 150, 99.0).cut_years == 98 && P._rx_inputs(old, state(), 40, 99.0).cut_years == 40
   # planted, but the species is not in the parameter set: said, left to seed in; hardwood before: no planting step, never planted
   w2 = String[]; e3, _, _ = P.rx_cycle!(m, [unit() for _ in 1:300], u -> state(), Dict{String,Any}("multiplier" => 20.0), 0, 5, 3, [(string(i), [i]) for i in 1:300], ones(300), (u, a) -> nothing, (u, a) -> error("planted"), Dict(111 => "PIEL"), w2)
   @test any(e -> e !== nothing && e.kind == "clearcut" && e.planted == "", e3) && !isempty(w2)

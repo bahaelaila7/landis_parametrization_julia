@@ -8,7 +8,7 @@
   "partial",
   "other cut"
  ],
- "reading": "A stand takes the FIRST rule of its owner class whose conditions it meets; the last rule of a class has no conditions. cut_a_year_pct: the share of such stands cut in a year, by kind. removal: what a cutting of the kind takes. A number that differs from the rule's `fitted` copy is an edit.",
+ "reading": "A stand takes the FIRST rule of its owner class whose conditions it meets; the last rule of a class has no conditions. cut_a_year_pct: the yearly chance of a cutting, by kind, in per cent: such a stand is cut within t years with probability 1 - exp(-(the sum over the kinds) x t / 100), which is how a simulation draws it (an interval between two visits records one cutting at most, so this is higher than cuttings over stand-years where cuttings are common). removal: what a cutting of the kind takes (share_of_basal_area: the median, used by the simulation; mean_share: of all the basal area of such cuttings; a clearcut clears the stand). A number that differs from the rule's `fitted` copy is an edit.",
  "columns": {
   "stand_age": {
    "label": "stand age",
@@ -70,6 +70,21 @@
   "survival_percent": 80,
   "source": "assumed: Forest Explorer's planting defaults, as the survival model's generator (C18); not measured"
  },
+ "forest_types": [
+  "Elm / ash / cottonwood group",
+  "Exotic hardwoods group",
+  "Loblolly / shortleaf pine group",
+  "Longleaf / slash pine group",
+  "Maple / beech / birch group",
+  "Nonstocked",
+  "Oak / gum / cypress group",
+  "Oak / hickory group",
+  "Oak / pine group",
+  "Other eastern softwoods group",
+  "Other hardwoods group",
+  "Tropical hardwoods group",
+  "White / red / jack pine group"
+ ],
  "owner_classes": {
   "family": {
    "fitted": {
@@ -79,19 +94,20 @@
     "stand_years": 82982.9,
     "cuttings": 2558.9,
     "cut_a_year_pct": {
-     "clearcut": 1.395,
-     "thinning": 1.211,
-     "partial": 0.382,
-     "other cut": 0.095
+     "clearcut": 1.532,
+     "thinning": 1.329,
+     "partial": 0.42,
+     "other cut": 0.104
     },
-    "any_cut_a_year_pct": 3.084,
-    "standard_error": 0.053,
+    "any_cut_a_year_pct": 3.385,
+    "standard_error": 0.067,
     "removal": {
      "clearcut": {
-      "events": 1154.2,
+      "events": 1151.0,
       "share_of_basal_area": 1.0,
+      "mean_share": 0.934,
       "share_quartiles": [
-       0.813,
+       0.95,
        1.0
       ],
       "cut_over_stand_diameter": 1.0,
@@ -99,10 +115,11 @@
       "softwood_share_of_cut": 0.958
      },
      "thinning": {
-      "events": 997.8,
-      "share_of_basal_area": 0.46,
+      "events": 996.1,
+      "share_of_basal_area": 0.461,
+      "mean_share": 0.47,
       "share_quartiles": [
-       0.311,
+       0.317,
        0.581
       ],
       "cut_over_stand_diameter": 0.968,
@@ -110,22 +127,24 @@
       "softwood_share_of_cut": 1.0
      },
      "partial": {
-      "events": 315.0,
-      "share_of_basal_area": 0.515,
+      "events": 314.2,
+      "share_of_basal_area": 0.529,
+      "mean_share": 0.512,
       "share_quartiles": [
-       0.247,
-       0.803
+       0.276,
+       0.807
       ],
       "cut_over_stand_diameter": 1.003,
       "from": "across",
-      "softwood_share_of_cut": 0.903
+      "softwood_share_of_cut": 0.92
      },
      "other cut": {
-      "events": 72.2,
-      "share_of_basal_area": 0.318,
+      "events": 71.8,
+      "share_of_basal_area": 0.334,
+      "mean_share": 0.433,
       "share_quartiles": [
-       0.059,
-       0.712
+       0.06,
+       0.753
       ],
       "cut_over_stand_diameter": 1.0,
       "from": "across",
@@ -134,70 +153,70 @@
     },
     "min_leaf": 79,
     "max_leaves": 12,
-    "pruning": 0.001853,
+    "pruning": 0.002083,
     "pruning_table": [
      [
       0.0,
       12,
-      0.52762,
-      0.00098
+      0.52772,
+      0.00071
      ],
      [
       0.00072,
       12,
-      0.52762,
-      0.00098
+      0.52772,
+      0.00071
      ],
      [
-      0.001621,
+      0.001461,
       11,
-      0.52787,
-      0.001
+      0.52772,
+      0.00071
      ],
      [
-      0.001805,
+      0.001645,
       10,
-      0.52837,
-      0.00065
+      0.52788,
+      0.00075
      ],
      [
-      0.001853,
+      0.002083,
       9,
-      0.52828,
-      0.00068
+      0.5279,
+      0.00086
      ],
      [
-      0.002522,
+      0.002542,
       8,
-      0.5299,
-      0.00089
+      0.52947,
+      0.00104
      ],
      [
-      0.003878,
+      0.003668,
       7,
-      0.53397,
-      0.00108
+      0.53317,
+      0.00114
      ],
      [
       0.004631,
       6,
-      0.53504,
-      0.00109
+      0.53424,
+      0.0012
      ],
      [
       0.005553,
       5,
-      0.53691,
-      0.00097
+      0.5361,
+      0.00101
      ],
      [
-      0.008971,
+      0.009212,
       4,
-      0.54021,
-      0.00074
+      0.53941,
+      0.00082
      ],
      [
-      0.019759,
+      0.02,
       3,
       0.54682,
       0.00099
@@ -225,15 +244,15 @@
     "held_out": {
      "intervals": 3801.7,
      "cuttings": 625.3,
-     "log_loss_rules": 0.52904,
+     "log_loss_rules": 0.52793,
      "log_loss_class_rate": 0.62733,
-     "share_removed": 0.1567,
+     "share_removed": 0.1584,
      "rules_with_held_out_rate_inside_the_train_interval": [
-      6,
+      7,
       9
      ],
      "rules_whose_held_out_and_train_rates_differ_by_under_1.96_of_both_errors": [
-      8,
+      9,
       9
      ]
     }
@@ -253,17 +272,18 @@
      },
      "text": "planted AND stand age over 10 yr up to 22 yr AND basal area over 86 ft2/ac",
      "cut_a_year_pct": {
-      "clearcut": 2.924,
-      "thinning": 7.085,
-      "partial": 0.261,
-      "other cut": 0.061
+      "clearcut": 4.342,
+      "thinning": 10.52,
+      "partial": 0.388,
+      "other cut": 0.091
      },
      "removal": {
       "clearcut": {
        "events": 157.6,
        "share_of_basal_area": 1.0,
+       "mean_share": 0.971,
        "share_quartiles": [
-        0.969,
+        1.0,
         1.0
        ],
        "cut_over_stand_diameter": 1.0,
@@ -273,10 +293,11 @@
       },
       "thinning": {
        "events": 382.0,
-       "share_of_basal_area": 0.501,
+       "share_of_basal_area": 0.502,
+       "mean_share": 0.52,
        "share_quartiles": [
-        0.397,
-        0.618
+        0.399,
+        0.617
        ],
        "cut_over_stand_diameter": 0.971,
        "from": "across",
@@ -286,6 +307,7 @@
       "partial": {
        "events": 14.1,
        "share_of_basal_area": 0.728,
+       "mean_share": 0.671,
        "share_quartiles": [
         0.528,
         0.915
@@ -296,11 +318,12 @@
        "basis": "rule"
       },
       "other cut": {
-       "events": 72.2,
-       "share_of_basal_area": 0.318,
+       "events": 71.8,
+       "share_of_basal_area": 0.334,
+       "mean_share": 0.433,
        "share_quartiles": [
-        0.059,
-        0.712
+        0.06,
+        0.753
        ],
        "cut_over_stand_diameter": 1.0,
        "from": "across",
@@ -315,22 +338,23 @@
       "cuttings": 557.0,
       "share_of_class": 0.0655,
       "cut_a_year_pct": {
-       "clearcut": 2.924,
-       "thinning": 7.085,
-       "partial": 0.261,
-       "other cut": 0.061
+       "clearcut": 4.342,
+       "thinning": 10.52,
+       "partial": 0.388,
+       "other cut": 0.091
       },
-      "any_cut_a_year_pct": 10.332,
+      "any_cut_a_year_pct": 15.341,
       "interval_95": [
-       9.589,
-       11.075
+       14.238,
+       16.444
       ],
       "removal": {
        "clearcut": {
         "events": 157.6,
         "share_of_basal_area": 1.0,
+        "mean_share": 0.971,
         "share_quartiles": [
-         0.969,
+         1.0,
          1.0
         ],
         "cut_over_stand_diameter": 1.0,
@@ -340,10 +364,11 @@
        },
        "thinning": {
         "events": 382.0,
-        "share_of_basal_area": 0.501,
+        "share_of_basal_area": 0.502,
+        "mean_share": 0.52,
         "share_quartiles": [
-         0.397,
-         0.618
+         0.399,
+         0.617
         ],
         "cut_over_stand_diameter": 0.971,
         "from": "across",
@@ -353,6 +378,7 @@
        "partial": {
         "events": 14.1,
         "share_of_basal_area": 0.728,
+        "mean_share": 0.671,
         "share_quartiles": [
          0.528,
          0.915
@@ -363,11 +389,12 @@
         "basis": "rule"
        },
        "other cut": {
-        "events": 72.2,
-        "share_of_basal_area": 0.318,
+        "events": 71.8,
+        "share_of_basal_area": 0.334,
+        "mean_share": 0.433,
         "share_quartiles": [
-         0.059,
-         0.712
+         0.06,
+         0.753
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
@@ -378,12 +405,12 @@
       "held_out": {
        "intervals": 267.8,
        "cut_a_year_pct": {
-        "clearcut": 2.397,
-        "thinning": 6.861,
-        "partial": 0.358,
-        "other cut": 0.178
+        "clearcut": 3.524,
+        "thinning": 10.088,
+        "partial": 0.526,
+        "other cut": 0.262
        },
-       "any_cut_a_year_pct": 9.794
+       "any_cut_a_year_pct": 14.4
       },
       "if": {
        "planted": true,
@@ -407,17 +434,18 @@
      },
      "text": "planted AND stand age over 22 yr",
      "cut_a_year_pct": {
-      "clearcut": 4.746,
-      "thinning": 2.797,
-      "partial": 0.411,
-      "other cut": 0.3
+      "clearcut": 6.355,
+      "thinning": 3.745,
+      "partial": 0.55,
+      "other cut": 0.402
      },
      "removal": {
       "clearcut": {
        "events": 328.5,
        "share_of_basal_area": 1.0,
+       "mean_share": 0.961,
        "share_quartiles": [
-        0.934,
+        1.0,
         1.0
        ],
        "cut_over_stand_diameter": 1.0,
@@ -428,20 +456,22 @@
       "thinning": {
        "events": 192.8,
        "share_of_basal_area": 0.403,
+       "mean_share": 0.414,
        "share_quartiles": [
         0.292,
-        0.544
+        0.538
        ],
-       "cut_over_stand_diameter": 0.952,
+       "cut_over_stand_diameter": 0.951,
        "from": "across",
        "softwood_share_of_cut": 1.0,
        "basis": "rule"
       },
       "partial": {
        "events": 28.4,
-       "share_of_basal_area": 0.688,
+       "share_of_basal_area": 0.662,
+       "mean_share": 0.652,
        "share_quartiles": [
-        0.41,
+        0.339,
         0.894
        ],
        "cut_over_stand_diameter": 1.0,
@@ -451,12 +481,13 @@
       },
       "other cut": {
        "events": 19.9,
-       "share_of_basal_area": 0.555,
+       "share_of_basal_area": 0.433,
+       "mean_share": 0.502,
        "share_quartiles": [
-        0.207,
-        0.78
+        0.234,
+        0.791
        ],
-       "cut_over_stand_diameter": 0.999,
+       "cut_over_stand_diameter": 1.0,
        "from": "across",
        "softwood_share_of_cut": 1.0,
        "basis": "rule"
@@ -469,22 +500,23 @@
       "cuttings": 571.3,
       "share_of_class": 0.082,
       "cut_a_year_pct": {
-       "clearcut": 4.746,
-       "thinning": 2.797,
-       "partial": 0.411,
-       "other cut": 0.3
+       "clearcut": 6.355,
+       "thinning": 3.745,
+       "partial": 0.55,
+       "other cut": 0.402
       },
-      "any_cut_a_year_pct": 8.255,
+      "any_cut_a_year_pct": 11.053,
       "interval_95": [
-       7.673,
-       8.837
+       10.224,
+       11.882
       ],
       "removal": {
        "clearcut": {
         "events": 328.5,
         "share_of_basal_area": 1.0,
+        "mean_share": 0.961,
         "share_quartiles": [
-         0.934,
+         1.0,
          1.0
         ],
         "cut_over_stand_diameter": 1.0,
@@ -495,20 +527,22 @@
        "thinning": {
         "events": 192.8,
         "share_of_basal_area": 0.403,
+        "mean_share": 0.414,
         "share_quartiles": [
          0.292,
-         0.544
+         0.538
         ],
-        "cut_over_stand_diameter": 0.952,
+        "cut_over_stand_diameter": 0.951,
         "from": "across",
         "softwood_share_of_cut": 1.0,
         "basis": "rule"
        },
        "partial": {
         "events": 28.4,
-        "share_of_basal_area": 0.688,
+        "share_of_basal_area": 0.662,
+        "mean_share": 0.652,
         "share_quartiles": [
-         0.41,
+         0.339,
          0.894
         ],
         "cut_over_stand_diameter": 1.0,
@@ -518,12 +552,13 @@
        },
        "other cut": {
         "events": 19.9,
-        "share_of_basal_area": 0.555,
+        "share_of_basal_area": 0.433,
+        "mean_share": 0.502,
         "share_quartiles": [
-         0.207,
-         0.78
+         0.234,
+         0.791
         ],
-        "cut_over_stand_diameter": 0.999,
+        "cut_over_stand_diameter": 1.0,
         "from": "across",
         "softwood_share_of_cut": 1.0,
         "basis": "rule"
@@ -532,12 +567,12 @@
       "held_out": {
        "intervals": 292.2,
        "cut_a_year_pct": {
-        "clearcut": 5.257,
-        "thinning": 3.009,
-        "partial": 0.278,
-        "other cut": 0.183
+        "clearcut": 7.126,
+        "thinning": 4.079,
+        "partial": 0.377,
+        "other cut": 0.248
        },
-       "any_cut_a_year_pct": 8.728
+       "any_cut_a_year_pct": 11.83
       },
       "if": {
        "planted": true,
@@ -561,17 +596,18 @@
      },
      "text": "planted AND stand age over 10 yr up to 22 yr AND basal area up to 86 ft2/ac",
      "cut_a_year_pct": {
-      "clearcut": 1.924,
-      "thinning": 3.727,
-      "partial": 0.328,
-      "other cut": 0.292
+      "clearcut": 2.386,
+      "thinning": 4.622,
+      "partial": 0.406,
+      "other cut": 0.362
      },
      "removal": {
       "clearcut": {
        "events": 87.2,
        "share_of_basal_area": 1.0,
+       "mean_share": 0.968,
        "share_quartiles": [
-        0.97,
+        1.0,
         1.0
        ],
        "cut_over_stand_diameter": 1.0,
@@ -580,23 +616,25 @@
        "basis": "rule"
       },
       "thinning": {
-       "events": 168.3,
-       "share_of_basal_area": 0.414,
+       "events": 167.3,
+       "share_of_basal_area": 0.419,
+       "mean_share": 0.422,
        "share_quartiles": [
         0.294,
-        0.516
+        0.522
        ],
-       "cut_over_stand_diameter": 0.969,
+       "cut_over_stand_diameter": 0.97,
        "from": "across",
        "softwood_share_of_cut": 1.0,
        "basis": "rule"
       },
       "partial": {
-       "events": 14.8,
-       "share_of_basal_area": 0.737,
+       "events": 14.0,
+       "share_of_basal_area": 0.728,
+       "mean_share": 0.681,
        "share_quartiles": [
-        0.446,
-        0.876
+        0.468,
+        0.883
        ],
        "cut_over_stand_diameter": 1.0,
        "from": "across",
@@ -606,6 +644,7 @@
       "other cut": {
        "events": 13.2,
        "share_of_basal_area": 0.324,
+       "mean_share": 0.38,
        "share_quartiles": [
         0.0,
         0.899
@@ -623,22 +662,23 @@
       "cuttings": 284.1,
       "share_of_class": 0.0536,
       "cut_a_year_pct": {
-       "clearcut": 1.924,
-       "thinning": 3.727,
-       "partial": 0.328,
-       "other cut": 0.292
+       "clearcut": 2.386,
+       "thinning": 4.622,
+       "partial": 0.406,
+       "other cut": 0.362
       },
-      "any_cut_a_year_pct": 6.27,
+      "any_cut_a_year_pct": 7.776,
       "interval_95": [
-       5.647,
-       6.894
+       6.983,
+       8.569
       ],
       "removal": {
        "clearcut": {
         "events": 87.2,
         "share_of_basal_area": 1.0,
+        "mean_share": 0.968,
         "share_quartiles": [
-         0.97,
+         1.0,
          1.0
         ],
         "cut_over_stand_diameter": 1.0,
@@ -647,23 +687,25 @@
         "basis": "rule"
        },
        "thinning": {
-        "events": 168.3,
-        "share_of_basal_area": 0.414,
+        "events": 167.3,
+        "share_of_basal_area": 0.419,
+        "mean_share": 0.422,
         "share_quartiles": [
          0.294,
-         0.516
+         0.522
         ],
-        "cut_over_stand_diameter": 0.969,
+        "cut_over_stand_diameter": 0.97,
         "from": "across",
         "softwood_share_of_cut": 1.0,
         "basis": "rule"
        },
        "partial": {
-        "events": 14.8,
-        "share_of_basal_area": 0.737,
+        "events": 14.0,
+        "share_of_basal_area": 0.728,
+        "mean_share": 0.681,
         "share_quartiles": [
-         0.446,
-         0.876
+         0.468,
+         0.883
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
@@ -673,6 +715,7 @@
        "other cut": {
         "events": 13.2,
         "share_of_basal_area": 0.324,
+        "mean_share": 0.38,
         "share_quartiles": [
          0.0,
          0.899
@@ -686,12 +729,12 @@
       "held_out": {
        "intervals": 202.6,
        "cut_a_year_pct": {
-        "clearcut": 1.897,
-        "thinning": 3.658,
-        "partial": 0.215,
-        "other cut": 0.297
+        "clearcut": 2.331,
+        "thinning": 4.495,
+        "partial": 0.265,
+        "other cut": 0.365
        },
-       "any_cut_a_year_pct": 6.068
+       "any_cut_a_year_pct": 7.457
       },
       "if": {
        "planted": true,
@@ -718,17 +761,18 @@
      },
      "text": "planted AND stand age up to 10 yr AND basal area over 53 ft2/ac",
      "cut_a_year_pct": {
-      "clearcut": 0.729,
-      "thinning": 3.089,
-      "partial": 0.215,
-      "other cut": 0.056
+      "clearcut": 0.834,
+      "thinning": 3.533,
+      "partial": 0.246,
+      "other cut": 0.064
      },
      "removal": {
       "clearcut": {
-       "events": 14.0,
-       "share_of_basal_area": 0.736,
+       "events": 13.0,
+       "share_of_basal_area": 1.0,
+       "mean_share": 0.843,
        "share_quartiles": [
-        0.404,
+        0.73,
         1.0
        ],
        "cut_over_stand_diameter": 1.0,
@@ -738,34 +782,37 @@
       },
       "thinning": {
        "events": 59.5,
-       "share_of_basal_area": 0.501,
+       "share_of_basal_area": 0.502,
+       "mean_share": 0.496,
        "share_quartiles": [
         0.352,
-        0.588
+        0.586
        ],
-       "cut_over_stand_diameter": 0.988,
+       "cut_over_stand_diameter": 0.989,
        "from": "across",
        "softwood_share_of_cut": 1.0,
        "basis": "rule"
       },
       "partial": {
-       "events": 315.0,
-       "share_of_basal_area": 0.515,
+       "events": 314.2,
+       "share_of_basal_area": 0.529,
+       "mean_share": 0.512,
        "share_quartiles": [
-        0.247,
-        0.803
+        0.276,
+        0.807
        ],
        "cut_over_stand_diameter": 1.003,
        "from": "across",
-       "softwood_share_of_cut": 0.903,
+       "softwood_share_of_cut": 0.92,
        "basis": "class"
       },
       "other cut": {
-       "events": 72.2,
-       "share_of_basal_area": 0.318,
+       "events": 71.8,
+       "share_of_basal_area": 0.334,
+       "mean_share": 0.433,
        "share_quartiles": [
-        0.059,
-        0.712
+        0.06,
+        0.753
        ],
        "cut_over_stand_diameter": 1.0,
        "from": "across",
@@ -780,22 +827,23 @@
       "cuttings": 78.7,
       "share_of_class": 0.0235,
       "cut_a_year_pct": {
-       "clearcut": 0.729,
-       "thinning": 3.089,
-       "partial": 0.215,
-       "other cut": 0.056
+       "clearcut": 0.834,
+       "thinning": 3.533,
+       "partial": 0.246,
+       "other cut": 0.064
       },
-      "any_cut_a_year_pct": 4.088,
+      "any_cut_a_year_pct": 4.676,
       "interval_95": [
-       3.306,
-       4.871
+       3.775,
+       5.577
       ],
       "removal": {
        "clearcut": {
-        "events": 14.0,
-        "share_of_basal_area": 0.736,
+        "events": 13.0,
+        "share_of_basal_area": 1.0,
+        "mean_share": 0.843,
         "share_quartiles": [
-         0.404,
+         0.73,
          1.0
         ],
         "cut_over_stand_diameter": 1.0,
@@ -805,34 +853,37 @@
        },
        "thinning": {
         "events": 59.5,
-        "share_of_basal_area": 0.501,
+        "share_of_basal_area": 0.502,
+        "mean_share": 0.496,
         "share_quartiles": [
          0.352,
-         0.588
+         0.586
         ],
-        "cut_over_stand_diameter": 0.988,
+        "cut_over_stand_diameter": 0.989,
         "from": "across",
         "softwood_share_of_cut": 1.0,
         "basis": "rule"
        },
        "partial": {
-        "events": 315.0,
-        "share_of_basal_area": 0.515,
+        "events": 314.2,
+        "share_of_basal_area": 0.529,
+        "mean_share": 0.512,
         "share_quartiles": [
-         0.247,
-         0.803
+         0.276,
+         0.807
         ],
         "cut_over_stand_diameter": 1.003,
         "from": "across",
-        "softwood_share_of_cut": 0.903,
+        "softwood_share_of_cut": 0.92,
         "basis": "class"
        },
        "other cut": {
-        "events": 72.2,
-        "share_of_basal_area": 0.318,
+        "events": 71.8,
+        "share_of_basal_area": 0.334,
+        "mean_share": 0.433,
         "share_quartiles": [
-         0.059,
-         0.712
+         0.06,
+         0.753
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
@@ -843,12 +894,12 @@
       "held_out": {
        "intervals": 85.4,
        "cut_a_year_pct": {
-        "clearcut": 0.756,
-        "thinning": 2.067,
-        "partial": 0.195,
-        "other cut": 0.176
+        "clearcut": 0.834,
+        "thinning": 2.281,
+        "partial": 0.215,
+        "other cut": 0.194
        },
-       "any_cut_a_year_pct": 3.193
+       "any_cut_a_year_pct": 3.525
       },
       "if": {
        "planted": true,
@@ -866,64 +917,68 @@
      "if": {
       "planted": false,
       "softwood_share": {
-       "over": 0.43
+       "over": 0.78
       },
       "height": {
        "over": 47.0
       }
      },
-     "text": "not planted AND softwood share of the basal area over 0.43 AND height over 47 ft",
+     "text": "not planted AND softwood share of the basal area over 0.78 AND height over 47 ft",
      "cut_a_year_pct": {
-      "clearcut": 1.698,
-      "thinning": 0.709,
-      "partial": 0.669,
-      "other cut": 0.111
+      "clearcut": 2.222,
+      "thinning": 1.128,
+      "partial": 0.641,
+      "other cut": 0.139
      },
      "removal": {
       "clearcut": {
-       "events": 283.7,
-       "share_of_basal_area": 0.979,
+       "events": 175.2,
+       "share_of_basal_area": 1.0,
+       "mean_share": 0.946,
        "share_quartiles": [
-        0.839,
+        0.952,
         1.0
        ],
        "cut_over_stand_diameter": 1.0,
        "from": "across",
-       "softwood_share_of_cut": 0.891,
+       "softwood_share_of_cut": 0.956,
        "basis": "rule"
       },
       "thinning": {
-       "events": 118.4,
-       "share_of_basal_area": 0.425,
+       "events": 89.0,
+       "share_of_basal_area": 0.427,
+       "mean_share": 0.465,
        "share_quartiles": [
-        0.23,
-        0.587
+        0.262,
+        0.593
        ],
-       "cut_over_stand_diameter": 0.961,
+       "cut_over_stand_diameter": 0.955,
        "from": "across",
        "softwood_share_of_cut": 1.0,
        "basis": "rule"
       },
       "partial": {
-       "events": 111.8,
-       "share_of_basal_area": 0.608,
+       "events": 50.6,
+       "share_of_basal_area": 0.817,
+       "mean_share": 0.621,
        "share_quartiles": [
-        0.369,
-        0.837
+        0.452,
+        0.979
        ],
-       "cut_over_stand_diameter": 1.021,
+       "cut_over_stand_diameter": 1.011,
        "from": "across",
-       "softwood_share_of_cut": 0.949,
+       "softwood_share_of_cut": 1.0,
        "basis": "rule"
       },
       "other cut": {
-       "events": 18.5,
-       "share_of_basal_area": 0.395,
+       "events": 10.9,
+       "share_of_basal_area": 0.554,
+       "mean_share": 0.507,
        "share_quartiles": [
         0.107,
-        0.746
+        0.893
        ],
-       "cut_over_stand_diameter": 1.0,
+       "cut_over_stand_diameter": 1.019,
        "from": "across",
        "softwood_share_of_cut": 1.0,
        "basis": "rule"
@@ -931,85 +986,89 @@
      },
      "source": "fitted",
      "fitted": {
-      "intervals": 3142.6,
-      "stand_years": 16706.9,
-      "cuttings": 532.4,
-      "share_of_class": 0.2012,
+      "intervals": 1652.1,
+      "stand_years": 8832.1,
+      "cuttings": 325.7,
+      "share_of_class": 0.1058,
       "cut_a_year_pct": {
-       "clearcut": 1.698,
-       "thinning": 0.709,
-       "partial": 0.669,
-       "other cut": 0.111
+       "clearcut": 2.222,
+       "thinning": 1.128,
+       "partial": 0.641,
+       "other cut": 0.139
       },
-      "any_cut_a_year_pct": 3.187,
+      "any_cut_a_year_pct": 4.13,
       "interval_95": [
-       2.95,
-       3.424
+       3.721,
+       4.538
       ],
       "removal": {
        "clearcut": {
-        "events": 283.7,
-        "share_of_basal_area": 0.979,
+        "events": 175.2,
+        "share_of_basal_area": 1.0,
+        "mean_share": 0.946,
         "share_quartiles": [
-         0.839,
+         0.952,
          1.0
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
-        "softwood_share_of_cut": 0.891,
+        "softwood_share_of_cut": 0.956,
         "basis": "rule"
        },
        "thinning": {
-        "events": 118.4,
-        "share_of_basal_area": 0.425,
+        "events": 89.0,
+        "share_of_basal_area": 0.427,
+        "mean_share": 0.465,
         "share_quartiles": [
-         0.23,
-         0.587
+         0.262,
+         0.593
         ],
-        "cut_over_stand_diameter": 0.961,
+        "cut_over_stand_diameter": 0.955,
         "from": "across",
         "softwood_share_of_cut": 1.0,
         "basis": "rule"
        },
        "partial": {
-        "events": 111.8,
-        "share_of_basal_area": 0.608,
+        "events": 50.6,
+        "share_of_basal_area": 0.817,
+        "mean_share": 0.621,
         "share_quartiles": [
-         0.369,
-         0.837
+         0.452,
+         0.979
         ],
-        "cut_over_stand_diameter": 1.021,
+        "cut_over_stand_diameter": 1.011,
         "from": "across",
-        "softwood_share_of_cut": 0.949,
+        "softwood_share_of_cut": 1.0,
         "basis": "rule"
        },
        "other cut": {
-        "events": 18.5,
-        "share_of_basal_area": 0.395,
+        "events": 10.9,
+        "share_of_basal_area": 0.554,
+        "mean_share": 0.507,
         "share_quartiles": [
          0.107,
-         0.746
+         0.893
         ],
-        "cut_over_stand_diameter": 1.0,
+        "cut_over_stand_diameter": 1.019,
         "from": "across",
         "softwood_share_of_cut": 1.0,
         "basis": "rule"
        }
       },
       "held_out": {
-       "intervals": 730.7,
+       "intervals": 358.3,
        "cut_a_year_pct": {
-        "clearcut": 1.9,
-        "thinning": 0.724,
-        "partial": 0.45,
-        "other cut": 0.069
+        "clearcut": 2.526,
+        "thinning": 0.978,
+        "partial": 0.345,
+        "other cut": 0.067
        },
-       "any_cut_a_year_pct": 3.143
+       "any_cut_a_year_pct": 3.917
       },
       "if": {
        "planted": false,
        "softwood_share": {
-        "over": 0.43
+        "over": 0.78
        },
        "height": {
         "over": 47.0
@@ -1022,60 +1081,67 @@
      "if": {
       "planted": false,
       "softwood_share": {
-       "over": 0.01,
-       "up_to": 0.43
+       "over": 0.35,
+       "up_to": 0.78
+      },
+      "height": {
+       "over": 47.0
       }
      },
-     "text": "not planted AND softwood share of the basal area over 0.01 up to 0.43",
+     "text": "not planted AND softwood share of the basal area over 0.35 up to 0.78 AND height over 47 ft",
      "cut_a_year_pct": {
-      "clearcut": 0.854,
-      "thinning": 0.156,
-      "partial": 0.487,
-      "other cut": 0.053
+      "clearcut": 1.439,
+      "thinning": 0.381,
+      "partial": 0.801,
+      "other cut": 0.105
      },
      "removal": {
       "clearcut": {
-       "events": 142.7,
-       "share_of_basal_area": 0.8,
+       "events": 130.9,
+       "share_of_basal_area": 1.0,
+       "mean_share": 0.892,
        "share_quartiles": [
-        0.512,
+        0.823,
         1.0
        ],
        "cut_over_stand_diameter": 1.0,
        "from": "across",
-       "softwood_share_of_cut": 0.179,
+       "softwood_share_of_cut": 0.635,
        "basis": "rule"
       },
       "thinning": {
-       "events": 26.0,
-       "share_of_basal_area": 0.218,
+       "events": 34.7,
+       "share_of_basal_area": 0.383,
+       "mean_share": 0.373,
        "share_quartiles": [
-        0.093,
-        0.392
+        0.144,
+        0.563
        ],
-       "cut_over_stand_diameter": 0.871,
-       "from": "below",
-       "softwood_share_of_cut": 0.374,
+       "cut_over_stand_diameter": 0.965,
+       "from": "across",
+       "softwood_share_of_cut": 0.757,
        "basis": "rule"
       },
       "partial": {
-       "events": 81.3,
-       "share_of_basal_area": 0.274,
+       "events": 72.8,
+       "share_of_basal_area": 0.53,
+       "mean_share": 0.493,
        "share_quartiles": [
-        0.128,
-        0.487
+        0.321,
+        0.718
        ],
-       "cut_over_stand_diameter": 1.005,
+       "cut_over_stand_diameter": 1.045,
        "from": "across",
-       "softwood_share_of_cut": 0.441,
+       "softwood_share_of_cut": 0.822,
        "basis": "rule"
       },
       "other cut": {
-       "events": 72.2,
-       "share_of_basal_area": 0.318,
+       "events": 71.8,
+       "share_of_basal_area": 0.334,
+       "mean_share": 0.433,
        "share_quartiles": [
-        0.059,
-        0.712
+        0.06,
+        0.753
        ],
        "cut_over_stand_diameter": 1.0,
        "from": "across",
@@ -1085,64 +1151,68 @@
      },
      "source": "fitted",
      "fitted": {
-      "intervals": 3186.5,
-      "stand_years": 16701.6,
-      "cuttings": 258.7,
-      "share_of_class": 0.204,
+      "intervals": 1864.9,
+      "stand_years": 9793.8,
+      "cuttings": 247.9,
+      "share_of_class": 0.1194,
       "cut_a_year_pct": {
-       "clearcut": 0.854,
-       "thinning": 0.156,
-       "partial": 0.487,
-       "other cut": 0.053
+       "clearcut": 1.439,
+       "thinning": 0.381,
+       "partial": 0.801,
+       "other cut": 0.105
       },
-      "any_cut_a_year_pct": 1.549,
+      "any_cut_a_year_pct": 2.726,
       "interval_95": [
-       1.384,
-       1.714
+       2.414,
+       3.038
       ],
       "removal": {
        "clearcut": {
-        "events": 142.7,
-        "share_of_basal_area": 0.8,
+        "events": 130.9,
+        "share_of_basal_area": 1.0,
+        "mean_share": 0.892,
         "share_quartiles": [
-         0.512,
+         0.823,
          1.0
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
-        "softwood_share_of_cut": 0.179,
+        "softwood_share_of_cut": 0.635,
         "basis": "rule"
        },
        "thinning": {
-        "events": 26.0,
-        "share_of_basal_area": 0.218,
+        "events": 34.7,
+        "share_of_basal_area": 0.383,
+        "mean_share": 0.373,
         "share_quartiles": [
-         0.093,
-         0.392
+         0.144,
+         0.563
         ],
-        "cut_over_stand_diameter": 0.871,
-        "from": "below",
-        "softwood_share_of_cut": 0.374,
+        "cut_over_stand_diameter": 0.965,
+        "from": "across",
+        "softwood_share_of_cut": 0.757,
         "basis": "rule"
        },
        "partial": {
-        "events": 81.3,
-        "share_of_basal_area": 0.274,
+        "events": 72.8,
+        "share_of_basal_area": 0.53,
+        "mean_share": 0.493,
         "share_quartiles": [
-         0.128,
-         0.487
+         0.321,
+         0.718
         ],
-        "cut_over_stand_diameter": 1.005,
+        "cut_over_stand_diameter": 1.045,
         "from": "across",
-        "softwood_share_of_cut": 0.441,
+        "softwood_share_of_cut": 0.822,
         "basis": "rule"
        },
        "other cut": {
-        "events": 72.2,
-        "share_of_basal_area": 0.318,
+        "events": 71.8,
+        "share_of_basal_area": 0.334,
+        "mean_share": 0.433,
         "share_quartiles": [
-         0.059,
-         0.712
+         0.06,
+         0.753
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
@@ -1151,20 +1221,23 @@
        }
       },
       "held_out": {
-       "intervals": 796.2,
+       "intervals": 436.9,
        "cut_a_year_pct": {
-        "clearcut": 0.795,
-        "thinning": 0.129,
-        "partial": 0.361,
-        "other cut": 0.101
+        "clearcut": 1.555,
+        "thinning": 0.545,
+        "partial": 0.614,
+        "other cut": 0.129
        },
-       "any_cut_a_year_pct": 1.386
+       "any_cut_a_year_pct": 2.843
       },
       "if": {
        "planted": false,
        "softwood_share": {
-        "over": 0.01,
-        "up_to": 0.43
+        "over": 0.35,
+        "up_to": 0.78
+       },
+       "height": {
+        "over": 47.0
        }
       }
      }
@@ -1174,62 +1247,66 @@
      "if": {
       "planted": false,
       "softwood_share": {
-       "over": 0.43
+       "over": 0.35
       },
       "height": {
        "up_to": 47.0
       }
      },
-     "text": "not planted AND softwood share of the basal area over 0.43 AND height up to 47 ft",
+     "text": "not planted AND softwood share of the basal area over 0.35 AND height up to 47 ft",
      "cut_a_year_pct": {
-      "clearcut": 0.541,
+      "clearcut": 0.626,
       "thinning": 0.35,
-      "partial": 0.277,
-      "other cut": 0.047
+      "partial": 0.354,
+      "other cut": 0.044
      },
      "removal": {
       "clearcut": {
-       "events": 24.3,
+       "events": 29.6,
        "share_of_basal_area": 1.0,
+       "mean_share": 0.874,
        "share_quartiles": [
-        0.66,
+        0.873,
         1.0
        ],
        "cut_over_stand_diameter": 1.0,
        "from": "across",
-       "softwood_share_of_cut": 0.881,
+       "softwood_share_of_cut": 0.843,
        "basis": "rule"
       },
       "thinning": {
-       "events": 15.7,
-       "share_of_basal_area": 0.513,
+       "events": 16.6,
+       "share_of_basal_area": 0.517,
+       "mean_share": 0.556,
        "share_quartiles": [
-        0.42,
-        0.686
+        0.365,
+        0.676
        ],
-       "cut_over_stand_diameter": 0.986,
+       "cut_over_stand_diameter": 0.984,
        "from": "across",
        "softwood_share_of_cut": 1.0,
        "basis": "rule"
       },
       "partial": {
-       "events": 12.5,
-       "share_of_basal_area": 0.645,
+       "events": 16.8,
+       "share_of_basal_area": 0.544,
+       "mean_share": 0.495,
        "share_quartiles": [
-        0.35,
-        0.733
+        0.217,
+        0.665
        ],
-       "cut_over_stand_diameter": 0.994,
+       "cut_over_stand_diameter": 1.0,
        "from": "across",
        "softwood_share_of_cut": 1.0,
        "basis": "rule"
       },
       "other cut": {
-       "events": 72.2,
-       "share_of_basal_area": 0.318,
+       "events": 71.8,
+       "share_of_basal_area": 0.334,
+       "mean_share": 0.433,
        "share_quartiles": [
-        0.059,
-        0.712
+        0.06,
+        0.753
        ],
        "cut_over_stand_diameter": 1.0,
        "from": "across",
@@ -1239,64 +1316,68 @@
      },
      "source": "fitted",
      "fitted": {
-      "intervals": 836.1,
-      "stand_years": 4497.7,
-      "cuttings": 54.6,
-      "share_of_class": 0.0535,
+      "intervals": 916.8,
+      "stand_years": 4927.6,
+      "cuttings": 65.1,
+      "share_of_class": 0.0587,
       "cut_a_year_pct": {
-       "clearcut": 0.541,
+       "clearcut": 0.626,
        "thinning": 0.35,
-       "partial": 0.277,
-       "other cut": 0.047
+       "partial": 0.354,
+       "other cut": 0.044
       },
-      "any_cut_a_year_pct": 1.215,
+      "any_cut_a_year_pct": 1.374,
       "interval_95": [
-       0.942,
-       1.487
+       1.082,
+       1.665
       ],
       "removal": {
        "clearcut": {
-        "events": 24.3,
+        "events": 29.6,
         "share_of_basal_area": 1.0,
+        "mean_share": 0.874,
         "share_quartiles": [
-         0.66,
+         0.873,
          1.0
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
-        "softwood_share_of_cut": 0.881,
+        "softwood_share_of_cut": 0.843,
         "basis": "rule"
        },
        "thinning": {
-        "events": 15.7,
-        "share_of_basal_area": 0.513,
+        "events": 16.6,
+        "share_of_basal_area": 0.517,
+        "mean_share": 0.556,
         "share_quartiles": [
-         0.42,
-         0.686
+         0.365,
+         0.676
         ],
-        "cut_over_stand_diameter": 0.986,
+        "cut_over_stand_diameter": 0.984,
         "from": "across",
         "softwood_share_of_cut": 1.0,
         "basis": "rule"
        },
        "partial": {
-        "events": 12.5,
-        "share_of_basal_area": 0.645,
+        "events": 16.8,
+        "share_of_basal_area": 0.544,
+        "mean_share": 0.495,
         "share_quartiles": [
-         0.35,
-         0.733
+         0.217,
+         0.665
         ],
-        "cut_over_stand_diameter": 0.994,
+        "cut_over_stand_diameter": 1.0,
         "from": "across",
         "softwood_share_of_cut": 1.0,
         "basis": "rule"
        },
        "other cut": {
-        "events": 72.2,
-        "share_of_basal_area": 0.318,
+        "events": 71.8,
+        "share_of_basal_area": 0.334,
+        "mean_share": 0.433,
         "share_quartiles": [
-         0.059,
-         0.712
+         0.06,
+         0.753
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
@@ -1305,19 +1386,19 @@
        }
       },
       "held_out": {
-       "intervals": 205.7,
+       "intervals": 225.9,
        "cut_a_year_pct": {
-        "clearcut": 0.475,
-        "thinning": 0.592,
-        "partial": 0.718,
-        "other cut": 0.236
+        "clearcut": 0.456,
+        "thinning": 0.651,
+        "partial": 0.689,
+        "other cut": 0.298
        },
-       "any_cut_a_year_pct": 2.021
+       "any_cut_a_year_pct": 2.093
       },
       "if": {
        "planted": false,
        "softwood_share": {
-        "over": 0.43
+        "over": 0.35
        },
        "height": {
         "up_to": 47.0
@@ -1330,22 +1411,23 @@
      "if": {
       "planted": false,
       "softwood_share": {
-       "up_to": 0.01
+       "up_to": 0.35
       }
      },
-     "text": "not planted AND softwood share of the basal area up to 0.01",
+     "text": "not planted AND softwood share of the basal area up to 0.35",
      "cut_a_year_pct": {
-      "clearcut": 0.535,
-      "thinning": 0.097,
-      "partial": 0.224,
-      "other cut": 0.015
+      "clearcut": 0.661,
+      "thinning": 0.117,
+      "partial": 0.326,
+      "other cut": 0.029
      },
      "removal": {
       "clearcut": {
-       "events": 112.6,
-       "share_of_basal_area": 0.856,
+       "events": 225.5,
+       "share_of_basal_area": 1.0,
+       "mean_share": 0.874,
        "share_quartiles": [
-        0.531,
+        0.809,
         1.0
        ],
        "cut_over_stand_diameter": 1.0,
@@ -1354,35 +1436,38 @@
        "basis": "rule"
       },
       "thinning": {
-       "events": 20.6,
-       "share_of_basal_area": 0.18,
+       "events": 39.7,
+       "share_of_basal_area": 0.222,
+       "mean_share": 0.298,
        "share_quartiles": [
-        0.0,
-        0.463
+        0.062,
+        0.501
        ],
-       "cut_over_stand_diameter": 0.881,
+       "cut_over_stand_diameter": 0.871,
        "from": "below",
        "softwood_share_of_cut": 0.0,
        "basis": "rule"
       },
       "partial": {
-       "events": 46.2,
-       "share_of_basal_area": 0.515,
+       "events": 111.5,
+       "share_of_basal_area": 0.342,
+       "mean_share": 0.401,
        "share_quartiles": [
-        0.243,
-        0.754
+        0.15,
+        0.609
        ],
-       "cut_over_stand_diameter": 1.023,
+       "cut_over_stand_diameter": 1.008,
        "from": "across",
        "softwood_share_of_cut": 0.0,
        "basis": "rule"
       },
       "other cut": {
-       "events": 72.2,
-       "share_of_basal_area": 0.318,
+       "events": 71.8,
+       "share_of_basal_area": 0.334,
+       "mean_share": 0.433,
        "share_quartiles": [
-        0.059,
-        0.712
+        0.06,
+        0.753
        ],
        "cut_over_stand_diameter": 1.0,
        "from": "across",
@@ -1392,27 +1477,28 @@
      },
      "source": "fitted",
      "fitted": {
-      "intervals": 4092.3,
-      "stand_years": 21672.2,
-      "cuttings": 188.8,
-      "share_of_class": 0.262,
+      "intervals": 6823.6,
+      "stand_years": 36024.9,
+      "cuttings": 395.8,
+      "share_of_class": 0.4369,
       "cut_a_year_pct": {
-       "clearcut": 0.535,
-       "thinning": 0.097,
-       "partial": 0.224,
-       "other cut": 0.015
+       "clearcut": 0.661,
+       "thinning": 0.117,
+       "partial": 0.326,
+       "other cut": 0.029
       },
-      "any_cut_a_year_pct": 0.871,
+      "any_cut_a_year_pct": 1.134,
       "interval_95": [
-       0.763,
-       0.979
+       1.035,
+       1.233
       ],
       "removal": {
        "clearcut": {
-        "events": 112.6,
-        "share_of_basal_area": 0.856,
+        "events": 225.5,
+        "share_of_basal_area": 1.0,
+        "mean_share": 0.874,
         "share_quartiles": [
-         0.531,
+         0.809,
          1.0
         ],
         "cut_over_stand_diameter": 1.0,
@@ -1421,35 +1507,38 @@
         "basis": "rule"
        },
        "thinning": {
-        "events": 20.6,
-        "share_of_basal_area": 0.18,
+        "events": 39.7,
+        "share_of_basal_area": 0.222,
+        "mean_share": 0.298,
         "share_quartiles": [
-         0.0,
-         0.463
+         0.062,
+         0.501
         ],
-        "cut_over_stand_diameter": 0.881,
+        "cut_over_stand_diameter": 0.871,
         "from": "below",
         "softwood_share_of_cut": 0.0,
         "basis": "rule"
        },
        "partial": {
-        "events": 46.2,
-        "share_of_basal_area": 0.515,
+        "events": 111.5,
+        "share_of_basal_area": 0.342,
+        "mean_share": 0.401,
         "share_quartiles": [
-         0.243,
-         0.754
+         0.15,
+         0.609
         ],
-        "cut_over_stand_diameter": 1.023,
+        "cut_over_stand_diameter": 1.008,
         "from": "across",
         "softwood_share_of_cut": 0.0,
         "basis": "rule"
        },
        "other cut": {
-        "events": 72.2,
-        "share_of_basal_area": 0.318,
+        "events": 71.8,
+        "share_of_basal_area": 0.334,
+        "mean_share": 0.433,
         "share_quartiles": [
-         0.059,
-         0.712
+         0.06,
+         0.753
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
@@ -1458,19 +1547,19 @@
        }
       },
       "held_out": {
-       "intervals": 1007.8,
+       "intervals": 1719.3,
        "cut_a_year_pct": {
-        "clearcut": 0.638,
-        "thinning": 0.034,
-        "partial": 0.264,
-        "other cut": 0.078
+        "clearcut": 0.731,
+        "thinning": 0.066,
+        "partial": 0.314,
+        "other cut": 0.072
        },
-       "any_cut_a_year_pct": 1.014
+       "any_cut_a_year_pct": 1.184
       },
       "if": {
        "planted": false,
        "softwood_share": {
-        "up_to": 0.01
+        "up_to": 0.35
        }
       }
      }
@@ -1480,17 +1569,18 @@
      "if": {},
      "text": "any other stand",
      "cut_a_year_pct": {
-      "clearcut": 0.086,
-      "thinning": 0.427,
-      "partial": 0.038,
-      "other cut": 0.166
+      "clearcut": 0.088,
+      "thinning": 0.437,
+      "partial": 0.039,
+      "other cut": 0.17
      },
      "removal": {
       "clearcut": {
-       "events": 1154.2,
+       "events": 1151.0,
        "share_of_basal_area": 1.0,
+       "mean_share": 0.934,
        "share_quartiles": [
-        0.813,
+        0.95,
         1.0
        ],
        "cut_over_stand_diameter": 1.0,
@@ -1500,7 +1590,8 @@
       },
       "thinning": {
        "events": 14.7,
-       "share_of_basal_area": 0.347,
+       "share_of_basal_area": 0.415,
+       "mean_share": 0.396,
        "share_quartiles": [
         0.121,
         0.656
@@ -1511,23 +1602,25 @@
        "basis": "rule"
       },
       "partial": {
-       "events": 315.0,
-       "share_of_basal_area": 0.515,
+       "events": 314.2,
+       "share_of_basal_area": 0.529,
+       "mean_share": 0.512,
        "share_quartiles": [
-        0.247,
-        0.803
+        0.276,
+        0.807
        ],
        "cut_over_stand_diameter": 1.003,
        "from": "across",
-       "softwood_share_of_cut": 0.903,
+       "softwood_share_of_cut": 0.92,
        "basis": "class"
       },
       "other cut": {
-       "events": 72.2,
-       "share_of_basal_area": 0.318,
+       "events": 71.8,
+       "share_of_basal_area": 0.334,
+       "mean_share": 0.433,
        "share_quartiles": [
-        0.059,
-        0.712
+        0.06,
+        0.753
        ],
        "cut_over_stand_diameter": 1.0,
        "from": "across",
@@ -1542,22 +1635,23 @@
       "cuttings": 33.2,
       "share_of_class": 0.0546,
       "cut_a_year_pct": {
-       "clearcut": 0.086,
-       "thinning": 0.427,
-       "partial": 0.038,
-       "other cut": 0.166
+       "clearcut": 0.088,
+       "thinning": 0.437,
+       "partial": 0.039,
+       "other cut": 0.17
       },
-      "any_cut_a_year_pct": 0.717,
+      "any_cut_a_year_pct": 0.733,
       "interval_95": [
-       0.51,
-       0.924
+       0.508,
+       0.959
       ],
       "removal": {
        "clearcut": {
-        "events": 1154.2,
+        "events": 1151.0,
         "share_of_basal_area": 1.0,
+        "mean_share": 0.934,
         "share_quartiles": [
-         0.813,
+         0.95,
          1.0
         ],
         "cut_over_stand_diameter": 1.0,
@@ -1567,7 +1661,8 @@
        },
        "thinning": {
         "events": 14.7,
-        "share_of_basal_area": 0.347,
+        "share_of_basal_area": 0.415,
+        "mean_share": 0.396,
         "share_quartiles": [
          0.121,
          0.656
@@ -1578,23 +1673,25 @@
         "basis": "rule"
        },
        "partial": {
-        "events": 315.0,
-        "share_of_basal_area": 0.515,
+        "events": 314.2,
+        "share_of_basal_area": 0.529,
+        "mean_share": 0.512,
         "share_quartiles": [
-         0.247,
-         0.803
+         0.276,
+         0.807
         ],
         "cut_over_stand_diameter": 1.003,
         "from": "across",
-        "softwood_share_of_cut": 0.903,
+        "softwood_share_of_cut": 0.92,
         "basis": "class"
        },
        "other cut": {
-        "events": 72.2,
-        "share_of_basal_area": 0.318,
+        "events": 71.8,
+        "share_of_basal_area": 0.334,
+        "mean_share": 0.433,
         "share_quartiles": [
-         0.059,
-         0.712
+         0.06,
+         0.753
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
@@ -1605,12 +1702,12 @@
       "held_out": {
        "intervals": 213.2,
        "cut_a_year_pct": {
-        "clearcut": 0.068,
-        "thinning": 0.489,
-        "partial": 0.065,
-        "other cut": 0.155
+        "clearcut": 0.07,
+        "thinning": 0.502,
+        "partial": 0.067,
+        "other cut": 0.159
        },
-       "any_cut_a_year_pct": 0.778
+       "any_cut_a_year_pct": 0.798
       },
       "the_stands_left": "planted AND stand age up to 10 yr AND basal area up to 53 ft2/ac",
       "if": {}
@@ -1619,23 +1716,23 @@
    ],
    "planting": {
     "softwood before": {
-     "clearcuts": 348.0,
-     "share_planted": 0.588,
+     "clearcuts": 350.7,
+     "share_planted": 0.589,
      "species": {
-      "131": 0.633,
-      "111": 0.279,
+      "131": 0.638,
+      "111": 0.274,
       "121": 0.077,
       "107": 0.008,
       "471": 0.003
      }
     },
     "hardwood before": {
-     "clearcuts": 156.3,
-     "share_planted": 0.196,
+     "clearcuts": 153.6,
+     "share_planted": 0.187,
      "species": {
-      "131": 0.7,
-      "111": 0.249,
-      "121": 0.043,
+      "131": 0.666,
+      "111": 0.28,
+      "121": 0.045,
       "513": 0.008
      }
     },
@@ -1661,19 +1758,20 @@
     "stand_years": 52228.6,
     "cuttings": 1859.1,
     "cut_a_year_pct": {
-     "clearcut": 1.672,
-     "thinning": 1.386,
-     "partial": 0.382,
-     "other cut": 0.119
+     "clearcut": 1.869,
+     "thinning": 1.55,
+     "partial": 0.427,
+     "other cut": 0.133
     },
-    "any_cut_a_year_pct": 3.56,
-    "standard_error": 0.067,
+    "any_cut_a_year_pct": 3.979,
+    "standard_error": 0.081,
     "removal": {
      "clearcut": {
-      "events": 868.8,
+      "events": 867.0,
       "share_of_basal_area": 1.0,
+      "mean_share": 0.95,
       "share_quartiles": [
-       0.864,
+       0.981,
        1.0
       ],
       "cut_over_stand_diameter": 1.0,
@@ -1681,33 +1779,36 @@
       "softwood_share_of_cut": 1.0
      },
      "thinning": {
-      "events": 719.2,
+      "events": 718.9,
       "share_of_basal_area": 0.469,
+      "mean_share": 0.479,
       "share_quartiles": [
-       0.319,
-       0.605
+       0.327,
+       0.603
       ],
-      "cut_over_stand_diameter": 0.972,
+      "cut_over_stand_diameter": 0.973,
       "from": "across",
       "softwood_share_of_cut": 1.0
      },
      "partial": {
-      "events": 198.0,
-      "share_of_basal_area": 0.59,
+      "events": 197.8,
+      "share_of_basal_area": 0.581,
+      "mean_share": 0.538,
       "share_quartiles": [
        0.283,
-       0.831
+       0.839
       ],
       "cut_over_stand_diameter": 1.004,
       "from": "across",
-      "softwood_share_of_cut": 0.936
+      "softwood_share_of_cut": 0.951
      },
      "other cut": {
-      "events": 56.8,
-      "share_of_basal_area": 0.549,
+      "events": 56.2,
+      "share_of_basal_area": 0.568,
+      "mean_share": 0.586,
       "share_quartiles": [
-       0.151,
-       0.976
+       0.162,
+       1.0
       ],
       "cut_over_stand_diameter": 1.0,
       "from": "across",
@@ -1716,73 +1817,73 @@
     },
     "min_leaf": 48,
     "max_leaves": 12,
-    "pruning": 0.005309,
+    "pruning": 0.005039,
     "pruning_table": [
      [
       0.0,
       12,
-      0.58961,
-      0.01123
+      0.58925,
+      0.01126
      ],
      [
-      0.001357,
+      0.001143,
       12,
-      0.58961,
-      0.01123
+      0.58925,
+      0.01126
      ],
      [
-      0.002946,
-      10,
-      0.59077,
-      0.012
+      0.002538,
+      11,
+      0.58863,
+      0.01163
      ],
      [
-      0.003195,
+      0.003001,
       9,
-      0.59142,
-      0.01211
+      0.58976,
+      0.01223
      ],
      [
-      0.003302,
+      0.003413,
       8,
-      0.59128,
-      0.01209
+      0.59161,
+      0.01182
      ],
      [
-      0.003989,
+      0.00383,
       7,
-      0.59389,
-      0.01235
+      0.59369,
+      0.01247
      ],
      [
-      0.005309,
+      0.005039,
       6,
-      0.59848,
-      0.01275
+      0.59844,
+      0.01258
      ],
      [
       0.007897,
       5,
-      0.60139,
-      0.01192
+      0.6009,
+      0.01183
      ],
      [
-      0.009995,
+      0.010187,
       4,
-      0.60872,
-      0.01063
+      0.60685,
+      0.00935
      ],
      [
-      0.025013,
+      0.025205,
       3,
-      0.61323,
-      0.011
+      0.61289,
+      0.01096
      ],
      [
       0.068432,
       2,
-      0.64063,
-      0.01375
+      0.64042,
+      0.01372
      ],
      [
       0.09804,
@@ -1801,15 +1902,15 @@
     "held_out": {
      "intervals": 2478.3,
      "cuttings": 481.7,
-     "log_loss_rules": 0.5935,
+     "log_loss_rules": 0.59248,
      "log_loss_class_rate": 0.7029,
-     "share_removed": 0.1556,
+     "share_removed": 0.1571,
      "rules_with_held_out_rate_inside_the_train_interval": [
       4,
       6
      ],
      "rules_whose_held_out_and_train_rates_differ_by_under_1.96_of_both_errors": [
-      6,
+      5,
       6
      ]
     }
@@ -1829,17 +1930,18 @@
      },
      "text": "planted AND stand age over 9 yr up to 18 yr AND basal area over 75 ft2/ac",
      "cut_a_year_pct": {
-      "clearcut": 2.615,
-      "thinning": 6.931,
-      "partial": 0.281,
-      "other cut": 0.111
+      "clearcut": 3.866,
+      "thinning": 10.247,
+      "partial": 0.415,
+      "other cut": 0.164
      },
      "removal": {
       "clearcut": {
        "events": 94.2,
        "share_of_basal_area": 1.0,
+       "mean_share": 0.976,
        "share_quartiles": [
-        0.96,
+        1.0,
         1.0
        ],
        "cut_over_stand_diameter": 1.0,
@@ -1849,34 +1951,37 @@
       },
       "thinning": {
        "events": 249.6,
-       "share_of_basal_area": 0.515,
+       "share_of_basal_area": 0.51,
+       "mean_share": 0.521,
        "share_quartiles": [
-        0.389,
-        0.622
+        0.382,
+        0.617
        ],
-       "cut_over_stand_diameter": 0.979,
+       "cut_over_stand_diameter": 0.978,
        "from": "across",
        "softwood_share_of_cut": 1.0,
        "basis": "rule"
       },
       "partial": {
        "events": 10.1,
-       "share_of_basal_area": 0.724,
+       "share_of_basal_area": 0.703,
+       "mean_share": 0.573,
        "share_quartiles": [
-        0.412,
-        0.861
+        0.401,
+        0.819
        ],
-       "cut_over_stand_diameter": 0.983,
+       "cut_over_stand_diameter": 0.975,
        "from": "across",
        "softwood_share_of_cut": 1.0,
        "basis": "rule"
       },
       "other cut": {
-       "events": 56.8,
-       "share_of_basal_area": 0.549,
+       "events": 56.2,
+       "share_of_basal_area": 0.568,
+       "mean_share": 0.586,
        "share_quartiles": [
-        0.151,
-        0.976
+        0.162,
+        1.0
        ],
        "cut_over_stand_diameter": 1.0,
        "from": "across",
@@ -1891,22 +1996,23 @@
       "cuttings": 357.9,
       "share_of_class": 0.0698,
       "cut_a_year_pct": {
-       "clearcut": 2.615,
-       "thinning": 6.931,
-       "partial": 0.281,
-       "other cut": 0.111
+       "clearcut": 3.866,
+       "thinning": 10.247,
+       "partial": 0.415,
+       "other cut": 0.164
       },
-      "any_cut_a_year_pct": 9.938,
+      "any_cut_a_year_pct": 14.693,
       "interval_95": [
-       9.087,
-       10.79
+       13.47,
+       15.917
       ],
       "removal": {
        "clearcut": {
         "events": 94.2,
         "share_of_basal_area": 1.0,
+        "mean_share": 0.976,
         "share_quartiles": [
-         0.96,
+         1.0,
          1.0
         ],
         "cut_over_stand_diameter": 1.0,
@@ -1916,34 +2022,37 @@
        },
        "thinning": {
         "events": 249.6,
-        "share_of_basal_area": 0.515,
+        "share_of_basal_area": 0.51,
+        "mean_share": 0.521,
         "share_quartiles": [
-         0.389,
-         0.622
+         0.382,
+         0.617
         ],
-        "cut_over_stand_diameter": 0.979,
+        "cut_over_stand_diameter": 0.978,
         "from": "across",
         "softwood_share_of_cut": 1.0,
         "basis": "rule"
        },
        "partial": {
         "events": 10.1,
-        "share_of_basal_area": 0.724,
+        "share_of_basal_area": 0.703,
+        "mean_share": 0.573,
         "share_quartiles": [
-         0.412,
-         0.861
+         0.401,
+         0.819
         ],
-        "cut_over_stand_diameter": 0.983,
+        "cut_over_stand_diameter": 0.975,
         "from": "across",
         "softwood_share_of_cut": 1.0,
         "basis": "rule"
        },
        "other cut": {
-        "events": 56.8,
-        "share_of_basal_area": 0.549,
+        "events": 56.2,
+        "share_of_basal_area": 0.568,
+        "mean_share": 0.586,
         "share_quartiles": [
-         0.151,
-         0.976
+         0.162,
+         1.0
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
@@ -1954,12 +2063,12 @@
       "held_out": {
        "intervals": 179.3,
        "cut_a_year_pct": {
-        "clearcut": 2.201,
-        "thinning": 5.906,
-        "partial": 0.218,
-        "other cut": 0.237
+        "clearcut": 3.085,
+        "thinning": 8.278,
+        "partial": 0.305,
+        "other cut": 0.332
        },
-       "any_cut_a_year_pct": 8.562
+       "any_cut_a_year_pct": 12.001
       },
       "if": {
        "planted": true,
@@ -1983,17 +2092,18 @@
      },
      "text": "planted AND stand age over 18 yr",
      "cut_a_year_pct": {
-      "clearcut": 5.029,
-      "thinning": 3.187,
-      "partial": 0.459,
-      "other cut": 0.294
+      "clearcut": 7.018,
+      "thinning": 4.448,
+      "partial": 0.641,
+      "other cut": 0.411
      },
      "removal": {
       "clearcut": {
        "events": 403.2,
        "share_of_basal_area": 1.0,
+       "mean_share": 0.974,
        "share_quartiles": [
-        0.968,
+        1.0,
         1.0
        ],
        "cut_over_stand_diameter": 1.0,
@@ -2003,10 +2113,11 @@
       },
       "thinning": {
        "events": 255.3,
-       "share_of_basal_area": 0.454,
+       "share_of_basal_area": 0.46,
+       "mean_share": 0.457,
        "share_quartiles": [
-        0.302,
-        0.602
+        0.311,
+        0.601
        ],
        "cut_over_stand_diameter": 0.961,
        "from": "across",
@@ -2015,21 +2126,23 @@
       },
       "partial": {
        "events": 36.8,
-       "share_of_basal_area": 0.73,
+       "share_of_basal_area": 0.64,
+       "mean_share": 0.66,
        "share_quartiles": [
-        0.451,
+        0.363,
         0.898
        ],
-       "cut_over_stand_diameter": 0.997,
+       "cut_over_stand_diameter": 1.0,
        "from": "across",
        "softwood_share_of_cut": 1.0,
        "basis": "rule"
       },
       "other cut": {
        "events": 23.5,
-       "share_of_basal_area": 0.631,
+       "share_of_basal_area": 0.648,
+       "mean_share": 0.676,
        "share_quartiles": [
-        0.321,
+        0.312,
         1.0
        ],
        "cut_over_stand_diameter": 1.0,
@@ -2045,22 +2158,23 @@
       "cuttings": 719.1,
       "share_of_class": 0.1524,
       "cut_a_year_pct": {
-       "clearcut": 5.029,
-       "thinning": 3.187,
-       "partial": 0.459,
-       "other cut": 0.294
+       "clearcut": 7.018,
+       "thinning": 4.448,
+       "partial": 0.641,
+       "other cut": 0.411
       },
-      "any_cut_a_year_pct": 8.97,
+      "any_cut_a_year_pct": 12.516,
       "interval_95": [
-       8.427,
-       9.513
+       11.793,
+       13.24
       ],
       "removal": {
        "clearcut": {
         "events": 403.2,
         "share_of_basal_area": 1.0,
+        "mean_share": 0.974,
         "share_quartiles": [
-         0.968,
+         1.0,
          1.0
         ],
         "cut_over_stand_diameter": 1.0,
@@ -2070,10 +2184,11 @@
        },
        "thinning": {
         "events": 255.3,
-        "share_of_basal_area": 0.454,
+        "share_of_basal_area": 0.46,
+        "mean_share": 0.457,
         "share_quartiles": [
-         0.302,
-         0.602
+         0.311,
+         0.601
         ],
         "cut_over_stand_diameter": 0.961,
         "from": "across",
@@ -2082,21 +2197,23 @@
        },
        "partial": {
         "events": 36.8,
-        "share_of_basal_area": 0.73,
+        "share_of_basal_area": 0.64,
+        "mean_share": 0.66,
         "share_quartiles": [
-         0.451,
+         0.363,
          0.898
         ],
-        "cut_over_stand_diameter": 0.997,
+        "cut_over_stand_diameter": 1.0,
         "from": "across",
         "softwood_share_of_cut": 1.0,
         "basis": "rule"
        },
        "other cut": {
         "events": 23.5,
-        "share_of_basal_area": 0.631,
+        "share_of_basal_area": 0.648,
+        "mean_share": 0.676,
         "share_quartiles": [
-         0.321,
+         0.312,
          1.0
         ],
         "cut_over_stand_diameter": 1.0,
@@ -2108,12 +2225,12 @@
       "held_out": {
        "intervals": 363.3,
        "cut_a_year_pct": {
-        "clearcut": 5.626,
-        "thinning": 3.154,
-        "partial": 0.346,
-        "other cut": 0.28
+        "clearcut": 8.077,
+        "thinning": 4.528,
+        "partial": 0.497,
+        "other cut": 0.402
        },
-       "any_cut_a_year_pct": 9.407
+       "any_cut_a_year_pct": 13.504
       },
       "if": {
        "planted": true,
@@ -2137,15 +2254,16 @@
      },
      "text": "planted AND stand age over 9 yr up to 18 yr AND basal area up to 75 ft2/ac",
      "cut_a_year_pct": {
-      "clearcut": 1.628,
-      "thinning": 3.015,
-      "partial": 0.219,
-      "other cut": 0.124
+      "clearcut": 1.94,
+      "thinning": 3.592,
+      "partial": 0.261,
+      "other cut": 0.147
      },
      "removal": {
       "clearcut": {
        "events": 40.7,
        "share_of_basal_area": 1.0,
+       "mean_share": 0.962,
        "share_quartiles": [
         1.0,
         1.0
@@ -2156,35 +2274,38 @@
        "basis": "rule"
       },
       "thinning": {
-       "events": 74.9,
-       "share_of_basal_area": 0.448,
+       "events": 74.8,
+       "share_of_basal_area": 0.442,
+       "mean_share": 0.447,
        "share_quartiles": [
-        0.331,
-        0.546
+        0.321,
+        0.536
        ],
-       "cut_over_stand_diameter": 0.978,
+       "cut_over_stand_diameter": 0.98,
        "from": "across",
        "softwood_share_of_cut": 1.0,
        "basis": "rule"
       },
       "partial": {
-       "events": 198.0,
-       "share_of_basal_area": 0.59,
+       "events": 197.8,
+       "share_of_basal_area": 0.581,
+       "mean_share": 0.538,
        "share_quartiles": [
         0.283,
-        0.831
+        0.839
        ],
        "cut_over_stand_diameter": 1.004,
        "from": "across",
-       "softwood_share_of_cut": 0.936,
+       "softwood_share_of_cut": 0.951,
        "basis": "class"
       },
       "other cut": {
-       "events": 56.8,
-       "share_of_basal_area": 0.549,
+       "events": 56.2,
+       "share_of_basal_area": 0.568,
+       "mean_share": 0.586,
        "share_quartiles": [
-        0.151,
-        0.976
+        0.162,
+        1.0
        ],
        "cut_over_stand_diameter": 1.0,
        "from": "across",
@@ -2199,20 +2320,21 @@
       "cuttings": 124.5,
       "share_of_class": 0.0471,
       "cut_a_year_pct": {
-       "clearcut": 1.628,
-       "thinning": 3.015,
-       "partial": 0.219,
-       "other cut": 0.124
+       "clearcut": 1.94,
+       "thinning": 3.592,
+       "partial": 0.261,
+       "other cut": 0.147
       },
-      "any_cut_a_year_pct": 4.985,
+      "any_cut_a_year_pct": 5.94,
       "interval_95": [
-       4.246,
-       5.724
+       5.065,
+       6.815
       ],
       "removal": {
        "clearcut": {
         "events": 40.7,
         "share_of_basal_area": 1.0,
+        "mean_share": 0.962,
         "share_quartiles": [
          1.0,
          1.0
@@ -2223,35 +2345,38 @@
         "basis": "rule"
        },
        "thinning": {
-        "events": 74.9,
-        "share_of_basal_area": 0.448,
+        "events": 74.8,
+        "share_of_basal_area": 0.442,
+        "mean_share": 0.447,
         "share_quartiles": [
-         0.331,
-         0.546
+         0.321,
+         0.536
         ],
-        "cut_over_stand_diameter": 0.978,
+        "cut_over_stand_diameter": 0.98,
         "from": "across",
         "softwood_share_of_cut": 1.0,
         "basis": "rule"
        },
        "partial": {
-        "events": 198.0,
-        "share_of_basal_area": 0.59,
+        "events": 197.8,
+        "share_of_basal_area": 0.581,
+        "mean_share": 0.538,
         "share_quartiles": [
          0.283,
-         0.831
+         0.839
         ],
         "cut_over_stand_diameter": 1.004,
         "from": "across",
-        "softwood_share_of_cut": 0.936,
+        "softwood_share_of_cut": 0.951,
         "basis": "class"
        },
        "other cut": {
-        "events": 56.8,
-        "share_of_basal_area": 0.549,
+        "events": 56.2,
+        "share_of_basal_area": 0.568,
+        "mean_share": 0.586,
         "share_quartiles": [
-         0.151,
-         0.976
+         0.162,
+         1.0
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
@@ -2262,12 +2387,12 @@
       "held_out": {
        "intervals": 112.8,
        "cut_a_year_pct": {
-        "clearcut": 1.552,
-        "thinning": 3.839,
-        "partial": 0.04,
-        "other cut": 0.088
+        "clearcut": 1.884,
+        "thinning": 4.661,
+        "partial": 0.048,
+        "other cut": 0.107
        },
-       "any_cut_a_year_pct": 5.518
+       "any_cut_a_year_pct": 6.7
       },
       "if": {
        "planted": true,
@@ -2286,22 +2411,23 @@
      "if": {
       "planted": false,
       "softwood_share": {
-       "over": 0.48
+       "over": 0.49
       }
      },
-     "text": "not planted AND softwood share of the basal area over 0.48",
+     "text": "not planted AND softwood share of the basal area over 0.49",
      "cut_a_year_pct": {
-      "clearcut": 1.399,
-      "thinning": 0.626,
-      "partial": 0.568,
-      "other cut": 0.131
+      "clearcut": 1.533,
+      "thinning": 0.696,
+      "partial": 0.636,
+      "other cut": 0.137
      },
      "removal": {
       "clearcut": {
-       "events": 174.5,
-       "share_of_basal_area": 0.974,
+       "events": 173.8,
+       "share_of_basal_area": 1.0,
+       "mean_share": 0.925,
        "share_quartiles": [
-        0.827,
+        0.92,
         1.0
        ],
        "cut_over_stand_diameter": 1.0,
@@ -2310,35 +2436,38 @@
        "basis": "rule"
       },
       "thinning": {
-       "events": 78.1,
-       "share_of_basal_area": 0.397,
+       "events": 78.9,
+       "share_of_basal_area": 0.42,
+       "mean_share": 0.441,
        "share_quartiles": [
-        0.236,
-        0.592
+        0.243,
+        0.601
        ],
-       "cut_over_stand_diameter": 0.952,
+       "cut_over_stand_diameter": 0.953,
        "from": "across",
        "softwood_share_of_cut": 1.0,
        "basis": "rule"
       },
       "partial": {
-       "events": 70.8,
-       "share_of_basal_area": 0.676,
+       "events": 72.2,
+       "share_of_basal_area": 0.692,
+       "mean_share": 0.587,
        "share_quartiles": [
-        0.419,
-        0.857
+        0.417,
+        0.88
        ],
-       "cut_over_stand_diameter": 1.02,
+       "cut_over_stand_diameter": 1.017,
        "from": "across",
-       "softwood_share_of_cut": 0.957,
+       "softwood_share_of_cut": 0.981,
        "basis": "rule"
       },
       "other cut": {
-       "events": 16.3,
-       "share_of_basal_area": 0.305,
+       "events": 15.6,
+       "share_of_basal_area": 0.757,
+       "mean_share": 0.531,
        "share_quartiles": [
-        0.173,
-        0.996
+        0.198,
+        1.0
        ],
        "cut_over_stand_diameter": 1.0,
        "from": "across",
@@ -2348,27 +2477,28 @@
      },
      "source": "fitted",
      "fitted": {
-      "intervals": 2258.8,
-      "stand_years": 12468.0,
-      "cuttings": 339.7,
-      "share_of_class": 0.2361,
+      "intervals": 2239.6,
+      "stand_years": 12347.4,
+      "cuttings": 340.4,
+      "share_of_class": 0.2341,
       "cut_a_year_pct": {
-       "clearcut": 1.399,
-       "thinning": 0.626,
-       "partial": 0.568,
-       "other cut": 0.131
+       "clearcut": 1.533,
+       "thinning": 0.696,
+       "partial": 0.636,
+       "other cut": 0.137
       },
-      "any_cut_a_year_pct": 2.725,
+      "any_cut_a_year_pct": 3.003,
       "interval_95": [
-       2.498,
-       2.951
+       2.74,
+       3.265
       ],
       "removal": {
        "clearcut": {
-        "events": 174.5,
-        "share_of_basal_area": 0.974,
+        "events": 173.8,
+        "share_of_basal_area": 1.0,
+        "mean_share": 0.925,
         "share_quartiles": [
-         0.827,
+         0.92,
          1.0
         ],
         "cut_over_stand_diameter": 1.0,
@@ -2377,35 +2507,38 @@
         "basis": "rule"
        },
        "thinning": {
-        "events": 78.1,
-        "share_of_basal_area": 0.397,
+        "events": 78.9,
+        "share_of_basal_area": 0.42,
+        "mean_share": 0.441,
         "share_quartiles": [
-         0.236,
-         0.592
+         0.243,
+         0.601
         ],
-        "cut_over_stand_diameter": 0.952,
+        "cut_over_stand_diameter": 0.953,
         "from": "across",
         "softwood_share_of_cut": 1.0,
         "basis": "rule"
        },
        "partial": {
-        "events": 70.8,
-        "share_of_basal_area": 0.676,
+        "events": 72.2,
+        "share_of_basal_area": 0.692,
+        "mean_share": 0.587,
         "share_quartiles": [
-         0.419,
-         0.857
+         0.417,
+         0.88
         ],
-        "cut_over_stand_diameter": 1.02,
+        "cut_over_stand_diameter": 1.017,
         "from": "across",
-        "softwood_share_of_cut": 0.957,
+        "softwood_share_of_cut": 0.981,
         "basis": "rule"
        },
        "other cut": {
-        "events": 16.3,
-        "share_of_basal_area": 0.305,
+        "events": 15.6,
+        "share_of_basal_area": 0.757,
+        "mean_share": 0.531,
         "share_quartiles": [
-         0.173,
-         0.996
+         0.198,
+         1.0
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
@@ -2414,19 +2547,19 @@
        }
       },
       "held_out": {
-       "intervals": 575.6,
+       "intervals": 567.9,
        "cut_a_year_pct": {
-        "clearcut": 1.274,
-        "thinning": 0.771,
-        "partial": 0.547,
-        "other cut": 0.117
+        "clearcut": 1.433,
+        "thinning": 0.872,
+        "partial": 0.621,
+        "other cut": 0.116
        },
-       "any_cut_a_year_pct": 2.71
+       "any_cut_a_year_pct": 3.043
       },
       "if": {
        "planted": false,
        "softwood_share": {
-        "over": 0.48
+        "over": 0.49
        }
       }
      }
@@ -2441,17 +2574,18 @@
      },
      "text": "planted AND stand age up to 9 yr",
      "cut_a_year_pct": {
-      "clearcut": 0.254,
-      "thinning": 0.891,
+      "clearcut": 0.265,
+      "thinning": 0.928,
       "partial": 0.007,
-      "other cut": 0.18
+      "other cut": 0.187
      },
      "removal": {
       "clearcut": {
        "events": 10.2,
-       "share_of_basal_area": 0.969,
+       "share_of_basal_area": 1.0,
+       "mean_share": 0.876,
        "share_quartiles": [
-        0.603,
+        1.0,
         1.0
        ],
        "cut_over_stand_diameter": 1.0,
@@ -2461,34 +2595,37 @@
       },
       "thinning": {
        "events": 37.1,
-       "share_of_basal_area": 0.525,
+       "share_of_basal_area": 0.52,
+       "mean_share": 0.497,
        "share_quartiles": [
         0.32,
         0.665
        ],
-       "cut_over_stand_diameter": 0.994,
+       "cut_over_stand_diameter": 0.993,
        "from": "across",
        "softwood_share_of_cut": 1.0,
        "basis": "rule"
       },
       "partial": {
-       "events": 198.0,
-       "share_of_basal_area": 0.59,
+       "events": 197.8,
+       "share_of_basal_area": 0.581,
+       "mean_share": 0.538,
        "share_quartiles": [
         0.283,
-        0.831
+        0.839
        ],
        "cut_over_stand_diameter": 1.004,
        "from": "across",
-       "softwood_share_of_cut": 0.936,
+       "softwood_share_of_cut": 0.951,
        "basis": "class"
       },
       "other cut": {
-       "events": 56.8,
-       "share_of_basal_area": 0.549,
+       "events": 56.2,
+       "share_of_basal_area": 0.568,
+       "mean_share": 0.586,
        "share_quartiles": [
-        0.151,
-        0.976
+        0.162,
+        1.0
        ],
        "cut_over_stand_diameter": 1.0,
        "from": "across",
@@ -2503,22 +2640,23 @@
       "cuttings": 61.2,
       "share_of_class": 0.087,
       "cut_a_year_pct": {
-       "clearcut": 0.254,
-       "thinning": 0.891,
+       "clearcut": 0.265,
+       "thinning": 0.928,
        "partial": 0.007,
-       "other cut": 0.18
+       "other cut": 0.187
       },
-      "any_cut_a_year_pct": 1.332,
+      "any_cut_a_year_pct": 1.388,
       "interval_95": [
-       1.057,
-       1.608
+       1.096,
+       1.679
       ],
       "removal": {
        "clearcut": {
         "events": 10.2,
-        "share_of_basal_area": 0.969,
+        "share_of_basal_area": 1.0,
+        "mean_share": 0.876,
         "share_quartiles": [
-         0.603,
+         1.0,
          1.0
         ],
         "cut_over_stand_diameter": 1.0,
@@ -2528,34 +2666,37 @@
        },
        "thinning": {
         "events": 37.1,
-        "share_of_basal_area": 0.525,
+        "share_of_basal_area": 0.52,
+        "mean_share": 0.497,
         "share_quartiles": [
          0.32,
          0.665
         ],
-        "cut_over_stand_diameter": 0.994,
+        "cut_over_stand_diameter": 0.993,
         "from": "across",
         "softwood_share_of_cut": 1.0,
         "basis": "rule"
        },
        "partial": {
-        "events": 198.0,
-        "share_of_basal_area": 0.59,
+        "events": 197.8,
+        "share_of_basal_area": 0.581,
+        "mean_share": 0.538,
         "share_quartiles": [
          0.283,
-         0.831
+         0.839
         ],
         "cut_over_stand_diameter": 1.004,
         "from": "across",
-        "softwood_share_of_cut": 0.936,
+        "softwood_share_of_cut": 0.951,
         "basis": "class"
        },
        "other cut": {
-        "events": 56.8,
-        "share_of_basal_area": 0.549,
+        "events": 56.2,
+        "share_of_basal_area": 0.568,
+        "mean_share": 0.586,
         "share_quartiles": [
-         0.151,
-         0.976
+         0.162,
+         1.0
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
@@ -2566,12 +2707,12 @@
       "held_out": {
        "intervals": 207.3,
        "cut_a_year_pct": {
-        "clearcut": 0.362,
-        "thinning": 0.745,
+        "clearcut": 0.375,
+        "thinning": 0.772,
         "partial": 0.013,
         "other cut": 0.02
        },
-       "any_cut_a_year_pct": 1.14
+       "any_cut_a_year_pct": 1.18
       },
       "if": {
        "planted": true,
@@ -2586,54 +2727,58 @@
      "if": {},
      "text": "any other stand",
      "cut_a_year_pct": {
-      "clearcut": 0.707,
+      "clearcut": 0.731,
       "thinning": 0.117,
-      "partial": 0.361,
-      "other cut": 0.034
+      "partial": 0.365,
+      "other cut": 0.038
      },
      "removal": {
       "clearcut": {
-       "events": 146.1,
-       "share_of_basal_area": 0.828,
+       "events": 145.0,
+       "share_of_basal_area": 1.0,
+       "mean_share": 0.884,
        "share_quartiles": [
-        0.473,
+        0.848,
         1.0
        ],
        "cut_over_stand_diameter": 1.0,
        "from": "across",
-       "softwood_share_of_cut": 0.039,
+       "softwood_share_of_cut": 0.019,
        "basis": "rule"
       },
       "thinning": {
-       "events": 24.2,
-       "share_of_basal_area": 0.299,
+       "events": 23.2,
+       "share_of_basal_area": 0.352,
+       "mean_share": 0.328,
        "share_quartiles": [
-        0.102,
-        0.503
+        0.114,
+        0.506
        ],
-       "cut_over_stand_diameter": 0.877,
+       "cut_over_stand_diameter": 0.91,
        "from": "below",
        "softwood_share_of_cut": 0.0,
        "basis": "rule"
       },
       "partial": {
-       "events": 74.5,
-       "share_of_basal_area": 0.372,
+       "events": 73.1,
+       "share_of_basal_area": 0.383,
+       "mean_share": 0.414,
        "share_quartiles": [
-        0.166,
-        0.684
+        0.185,
+        0.692
        ],
-       "cut_over_stand_diameter": 1.007,
+       "cut_over_stand_diameter": 1.01,
        "from": "across",
-       "softwood_share_of_cut": 0.093,
+       "softwood_share_of_cut": 0.0,
        "basis": "rule"
       },
       "other cut": {
-       "events": 56.8,
-       "share_of_basal_area": 0.549,
+       "events": 56.2,
+       "share_of_basal_area": 0.568,
+       "mean_share": 0.586,
        "share_quartiles": [
-        0.151,
-        0.976
+        0.162,
+        1.0
        ],
        "cut_over_stand_diameter": 1.0,
        "from": "across",
@@ -2643,64 +2788,68 @@
      },
      "source": "fitted",
      "fitted": {
-      "intervals": 3898.8,
-      "stand_years": 21053.0,
-      "cuttings": 256.7,
-      "share_of_class": 0.4075,
+      "intervals": 3917.9,
+      "stand_years": 21173.6,
+      "cuttings": 256.0,
+      "share_of_class": 0.4095,
       "cut_a_year_pct": {
-       "clearcut": 0.707,
+       "clearcut": 0.731,
        "thinning": 0.117,
-       "partial": 0.361,
-       "other cut": 0.034
+       "partial": 0.365,
+       "other cut": 0.038
       },
-      "any_cut_a_year_pct": 1.219,
+      "any_cut_a_year_pct": 1.252,
       "interval_95": [
-       1.109,
-       1.33
+       1.13,
+       1.373
       ],
       "removal": {
        "clearcut": {
-        "events": 146.1,
-        "share_of_basal_area": 0.828,
+        "events": 145.0,
+        "share_of_basal_area": 1.0,
+        "mean_share": 0.884,
         "share_quartiles": [
-         0.473,
+         0.848,
          1.0
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
-        "softwood_share_of_cut": 0.039,
+        "softwood_share_of_cut": 0.019,
         "basis": "rule"
        },
        "thinning": {
-        "events": 24.2,
-        "share_of_basal_area": 0.299,
+        "events": 23.2,
+        "share_of_basal_area": 0.352,
+        "mean_share": 0.328,
         "share_quartiles": [
-         0.102,
-         0.503
+         0.114,
+         0.506
         ],
-        "cut_over_stand_diameter": 0.877,
+        "cut_over_stand_diameter": 0.91,
         "from": "below",
         "softwood_share_of_cut": 0.0,
         "basis": "rule"
        },
        "partial": {
-        "events": 74.5,
-        "share_of_basal_area": 0.372,
+        "events": 73.1,
+        "share_of_basal_area": 0.383,
+        "mean_share": 0.414,
         "share_quartiles": [
-         0.166,
-         0.684
+         0.185,
+         0.692
         ],
-        "cut_over_stand_diameter": 1.007,
+        "cut_over_stand_diameter": 1.01,
         "from": "across",
-        "softwood_share_of_cut": 0.093,
+        "softwood_share_of_cut": 0.0,
         "basis": "rule"
        },
        "other cut": {
-        "events": 56.8,
-        "share_of_basal_area": 0.549,
+        "events": 56.2,
+        "share_of_basal_area": 0.568,
+        "mean_share": 0.586,
         "share_quartiles": [
-         0.151,
-         0.976
+         0.162,
+         1.0
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
@@ -2709,38 +2858,38 @@
        }
       },
       "held_out": {
-       "intervals": 1040.0,
+       "intervals": 1047.7,
        "cut_a_year_pct": {
-        "clearcut": 0.706,
-        "thinning": 0.102,
-        "partial": 0.431,
-        "other cut": 0.1
+        "clearcut": 0.713,
+        "thinning": 0.094,
+        "partial": 0.435,
+        "other cut": 0.11
        },
-       "any_cut_a_year_pct": 1.339
+       "any_cut_a_year_pct": 1.353
       },
-      "the_stands_left": "not planted AND softwood share of the basal area up to 0.48",
+      "the_stands_left": "not planted AND softwood share of the basal area up to 0.49",
       "if": {}
      }
     }
    ],
    "planting": {
     "softwood before": {
-     "clearcuts": 242.0,
-     "share_planted": 0.671,
+     "clearcuts": 244.3,
+     "share_planted": 0.665,
      "species": {
-      "131": 0.527,
-      "111": 0.418,
+      "131": 0.531,
+      "111": 0.414,
       "121": 0.038,
       "107": 0.014,
       "471": 0.003
      }
     },
     "hardwood before": {
-     "clearcuts": 85.7,
-     "share_planted": 0.226,
+     "clearcuts": 83.4,
+     "share_planted": 0.23,
      "species": {
-      "131": 0.7,
-      "111": 0.225,
+      "131": 0.667,
+      "111": 0.257,
       "513": 0.039,
       "121": 0.036
      }
@@ -2767,19 +2916,20 @@
     "stand_years": 11436.4,
     "cuttings": 138.0,
     "cut_a_year_pct": {
-     "clearcut": 0.411,
-     "thinning": 0.516,
-     "partial": 0.131,
-     "other cut": 0.149
+     "clearcut": 0.427,
+     "thinning": 0.535,
+     "partial": 0.136,
+     "other cut": 0.154
     },
-    "any_cut_a_year_pct": 1.207,
-    "standard_error": 0.103,
+    "any_cut_a_year_pct": 1.252,
+    "standard_error": 0.112,
     "removal": {
      "clearcut": {
       "events": 46.0,
       "share_of_basal_area": 1.0,
+      "mean_share": 0.959,
       "share_quartiles": [
-       0.928,
+       1.0,
        1.0
       ],
       "cut_over_stand_diameter": 1.0,
@@ -2788,18 +2938,20 @@
      },
      "thinning": {
       "events": 59.0,
-      "share_of_basal_area": 0.511,
+      "share_of_basal_area": 0.512,
+      "mean_share": 0.519,
       "share_quartiles": [
        0.411,
-       0.597
+       0.608
       ],
-      "cut_over_stand_diameter": 0.965,
+      "cut_over_stand_diameter": 0.966,
       "from": "across",
       "softwood_share_of_cut": 1.0
      },
      "partial": {
       "events": 15.0,
       "share_of_basal_area": 0.481,
+      "mean_share": 0.444,
       "share_quartiles": [
        0.268,
        0.632
@@ -2811,6 +2963,7 @@
      "other cut": {
       "events": 17.0,
       "share_of_basal_area": 0.443,
+      "mean_share": 0.425,
       "share_quartiles": [
        0.272,
        0.565
@@ -2827,62 +2980,62 @@
      [
       0.0,
       12,
-      0.3365,
-      0.03481
+      0.33024,
+      0.03301
      ],
      [
-      0.002654,
+      0.002587,
       12,
-      0.3365,
-      0.03481
+      0.33024,
+      0.03301
      ],
      [
       0.005591,
       11,
-      0.3302,
-      0.03621
+      0.32844,
+      0.03128
      ],
      [
-      0.005914,
+      0.006014,
       9,
-      0.32626,
-      0.0331
+      0.32844,
+      0.03128
      ],
      [
-      0.006021,
+      0.00609,
       8,
-      0.32626,
-      0.0331
+      0.32848,
+      0.0313
      ],
      [
-      0.007021,
+      0.006965,
       7,
-      0.32486,
-      0.03281
+      0.32698,
+      0.029
      ],
      [
-      0.008379,
+      0.00827,
       6,
-      0.32063,
-      0.03471
+      0.31653,
+      0.02986
      ],
      [
-      0.00916,
+      0.009066,
       5,
-      0.319,
-      0.03454
+      0.31494,
+      0.03079
      ],
      [
-      0.010331,
+      0.010603,
       4,
-      0.32108,
-      0.03336
+      0.31596,
+      0.03038
      ],
      [
-      0.012332,
+      0.012682,
       3,
-      0.31706,
-      0.03484
+      0.31399,
+      0.03229
      ],
      [
       0.034829,
@@ -2922,17 +3075,18 @@
      "if": {},
      "text": "any other stand",
      "cut_a_year_pct": {
-      "clearcut": 0.411,
-      "thinning": 0.516,
-      "partial": 0.131,
-      "other cut": 0.149
+      "clearcut": 0.427,
+      "thinning": 0.535,
+      "partial": 0.136,
+      "other cut": 0.154
      },
      "removal": {
       "clearcut": {
        "events": 46.0,
        "share_of_basal_area": 1.0,
+       "mean_share": 0.959,
        "share_quartiles": [
-        0.928,
+        1.0,
         1.0
        ],
        "cut_over_stand_diameter": 1.0,
@@ -2942,12 +3096,13 @@
       },
       "thinning": {
        "events": 59.0,
-       "share_of_basal_area": 0.511,
+       "share_of_basal_area": 0.512,
+       "mean_share": 0.519,
        "share_quartiles": [
         0.411,
-        0.597
+        0.608
        ],
-       "cut_over_stand_diameter": 0.965,
+       "cut_over_stand_diameter": 0.966,
        "from": "across",
        "softwood_share_of_cut": 1.0,
        "basis": "rule"
@@ -2955,6 +3110,7 @@
       "partial": {
        "events": 15.0,
        "share_of_basal_area": 0.481,
+       "mean_share": 0.444,
        "share_quartiles": [
         0.268,
         0.632
@@ -2967,6 +3123,7 @@
       "other cut": {
        "events": 17.0,
        "share_of_basal_area": 0.443,
+       "mean_share": 0.425,
        "share_quartiles": [
         0.272,
         0.565
@@ -2984,22 +3141,23 @@
       "cuttings": 138.0,
       "share_of_class": 1.0,
       "cut_a_year_pct": {
-       "clearcut": 0.411,
-       "thinning": 0.516,
-       "partial": 0.131,
-       "other cut": 0.149
+       "clearcut": 0.427,
+       "thinning": 0.535,
+       "partial": 0.136,
+       "other cut": 0.154
       },
-      "any_cut_a_year_pct": 1.207,
+      "any_cut_a_year_pct": 1.252,
       "interval_95": [
-       1.005,
-       1.408
+       1.034,
+       1.471
       ],
       "removal": {
        "clearcut": {
         "events": 46.0,
         "share_of_basal_area": 1.0,
+        "mean_share": 0.959,
         "share_quartiles": [
-         0.928,
+         1.0,
          1.0
         ],
         "cut_over_stand_diameter": 1.0,
@@ -3009,12 +3167,13 @@
        },
        "thinning": {
         "events": 59.0,
-        "share_of_basal_area": 0.511,
+        "share_of_basal_area": 0.512,
+        "mean_share": 0.519,
         "share_quartiles": [
          0.411,
-         0.597
+         0.608
         ],
-        "cut_over_stand_diameter": 0.965,
+        "cut_over_stand_diameter": 0.966,
         "from": "across",
         "softwood_share_of_cut": 1.0,
         "basis": "rule"
@@ -3022,6 +3181,7 @@
        "partial": {
         "events": 15.0,
         "share_of_basal_area": 0.481,
+        "mean_share": 0.444,
         "share_quartiles": [
          0.268,
          0.632
@@ -3034,6 +3194,7 @@
        "other cut": {
         "events": 17.0,
         "share_of_basal_area": 0.443,
+        "mean_share": 0.425,
         "share_quartiles": [
          0.272,
          0.565
@@ -3047,12 +3208,12 @@
       "held_out": {
        "intervals": 425.0,
        "cut_a_year_pct": {
-        "clearcut": 0.281,
-        "thinning": 0.643,
-        "partial": 0.121,
+        "clearcut": 0.29,
+        "thinning": 0.664,
+        "partial": 0.124,
         "other cut": 0.0
        },
-       "any_cut_a_year_pct": 1.045
+       "any_cut_a_year_pct": 1.079
       },
       "the_stands_left": null,
       "if": {}
@@ -3089,19 +3250,20 @@
     "stand_years": 10320.1,
     "cuttings": 43.0,
     "cut_a_year_pct": {
-     "clearcut": 0.116,
-     "thinning": 0.184,
-     "partial": 0.087,
+     "clearcut": 0.118,
+     "thinning": 0.187,
+     "partial": 0.088,
      "other cut": 0.029
     },
-    "any_cut_a_year_pct": 0.417,
-    "standard_error": 0.064,
+    "any_cut_a_year_pct": 0.423,
+    "standard_error": 0.065,
     "removal": {
      "clearcut": {
       "events": 12.0,
       "share_of_basal_area": 1.0,
+      "mean_share": 0.899,
       "share_quartiles": [
-       0.454,
+       0.973,
        1.0
       ],
       "cut_over_stand_diameter": 1.0,
@@ -3110,13 +3272,14 @@
      },
      "thinning": {
       "events": 19.0,
-      "share_of_basal_area": 0.369,
+      "share_of_basal_area": 0.391,
+      "mean_share": 0.402,
       "share_quartiles": [
-       0.196,
-       0.511
+       0.237,
+       0.533
       ],
-      "cut_over_stand_diameter": 0.945,
-      "from": "below",
+      "cut_over_stand_diameter": 0.956,
+      "from": "across",
       "softwood_share_of_cut": 1.0
      },
      "partial": null,
@@ -3150,17 +3313,18 @@
      "if": {},
      "text": "any other stand",
      "cut_a_year_pct": {
-      "clearcut": 0.116,
-      "thinning": 0.184,
-      "partial": 0.087,
+      "clearcut": 0.118,
+      "thinning": 0.187,
+      "partial": 0.088,
       "other cut": 0.029
      },
      "removal": {
       "clearcut": {
        "events": 12.0,
        "share_of_basal_area": 1.0,
+       "mean_share": 0.899,
        "share_quartiles": [
-        0.454,
+        0.973,
         1.0
        ],
        "cut_over_stand_diameter": 1.0,
@@ -3170,34 +3334,37 @@
       },
       "thinning": {
        "events": 19.0,
-       "share_of_basal_area": 0.369,
+       "share_of_basal_area": 0.391,
+       "mean_share": 0.402,
        "share_quartiles": [
-        0.196,
-        0.511
+        0.237,
+        0.533
        ],
-       "cut_over_stand_diameter": 0.945,
-       "from": "below",
+       "cut_over_stand_diameter": 0.956,
+       "from": "across",
        "softwood_share_of_cut": 1.0,
        "basis": "rule"
       },
       "partial": {
-       "events": 546.0,
-       "share_of_basal_area": 0.526,
+       "events": 545.0,
+       "share_of_basal_area": 0.531,
+       "mean_share": 0.516,
        "share_quartiles": [
-        0.263,
-        0.804
+        0.279,
+        0.808
        ],
        "cut_over_stand_diameter": 1.002,
        "from": "across",
-       "softwood_share_of_cut": 0.926,
+       "softwood_share_of_cut": 0.939,
        "basis": "all owners"
       },
       "other cut": {
-       "events": 157.0,
-       "share_of_basal_area": 0.413,
+       "events": 156.0,
+       "share_of_basal_area": 0.423,
+       "mean_share": 0.47,
        "share_quartiles": [
-        0.09,
-        0.763
+        0.081,
+        0.822
        ],
        "cut_over_stand_diameter": 1.0,
        "from": "across",
@@ -3212,22 +3379,23 @@
       "cuttings": 43.0,
       "share_of_class": 1.0,
       "cut_a_year_pct": {
-       "clearcut": 0.116,
-       "thinning": 0.184,
-       "partial": 0.087,
+       "clearcut": 0.118,
+       "thinning": 0.187,
+       "partial": 0.088,
        "other cut": 0.029
       },
-      "any_cut_a_year_pct": 0.417,
+      "any_cut_a_year_pct": 0.423,
       "interval_95": [
-       0.292,
-       0.541
+       0.295,
+       0.55
       ],
       "removal": {
        "clearcut": {
         "events": 12.0,
         "share_of_basal_area": 1.0,
+        "mean_share": 0.899,
         "share_quartiles": [
-         0.454,
+         0.973,
          1.0
         ],
         "cut_over_stand_diameter": 1.0,
@@ -3237,34 +3405,37 @@
        },
        "thinning": {
         "events": 19.0,
-        "share_of_basal_area": 0.369,
+        "share_of_basal_area": 0.391,
+        "mean_share": 0.402,
         "share_quartiles": [
-         0.196,
-         0.511
+         0.237,
+         0.533
         ],
-        "cut_over_stand_diameter": 0.945,
-        "from": "below",
+        "cut_over_stand_diameter": 0.956,
+        "from": "across",
         "softwood_share_of_cut": 1.0,
         "basis": "rule"
        },
        "partial": {
-        "events": 546.0,
-        "share_of_basal_area": 0.526,
+        "events": 545.0,
+        "share_of_basal_area": 0.531,
+        "mean_share": 0.516,
         "share_quartiles": [
-         0.263,
-         0.804
+         0.279,
+         0.808
         ],
         "cut_over_stand_diameter": 1.002,
         "from": "across",
-        "softwood_share_of_cut": 0.926,
+        "softwood_share_of_cut": 0.939,
         "basis": "all owners"
        },
        "other cut": {
-        "events": 157.0,
-        "share_of_basal_area": 0.413,
+        "events": 156.0,
+        "share_of_basal_area": 0.423,
+        "mean_share": 0.47,
         "share_quartiles": [
-         0.09,
-         0.763
+         0.081,
+         0.822
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
@@ -3275,12 +3446,12 @@
       "held_out": {
        "intervals": 470.0,
        "cut_a_year_pct": {
-        "clearcut": 0.261,
-        "thinning": 0.112,
-        "partial": 0.037,
-        "other cut": 0.037
+        "clearcut": 0.264,
+        "thinning": 0.113,
+        "partial": 0.038,
+        "other cut": 0.038
        },
-       "any_cut_a_year_pct": 0.447
+       "any_cut_a_year_pct": 0.453
       },
       "the_stands_left": null,
       "if": {}
@@ -3301,17 +3472,18 @@
     "stand_years": 3883.2,
     "cuttings": 48.0,
     "cut_a_year_pct": {
-     "clearcut": 0.283,
-     "thinning": 0.464,
-     "partial": 0.258,
-     "other cut": 0.232
+     "clearcut": 0.294,
+     "thinning": 0.481,
+     "partial": 0.267,
+     "other cut": 0.241
     },
-    "any_cut_a_year_pct": 1.236,
-    "standard_error": 0.178,
+    "any_cut_a_year_pct": 1.283,
+    "standard_error": 0.192,
     "removal": {
      "clearcut": {
       "events": 11.0,
       "share_of_basal_area": 1.0,
+      "mean_share": 0.95,
       "share_quartiles": [
        0.875,
        1.0
@@ -3322,7 +3494,8 @@
      },
      "thinning": {
       "events": 18.0,
-      "share_of_basal_area": 0.412,
+      "share_of_basal_area": 0.428,
+      "mean_share": 0.43,
       "share_quartiles": [
        0.226,
        0.618
@@ -3361,15 +3534,16 @@
      "if": {},
      "text": "any other stand",
      "cut_a_year_pct": {
-      "clearcut": 0.283,
-      "thinning": 0.464,
-      "partial": 0.258,
-      "other cut": 0.232
+      "clearcut": 0.294,
+      "thinning": 0.481,
+      "partial": 0.267,
+      "other cut": 0.241
      },
      "removal": {
       "clearcut": {
        "events": 11.0,
        "share_of_basal_area": 1.0,
+       "mean_share": 0.95,
        "share_quartiles": [
         0.875,
         1.0
@@ -3381,7 +3555,8 @@
       },
       "thinning": {
        "events": 18.0,
-       "share_of_basal_area": 0.412,
+       "share_of_basal_area": 0.428,
+       "mean_share": 0.43,
        "share_quartiles": [
         0.226,
         0.618
@@ -3392,23 +3567,25 @@
        "basis": "rule"
       },
       "partial": {
-       "events": 546.0,
-       "share_of_basal_area": 0.526,
+       "events": 545.0,
+       "share_of_basal_area": 0.531,
+       "mean_share": 0.516,
        "share_quartiles": [
-        0.263,
-        0.804
+        0.279,
+        0.808
        ],
        "cut_over_stand_diameter": 1.002,
        "from": "across",
-       "softwood_share_of_cut": 0.926,
+       "softwood_share_of_cut": 0.939,
        "basis": "all owners"
       },
       "other cut": {
-       "events": 157.0,
-       "share_of_basal_area": 0.413,
+       "events": 156.0,
+       "share_of_basal_area": 0.423,
+       "mean_share": 0.47,
        "share_quartiles": [
-        0.09,
-        0.763
+        0.081,
+        0.822
        ],
        "cut_over_stand_diameter": 1.0,
        "from": "across",
@@ -3423,20 +3600,21 @@
       "cuttings": 48.0,
       "share_of_class": 1.0,
       "cut_a_year_pct": {
-       "clearcut": 0.283,
-       "thinning": 0.464,
-       "partial": 0.258,
-       "other cut": 0.232
+       "clearcut": 0.294,
+       "thinning": 0.481,
+       "partial": 0.267,
+       "other cut": 0.241
       },
-      "any_cut_a_year_pct": 1.236,
+      "any_cut_a_year_pct": 1.283,
       "interval_95": [
-       0.886,
-       1.586
+       0.907,
+       1.66
       ],
       "removal": {
        "clearcut": {
         "events": 11.0,
         "share_of_basal_area": 1.0,
+        "mean_share": 0.95,
         "share_quartiles": [
          0.875,
          1.0
@@ -3448,7 +3626,8 @@
        },
        "thinning": {
         "events": 18.0,
-        "share_of_basal_area": 0.412,
+        "share_of_basal_area": 0.428,
+        "mean_share": 0.43,
         "share_quartiles": [
          0.226,
          0.618
@@ -3459,23 +3638,25 @@
         "basis": "rule"
        },
        "partial": {
-        "events": 546.0,
-        "share_of_basal_area": 0.526,
+        "events": 545.0,
+        "share_of_basal_area": 0.531,
+        "mean_share": 0.516,
         "share_quartiles": [
-         0.263,
-         0.804
+         0.279,
+         0.808
         ],
         "cut_over_stand_diameter": 1.002,
         "from": "across",
-        "softwood_share_of_cut": 0.926,
+        "softwood_share_of_cut": 0.939,
         "basis": "all owners"
        },
        "other cut": {
-        "events": 157.0,
-        "share_of_basal_area": 0.413,
+        "events": 156.0,
+        "share_of_basal_area": 0.423,
+        "mean_share": 0.47,
         "share_quartiles": [
-         0.09,
-         0.763
+         0.081,
+         0.822
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
@@ -3486,12 +3667,12 @@
       "held_out": {
        "intervals": 216.0,
        "cut_a_year_pct": {
-        "clearcut": 0.418,
-        "thinning": 0.669,
-        "partial": 0.084,
-        "other cut": 0.752
+        "clearcut": 0.443,
+        "thinning": 0.708,
+        "partial": 0.089,
+        "other cut": 0.797
        },
-       "any_cut_a_year_pct": 1.923
+       "any_cut_a_year_pct": 2.036
       },
       "the_stands_left": null,
       "if": {}
