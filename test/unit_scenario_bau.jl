@@ -118,6 +118,9 @@ else
       Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => "map", "federal_class" => "other federal"))]); bau_out=mp)
     want = Dict("family" => "private", "corporate" => "private", "timber investment" => "private", "federal" => "other federal", "state and local" => "state and local", "unknown forest" => "unknown forest")
     @test all(mp["start"][c]["inputs"]["owner"] == want[kinds[mod1(i, 6)]] for (i, c) in enumerate(cns) if haskey(mp["start"], c)) && length(mp["start"]) >= 40
+    wm = P.run_scenario(ps, [(cn=c, acres=10.0, owner=kinds[mod1(i, 6)]) for (i, c) in enumerate(cns)], Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => "map"))]))[2]
+    @test count(occursin("stands have an owner on the map that the survival model does not know", x) && occursin("$(count(i -> mod1(i, 6) == 6, eachindex(cns))) of ", x) for x in wm) == 1      # said, with their number
+    @test !any(occursin("does not know", x) for x in P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[act]))[2])
     m0 = Dict{String,Any}(); P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => "map"))]); bau_out=m0)
     @test all(v["inputs"]["owner"] == "unknown" for v in values(m0["start"]))                                           # no owner given by the caller: unknown, as a plot without a record
     @test_throws ErrorException P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => "map", "federal_class" => "state"))]))
