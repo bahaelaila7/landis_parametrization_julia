@@ -44,6 +44,10 @@ end
   um = [(cn="a", l4="8.5.3.75f", siteclcd=3, gen=1), (cn="b", l4="", siteclcd=0, gen=1), (cn="c", l4="8.3.5.65g", siteclcd=5, gen=1)]
   pl = [(cn="a",), nothing, (cn="c", l4="8.4.1.67g", site_class=2)]
   @test [P._rx_areas(pl[i], um[i]) for i in 1:3] == [("8.5.3.75f", "3"), ("", ""), ("8.4.1.67g", "2")]
+  # the site class of a place: the caller's own (the map's site raster) before the neighbours' vote; a value that is no class is not taken
+  sn = P.ScenarioConfig(); far = (lon=-150.0, lat=10.0)                              # a level III ecoregion that does not exist: the vote gives 0
+  @test P.site_class_of(sn, (cn="a", site_class=6), "0.0.0", far.lon, far.lat) == 6 && P.site_class_of(sn, (cn="a", site_class=4.4), "0.0.0", far.lon, far.lat) == 4
+  @test P.site_class_of(sn, (cn="a",), "0.0.0", far.lon, far.lat) == 0 && P.site_class_of(sn, (cn="a", site_class=0), "0.0.0", far.lon, far.lat) == 0 && P.site_class_of(sn, (cn="a", site_class=nothing), "0.0.0", far.lon, far.lat) == 0
 end
 
 @testset "a cycle with stand-in stands" begin

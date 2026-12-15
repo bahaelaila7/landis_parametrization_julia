@@ -235,7 +235,7 @@ function load_scenario_units(scen::ScenarioConfig, plots, warnings)
   for x in plots
     l4 = hasproperty(x, :l4) ? String(something(x.l4, "")) : ""
     l3 = isempty(l4) ? "" : l3_of_l4(l4)
-    isempty(l3) || (loc[String(x.cn)] = (l4=l4, l3=l3, lon=Float64(x.lon), lat=Float64(x.lat)))
+    isempty(l3) || (loc[String(x.cn)] = (l4=l4, l3=l3, lon=Float64(x.lon), lat=Float64(x.lat), plot=x))
   end
   acres = Dict(String(x.cn) => Float64(get(x, :acres, 1.0)) for x in plots)
   out = NamedTuple[]; ndon = 0; adon = 0.0; nloc = 0; nsc = 0
@@ -249,7 +249,7 @@ function load_scenario_units(scen::ScenarioConfig, plots, warnings)
     end
     lon = NaN
     if r.status == "ok" && haskey(loc, r.cn)
-      L = loc[r.cn]; sc = site_class_at(scen, L.l3, L.lon, L.lat)
+      L = loc[r.cn]; sc = site_class_of(scen, L.plot, L.l3, L.lon, L.lat)             # the caller's site class, else the neighbours' vote
       sc > 0 && (nsc += 1)
       r = merge(r, (l3=L.l3, l4=L.l4, lat=L.lat, siteclcd=(sc > 0 ? sc : r.siteclcd))); lon = L.lon; nloc += 1
     end

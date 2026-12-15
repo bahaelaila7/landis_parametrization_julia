@@ -107,6 +107,15 @@ _site_table(scen::ScenarioConfig) = get_cached!(scen.cache, :site_table) do
   end
 end
 
+"""The site class of a plot's place. The caller's own word goes first: a plot's `site_class` (1 to 7), which Forest Explorer reads from the
+vegetation map's site raster (standmap G62: a reading of the stand state over the ecoregion's distribution; on unseen plots it scores
+better than the vote below, which says too much). Without it: the vote of the nearest FIA plots."""
+function site_class_of(scen::ScenarioConfig, x, l3::AbstractString, lon::Real, lat::Real)
+  sc = x === nothing ? nothing : get(x, :site_class, nothing)
+  (sc isa Real && isfinite(sc) && 1 <= round(sc) <= 7) && return Int(round(sc))
+  site_class_at(scen, l3, lon, lat)
+end
+
 "FIA site class (SITECLCD 1–7) at a location: inverse-distance vote of the nearest FIA plots of the same L3; 0 if none."
 function site_class_at(scen::ScenarioConfig, l3::AbstractString, lon::Real, lat::Real)
   t = get(_site_table(scen), String(l3), nothing)

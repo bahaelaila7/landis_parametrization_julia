@@ -61,7 +61,7 @@ function gen_units(scen::ScenarioConfig, plots, warnings)
       push!(out, (cn=cn, key="0_0_0_$i", status="no_data", measdate=GEN_START, l3="", l4="", siteclcd=0, lat=NaN,
                   cohorts=DataFrame(sym=String[], age=Int[], agb=Float64[]), donor="", lon=NaN, gen=t)); continue
     end
-    sc = site_class_at(scen, l3, Float64(x.lon), Float64(x.lat)); sc > 0 && (nsc += 1)
+    sc = site_class_of(scen, x, l3, Float64(x.lon), Float64(x.lat)); sc > 0 && (nsc += 1)
     agb = Float64[r.tph * _gen_mass_lb(r.sym, r.qmd_cm) * 453.592 / 10000 for r in eachrow(t)]          # g/m2 = trees/ha x lb/tree x g/lb / (m2/ha)
     co = combine(groupby(DataFrame(sym=t.sym, age=round.(Int, max.(t.age, 1.0)), agb=agb), [:sym, :age]), :agb => sum => :agb)
     push!(out, (cn=cn, key="0_0_0_$i", status="ok", measdate=GEN_START, l3=l3, l4=l4, siteclcd=sc, lat=Float64(x.lat), cohorts=co, donor="",
