@@ -24,6 +24,28 @@ state(; ba=100.0, soft=0.9) = (ba=ba, qmd=8.0, height=60.0, softwood_share=soft,
   @test MODEL.trees_per_acre == 600 && MODEL.survival_percent == 80 && MODEL.none_years == 99
 end
 
+@testset "two lists a class and the areas' factors (CONV C35)" begin
+  sets(ha, ta) = Dict{String,Any}("family" => Dict{String,Any}("sets" => Dict{String,Any}(
+    "harvest" => Dict{String,Any}("kinds" => Any["clearcut"], "rules" => Any[rule("H", Dict{String,Any}(), Dict{String,Any}("clearcut" => 4.0))], "areas" => ha),
+    "thinning" => Dict{String,Any}("kinds" => Any["thinning", "partial", "other cut"], "rules" => Any[rule("T", Dict{String,Any}("ba" => Dict{String,Any}("over" => 80)), Dict{String,Any}("thinning" => 6.0); share=0.3), rule("T0", Dict{String,Any}(), Dict{String,Any}())], "areas" => ta)),
+    "planting" => Dict{String,Any}()))
+  m = P.rx_parse(RAW0; classes=sets(Dict{String,Any}("l4" => Dict{String,Any}("8.5.3.75f" => 1.5), "site_class" => Dict{String,Any}("3" => 2.0)), Dict{String,Any}("l4" => Dict{String,Any}("8.5.3.75f" => 0.5))))
+  at(l4, site) = P.RxUnit(30.0, 0, true, "unknown", "Georgia", "family", false, 99.0, 99.0, -1, l4, site)
+  us = [at("", ""), at("8.5.3.75f", ""), at("8.5.3.75f", "3"), at("8.3.5.65g", "3")]
+  e, H, a = P.rx_cycle!(m, us, u -> state(), Dict{String,Any}(), 0, 5, 3, [(string(i), [i]) for i in 1:4], ones(4), (u, x) -> nothing, (u, x) -> nothing, Dict(131 => "PITA"), String[])
+  @test all(x -> x == [1, 1], a)                                           # a rule of each list
+  @test isapprox(collect(H[1]), [0.20, 0.30, 0, 0]) && isapprox(collect(H[2]), [0.20 * 1.5, 0.30 * 0.5, 0, 0]) && isapprox(collect(H[3]), [0.20 * 3.0, 0.30 * 0.5, 0, 0]) && isapprox(collect(H[4]), [0.20 * 2.0, 0.30, 0, 0])
+  n = 6000; big = [at("8.5.3.75f", "3") for _ in 1:n]; did = Dict{Int,Any}()
+  ev, _, _ = P.rx_cycle!(m, big, u -> state(), Dict{String,Any}(), 0, 5, 5, [(string(i), [i]) for i in 1:n], ones(n), (u, x) -> (did[u] = x), (u, x) -> nothing, Dict(131 => "PITA"), String[])
+  cc = count(x -> x !== nothing && x.kind == "clearcut", ev); th = count(x -> x !== nothing && x.kind == "thinning", ev); p = -expm1(-0.75)
+  @test abs((cc + th) / n - p) < 4 * sqrt(p * (1 - p) / n) && abs(cc / (cc + th) - 0.60 / 0.75) < 0.03                 # one cutting at most, its kind in proportion to the lists' rates
+  @test all(x -> x === nothing || (x.kind == "clearcut" ? x.rule == "H" : (x.rule == "T" && x.share == 0.3)), ev)   # each kind by the rule of its own list
+  # the units' areas: the caller's word first, else the unit's own ecoregion and site class
+  um = [(cn="a", l4="8.5.3.75f", siteclcd=3, gen=1), (cn="b", l4="", siteclcd=0, gen=1), (cn="c", l4="8.3.5.65g", siteclcd=5, gen=1)]
+  pl = [(cn="a",), nothing, (cn="c", l4="8.4.1.67g", site_class=2)]
+  @test [P._rx_areas(pl[i], um[i]) for i in 1:3] == [("8.5.3.75f", "3"), ("", ""), ("8.4.1.67g", "2")]
+end
+
 @testset "a cycle with stand-in stands" begin
   m = P.rx_parse(RAW0; classes=classes(Any[rule("A", Dict{String,Any}("stand_age" => Dict{String,Any}("over" => 20)), Dict{String,Any}("clearcut" => 6.0, "thinning" => 3.0); share=0.4, from="across"),
                                           rule("Z", Dict{String,Any}(), Dict{String,Any}())]))
@@ -33,14 +55,14 @@ end
   ev, Hs, at = P.rx_cycle!(m, units, u -> state(), Dict{String,Any}(), 0, 5, 11, groups, ones(n), (u, a) -> (did[u] = a), (u, a) -> (planted[u] = a), Dict(131 => "PITA"), warns)
   cut = [u for u in 1:n if ev[u] !== nothing]
   @test all(u -> u <= 1000, cut)                                                     # young stands meet only the rule without rates; unknown owners and reserved land are not cut
-  @test all(isapprox(collect(Hs[u]), [0.3, 0.15, 0.0, 0.0]) for u in 1:1000) && all(sum(Hs[u]) == 0 for u in 1001:n) && all(at[u] == 1 for u in 1:1000) && all(at[u] == 2 for u in 1001:2000) && all(at[u] == 0 for u in 2001:n)
+  @test all(isapprox(collect(Hs[u]), [0.3, 0.15, 0.0, 0.0]) for u in 1:1000) && all(sum(Hs[u]) == 0 for u in 1001:n) && all(at[u] == [1] for u in 1:1000) && all(at[u] == [2] for u in 1001:2000) && all(isempty(at[u]) for u in 2001:n)
   p = -expm1(-0.45); @test abs(length(cut) / 1000 - p) < 4 * sqrt(p * (1 - p) / 1000)            # R5: the share cut in a cycle is the rule's
   # C34 am. 4: with a class `unknown` in the rules, the units of an owner not known take ITS rules (here: all thinned), the others keep theirs
   mu = P.rx_parse(RAW; classes=merge(classes(Any[rule("Z", Dict{String,Any}(), Dict{String,Any}())]),
                                      Dict{String,Any}(P.RX_UNKNOWN => Dict{String,Any}("rules" => Any[rule("U", Dict{String,Any}(), Dict{String,Any}("thinning" => 100.0); share=0.3, from="below")], "planting" => Dict{String,Any}()))))
   evu, Hu, atu = P.rx_cycle!(mu, units, u -> state(), Dict{String,Any}(), 0, 5, 11, groups, ones(n), (u, a) -> nothing, (u, a) -> nothing, Dict(131 => "PITA"), String[])
   cutu = [u for u in 2001:3000 if evu[u] !== nothing]                               # a yearly chance of 100 % over 5 years: 1 - e^-5 of them
-  @test length(cutu) >= 970 && all(evu[u].kind == "thinning" && evu[u].rule == "U" for u in cutu) && all(evu[u] === nothing for u in vcat(1:2000, 3001:n)) && all(atu[u] == 1 for u in 2001:3000)
+  @test length(cutu) >= 970 && all(evu[u].kind == "thinning" && evu[u].rule == "U" for u in cutu) && all(evu[u] === nothing for u in vcat(1:2000, 3001:n)) && all(atu[u] == [1] for u in 2001:3000)
   cc = [u for u in cut if ev[u].kind == "clearcut"]; th = [u for u in cut if ev[u].kind == "thinning"]
   @test abs(length(cc) / length(cut) - 2 / 3) < 0.06 && length(cc) + length(th) == length(cut)
   @test all(u -> did[u]["removal"]["type"] == "clearcut" && planted[u] == Dict{String,Any}("species" => "PITA", "tpa" => 600.0, "survival" => 80.0), cc)
@@ -50,7 +72,7 @@ end
   @test P._rx_inputs(units[th[1]], state(), 5, 99.0).cut_years == 5 && P._rx_inputs(unit(cut0=3.0), state(), 10, 99.0).cut_years == 13 && P._rx_inputs(unit(), state(), 10, 99.0).cut_years == 99
   # the next cycle: a clearcut stand is 5 years old (the rule without rates); a thinned stand is 35
   ev2, Hs2, at2 = P.rx_cycle!(m, units, u -> state(), Dict{String,Any}("multiplier" => 2.0), 1, 5, 11, groups, ones(n), (u, a) -> nothing, (u, a) -> nothing, Dict(131 => "PITA"), warns)
-  @test all(at2[u] == 2 && ev2[u] === nothing for u in cc) && all(isapprox(collect(Hs2[u]), [0.6, 0.3, 0.0, 0.0]) for u in th)
+  @test all(at2[u] == [2] && ev2[u] === nothing for u in cc) && all(isapprox(collect(Hs2[u]), [0.6, 0.3, 0.0, 0.0]) for u in th)
   # a stand of several units is decided as one, by the area-weighted mean of its units' rates
   us = [unit(age=30.0), unit(age=5.0)]; evg = Any[]
   for s in 1:400
@@ -62,7 +84,7 @@ end
   n3 = 0
   for s in 1:400
     e, H, a3 = P.rx_cycle!(m, [unit(), unit(reserved=true), unit(owner="unknown")], u -> state(), Dict{String,Any}(), 0, 5, s, [("st", [1, 2, 3])], [1.0, 5.0, 5.0], (u, a) -> (u == 1 || error("a plot that cannot be cut was cut")), (u, a) -> (u == 1 || error("planted")), Dict(131 => "PITA"), warns)
-    @test e[2] === nothing && e[3] === nothing && a3 == [1, 0, 0] && sum(H[2]) == 0 && sum(H[3]) == 0
+    @test e[2] === nothing && e[3] === nothing && a3 == [[1], Int[], Int[]] && sum(H[2]) == 0 && sum(H[3]) == 0
     n3 += e[1] !== nothing
   end
   p3 = -expm1(-0.45); @test abs(n3 / 400 - p3) < 4 * sqrt(p3 * (1 - p3) / 400)
@@ -78,13 +100,13 @@ end
   n6 = 0
   for s in 1:300
     e, H, a6 = P.rx_cycle!(m, [unit(age=18.0)], u -> state(), Dict{String,Any}(), 0, 10, s, [("st", [1])], [1.0], (u, a) -> nothing, (u, a) -> nothing, Dict(131 => "PITA"), warns)
-    @test a6 == [2] && isapprox(collect(H[1]), [0.3, 0.15, 0.0, 0.0]) && (e[1] === nothing || (e[1].rule == "A" && (e[1].kind == "clearcut" || e[1].share == 0.4)))
+    @test a6 == [[2]] && isapprox(collect(H[1]), [0.3, 0.15, 0.0, 0.0]) && (e[1] === nothing || (e[1].rule == "A" && (e[1].kind == "clearcut" || e[1].share == 0.4)))
     n6 += e[1] !== nothing
   end
   @test abs(n6 / 300 - p3) < 4 * sqrt(p3 * (1 - p3) / 300)
   # the rules' grid: an age of 20.4 is 20 (not over 20), 20.6 is 21; years since a cutting in the run stop one short of "none on record"
   _, _, a7 = P.rx_cycle!(m, [unit(age=20.4), unit(age=20.6)], u -> state(), Dict{String,Any}(), 0, 5, 1, [("a", [1]), ("b", [2])], [1.0, 1.0], (u, a) -> nothing, (u, a) -> nothing, Dict(131 => "PITA"), warns)
-  @test a7 == [2, 1]
+  @test a7 == [[2], [1]]
   old = unit(); old.cut_at = 0; @test P._rx_inputs(old, state(), 150, 99.0).cut_years == 98 && P._rx_inputs(old, state(), 40, 99.0).cut_years == 40
   # planted, but the species is not in the parameter set: said, left to seed in; hardwood before: no planting step, never planted
   w2 = String[]; e3, _, _ = P.rx_cycle!(m, [unit() for _ in 1:300], u -> state(), Dict{String,Any}("multiplier" => 20.0), 0, 5, 3, [(string(i), [i]) for i in 1:300], ones(300), (u, a) -> nothing, (u, a) -> error("planted"), Dict(111 => "PIEL"), w2)
@@ -118,10 +140,11 @@ else
     ok = [cn for cn in cns if res[cn].status == "ok"]
     @test length(ok) >= 40 && any(w -> occursin("harvest prescriptions are experimental", w), warns)
     @test length(log["cycles"]) == 4 && [c["cycle"] for c in log["cycles"]] == [0, 1, 2, 3] && log["generator"] == "prescriptions"
-    ev = log["events"]; names = Set(r.name for r in MODEL.classes["corporate"])
+    ev = log["events"]; names = Set(r.name for st in MODEL.classes["corporate"] for r in st.rules)
     @test length(ev) >= 10 && all(e -> e["kind"] in P.RX_KINDS && e["rule"] in names, ev)
     @test sum(sum(values(c["acres"])) for c in log["cycles"]) ≈ 10.0 * length(ev) ≈ sum(v["acres"] for v in values(log["cut_by_rule"]))
-    @test sum(values(log["acres_by_rule_at_start"])) ≈ 10.0 * length(log["start"])
+    @test sum(values(log["acres_by_rule_at_start"])) ≈ 2 * 10.0 * length(log["start"])      # (a unit stands under one rule of each of the two lists)
+   
     for e in ev
       e["kind"] == "clearcut" || continue
       m = res[e["cn"]].metrics
@@ -151,7 +174,7 @@ else
     rec = Dict{String,Any}(); P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => "recorded", "private_class" => "family", "reserved" => "recorded"))]); bau_out=rec)
     @test Set(v["inputs"]["owner"] for v in values(rec["start"])) ⊆ Set(["family", "national forest", "other federal", "state and local", "unknown"])
     rti = Dict{String,Any}(); P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => "timber investment"))]); bau_out=rti)
-    @test all(v -> v["inputs"]["owner"] == "timber investment", values(rti["start"])) && Set(e["rule"] for e in rti["events"]) ⊆ Set(r.name for r in MODEL.classes["timber investment"]) && !isempty(rti["events"])
+    @test all(v -> v["inputs"]["owner"] == "timber investment", values(rti["start"])) && Set(e["rule"] for e in rti["events"]) ⊆ Set(r.name for st in MODEL.classes["timber investment"] for r in st.rules) && !isempty(rti["events"])
     @test_throws ErrorException P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => "recorded", "private_class" => "tribal"))]))
     # owner "map": the caller gives each plot its class (an ownership map knows federal land as one class); a class the rules do not know takes the class `unknown`
     pm = [(cn=c, acres=10.0, owner=("federal", "family", "non-forest")[1 + i % 3]) for (i, c) in enumerate(cns)]
@@ -161,9 +184,9 @@ else
     @test any(v -> v["inputs"]["owner"] == "unknown" && sum(v["H"]) > 0, values(mp["start"]))                         # a class the rules do not know: the rules of the class `unknown` (C34 am. 4), no longer "not cut"
     m0 = Dict{String,Any}(); P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => "map"))]); bau_out=m0)
     @test collect(keys(m0["acres_by_owner"])) == ["unknown"] && all(v -> v["inputs"]["owner"] == "unknown", values(m0["start"]))          # no class given: every unit is of the class `unknown`
-    @test Set(e["rule"] for e in m0["events"]) ⊆ Set(r.name for r in MODEL.classes[P.RX_UNKNOWN]) && any(v -> sum(v["H"]) > 0, values(m0["start"]))
+    @test Set(e["rule"] for e in m0["events"]) ⊆ Set(r.name for st in MODEL.classes[P.RX_UNKNOWN] for r in st.rules) && any(v -> sum(v["H"]) > 0, values(m0["start"]))
     old = Dict{String,Any}(); P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => P.RX_UNKNOWN))]); bau_out=old)       # the class can be asked for by name too
-    @test all(v -> v["inputs"]["owner"] == "unknown", values(old["start"])) && Set(e["rule"] for e in old["events"]) ⊆ Set(r.name for r in MODEL.classes[P.RX_UNKNOWN])
+    @test all(v -> v["inputs"]["owner"] == "unknown", values(old["start"])) && Set(e["rule"] for e in old["events"]) ⊆ Set(r.name for st in MODEL.classes[P.RX_UNKNOWN] for r in st.rules)
     @test_throws ErrorException P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => "map", "federal_class" => "federal"))]))
     @test_throws ErrorException P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => "private"))]))
     @test_throws ErrorException P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[act, Dict{String,Any}("kind" => "bau_harvest")]))
