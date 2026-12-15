@@ -114,6 +114,14 @@ else
     @test sum(sum(v["H"]) for v in values(nf["start"])) < sum(sum(v["H"]) for v in values(co["start"]))
     rec = Dict{String,Any}(); P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => "recorded", "private_class" => "family", "reserved" => "recorded"))]); bau_out=rec)
     @test Set(v["inputs"]["owner"] for v in values(rec["start"])) ⊆ Set(["family", "national forest", "other federal", "state and local", "unknown"])
+    # owner "map": the caller gives each plot its class (an ownership map knows federal land as one class); a class the rules do not know is not cut
+    pm = [(cn=c, acres=10.0, owner=("federal", "family", "non-forest")[1 + i % 3]) for (i, c) in enumerate(cns)]
+    mp = Dict{String,Any}(); P.run_scenario(ps, pm, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => "map", "federal_class" => "other federal"))]); bau_out=mp)
+    @test Set(v["inputs"]["owner"] for v in values(mp["start"])) == Set(["other federal", "family", "non-forest"]) && mp["settings"]["owner"] == "map" && mp["settings"]["federal_class"] == "other federal"
+    @test all(v -> v["inputs"]["owner"] != "non-forest" || sum(v["H"]) == 0, values(mp["start"])) && sum(values(mp["acres_by_owner"])) ≈ 10.0 * length(cns) && haskey(mp["acres_by_owner"], "non-forest")
+    m0 = Dict{String,Any}(); P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => "map"))]); bau_out=m0)
+    @test isempty(m0["events"]) && collect(keys(m0["acres_by_owner"])) == ["unknown"]          # no class given: nothing is cut
+    @test_throws ErrorException P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => "map", "federal_class" => "federal"))]))
     @test_throws ErrorException P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[merge(act, Dict{String,Any}("owner" => "private"))]))
     @test_throws ErrorException P.run_scenario(ps, plots, Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[act, Dict{String,Any}("kind" => "bau_harvest")]))
   end

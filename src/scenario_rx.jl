@@ -2,8 +2,10 @@
 # one or the other). The rules themselves, their reading and their draws are in scenario_rx_rules.jl; here: the stand's state from the cohorts,
 # the units' records, one cycle's cuttings, and the log.
 #
-#   {"kind": "rx_harvest", "owner": "family" | "corporate" | "state and local" | "national forest" | "other federal" | "recorded",
+#   {"kind": "rx_harvest", "owner": "family" | "corporate" | "state and local" | "national forest" | "other federal" | "recorded" | "map",
 #    "private_class": "family" | "corporate" (what a plot recorded as private is, with owner "recorded"; a plot's own `owner` goes first),
+#    "federal_class": "national forest" | "other federal" (what a plot given as "federal" is: owner "map", where the caller reads each plot's
+#                     class from an ownership map and gives it as the plot's `owner`; a plot without one, or of a class the rules do not know, is not cut),
 #    "reserved": false | true | "recorded", "multiplier": 1.0, "replicates": 1, "state": "Georgia" (a plot's own `state` goes first),
 #    "rules": {owner class: {"rules": [...], "planting": {...}}}   (optional: the page's edited rules, in place of the file's for those classes)}
 #
@@ -51,15 +53,18 @@ function rx_units(ps::ParamSet, m::RxModel, act, umeta, plots, unit_state, warni
   cns = String[String(something(get(x, :veg_cn, nothing), x.cn)) for x in umeta]
   rec = any(x -> get(x, :gen, nothing) === nothing, umeta) ? bau_records(ps.scen, cns) : Dict{String,Any}()
   owner = String(get(act, "owner", "family")); pclass = String(get(act, "private_class", "family")); res = get(act, "reserved", false)
-  (owner in RX_OWNERS || owner == "recorded") || error("rx_harvest: owner '$owner' is not one of $(RX_OWNERS) or 'recorded'")
+  (owner in RX_OWNERS || owner in ("recorded", "map")) || error("rx_harvest: owner '$owner' is not one of $(RX_OWNERS), 'recorded' or 'map'")
   pclass in ("family", "corporate") || error("rx_harvest: private_class '$pclass' is not family or corporate")
+  fclass = String(get(act, "federal_class", "national forest"))            # an ownership map knows federal land only as one class
+  fclass in ("national forest", "other federal") || error("rx_harvest: federal_class '$fclass' is not national forest or other federal")
   med = m.about["years_without_a_year"]; mcut = Float64(get(med, "cut_years", 3.0)); mdis = Float64(get(med, "dstrb_years", 2.0))
   given = Dict(String(x.cn) => x for x in plots); units = RxUnit[]; none = 0; unknown = 0
   for (u, x_) in enumerate(umeta)
     r = get(rec, cns[u], nothing); r === nothing && (none += 1)
     x = get(given, x_.cn, nothing)
-    own = x !== nothing && get(x, :owner, nothing) !== nothing ? String(x.owner) : owner == "recorded" ? (r === nothing ? "unknown" : r.owner) : owner
-    own == "private" && (own = pclass)
+    own = x !== nothing && get(x, :owner, nothing) !== nothing ? String(x.owner) : owner == "recorded" ? (r === nothing ? "unknown" : r.owner) :
+          owner == "map" ? "unknown" : owner                               # "map": the caller gives each plot its owner class (read from an ownership map)
+    own == "private" && (own = pclass); own == "federal" && (own = fclass)
     own in RX_OWNERS || (unknown += 1)
     rsv = x !== nothing && get(x, :reserved, nothing) !== nothing ? Bool(x.reserved) : res == "recorded" ? (r !== nothing && r.reserved) : Bool(res)
     st = x !== nothing && get(x, :state, nothing) !== nothing ? String(x.state) : String(get(act, "state", "unknown"))
@@ -155,7 +160,8 @@ function _rx_log(m::RxModel, act, log, cns, acr, period::Int, start, units::Vect
   end
   out = Dict{String,Any}("generator" => "prescriptions", "kinds" => collect(RX_KINDS), "model" => m.about, "replicates" => 1, "period" => period, "area_acres" => sum(values(acr); init=0.0),
     "units" => length(cns), "cycles" => cycles, "cut_by_rule" => byrule, "acres_by_rule_at_start" => at0,
-    "settings" => Dict{String,Any}(k => get(act, k, d) for (k, d) in (("owner", "family"), ("private_class", "family"), ("reserved", false), ("multiplier", 1.0))))
+    "settings" => Dict{String,Any}(k => get(act, k, d) for (k, d) in (("owner", "family"), ("private_class", "family"), ("federal_class", "national forest"), ("reserved", false), ("multiplier", 1.0))),
+    "acres_by_owner" => (o = Dict{String,Float64}(); for (u, b) in enumerate(units); o[b.owner] = get(o, b.owner, 0.0) + acr[u]; end; o))
   if Bool(get(act, "diagnostics", false))
     out["events"] = events
     isempty(log) || (out["start"] = Dict{String,Any}(cns[u] => Dict{String,Any}("H" => collect(log[1].H[u]), "rule" => log[1].rule[u], "inputs" => start[u]) for u in eachindex(cns)))
