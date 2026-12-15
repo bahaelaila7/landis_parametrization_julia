@@ -520,7 +520,6 @@ HBAD2 / HBAD3P sets: the initial state is built from the TREES of the plot visit
 of every annual step (0 = off; docs/scenario_engine.md; it applies to HBAD3P as well). Ignored by the other plugins.
 """
 function run_scenario(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=1, establishment::Bool=true, progress=nothing, hbad2_cleanup::Real=1e-3, bau_out=nothing)
-  ps.plugin === HBAD4PEngine && return run_scenario_hbad4p(ps, plots, plan; climate=climate, seed=seed, establishment=establishment, progress=progress)
   bact = _bau_action(plan)
   if bact !== nothing && Int(get(bact, "replicates", 1)) > 1          # business as usual drawn several times: the runs' mean, and what each run cut
     R = Int(bact["replicates"]); runs = Any[]; logs = Any[]; warns = String[]
@@ -535,6 +534,7 @@ function run_scenario(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=
     (bau_out === nothing || isempty(logs)) || merge!(bau_out, _bau_summary(logs))
     return _bau_mean(runs), unique(warns)
   end
+  ps.plugin === HBAD4PEngine && return run_scenario_hbad4p(ps, plots, plan; climate=climate, seed=seed, establishment=establishment, progress=progress, bau_out=bau_out)
   SP = ps.plugin; p = ps.params
   cycles = Int(get(plan, "cycles", 10)); period = Int(get(plan, "period", 10)); horizon = cycles * period
   warnings = String[]

@@ -178,6 +178,28 @@ function _h4_remove!(ps::ParamSet, st::H4Stand, act, sym_ok::Function)
   rb, rv, rs
 end
 
+_h4_soft(ps::ParamSet, key::AbstractString) = key == "_S" ? true : key == "_H" ? false : _gen_grp(ps.scen, key) == "S"
+
+"""The stand as the harvest generators read it, from the stand table (a cohort = a cell, key x class; the trees "of 5 in and more" are the cells whose
+mean diameter is 5 in and more, as the other engines' cohorts): `form = :rx` the prescriptions' columns (`_rx_state`: the height is weighted by basal
+area), `form = :bau` the survival model's (`_bau_state`: the height 80 % of those trees are below). Basal area ft2/ac, diameters in, heights ft."""
+function _h4_harvest_state(ps::ParamSet, st::H4Stand, form::Symbol)
+  set = ps.params.h4; ba = 0.0; aw = 0.0; T = Float64[]; D = Float64[]; Hh = Float64[]; S = Bool[]
+  for ((k, j), (n, dq, h, a)) in _h4_cells(set, st)
+    b = pi / 4 * (dq / 100)^2 * n; ba += b; aw += b * a
+    dq >= 12.7 && (push!(T, n); push!(D, dq); push!(Hh, h); push!(S, _h4_soft(ps, set.keys[k])))
+  end
+  mean_age = ba > 0 ? aw / ba : NaN; baf = ba * SC_M2HA_TO_FT2AC
+  if isempty(T)
+    return form === :rx ? (ba=baf, qmd=0.0, height=0.0, softwood_share=0.0, big_ba=0.0, mean_age=mean_age) :
+                          (ba=baf, tree_dia=NaN, tree_height=NaN, softwood_share=NaN, big_ba=0.0, mean_age=mean_age)
+  end
+  w = T .* D .^ 2; big = sum(pi / 4 .* (D ./ 100) .^ 2 .* T) * SC_M2HA_TO_FT2AC; qmd = sqrt(sum(w) / sum(T)) / 2.54; soft = sum(w[S]) / sum(w)
+  form === :rx && return (ba=baf, qmd=qmd, height=sum(w .* Hh) / sum(w) * 3.280839895, softwood_share=soft, big_ba=big, mean_age=mean_age)
+  order = sortperm(Hh); cum = cumsum(T[order]) ./ sum(T); h80 = Hh[order[something(findfirst(>=(0.8 - 1e-12), cum), length(order))]]
+  (ba=baf, tree_dia=qmd, tree_height=h80 * 3.280839895, softwood_share=soft, big_ba=big, mean_age=mean_age)
+end
+
 # HBAD4P+S (landis_hbad4 docs/hbad4p_decisions.md, H30): a planting is a seeding EVENT. The trees are in the 1-inch class H4_PLANT_LAG years after it
 # (FIA's planted stands of Georgia + Florida: the planted species is at 1 in in 57 % of the stands at age 3, 90 % at age 4); the stand counts as
 # planted from the event on; the kernel's own recruitment goes on beside it. Defaults where the action gives none (tools/hbad4/planted_stands.py):
@@ -266,7 +288,7 @@ end
 # Run
 # ---------------------------------------------------------------------------------------------------------------------
 "`run_scenario` for an hbad4p parameter set: the same plan, the same result rows."
-function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=1, establishment::Bool=true, progress=nothing)
+function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=1, establishment::Bool=true, progress=nothing, bau_out=nothing)
   set = ps.params.h4::HBAD4PSet; warnings = String[]; results = Dict{String,Any}()
   cycles = Int(get(plan, "cycles", 10)); period = Int(get(plan, "period", 10))
   none(status, msg) = (status=status, message=msg, metrics=SCMetrics[], dist=Dict{Int,Any}(), spsym=Dict{Int16,String}())
@@ -276,14 +298,13 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
     return results, ["HBAD4P: this engine starts from stand cohort tables; the plots of this request are FIA plot visits and were not simulated"]
   end
   append!(warnings, ps.meta.warnings)
-  _bau_action(plan) === nothing || push!(warnings, "HBAD4P: business-as-usual harvest and harvest prescriptions are not available for this engine yet; that action was left out")
   info = gen_units(ps.scen, plots, warnings); acres = Dict(String(x.cn) => Float64(x.acres) for x in plots)
   meta = NamedTuple[]; stands = H4Stand[]; small = 0.0
   for r in info
     r.status == "ok" || (results[r.cn] = none(r.status, "no location for this stand"); continue)
     (isempty(set.l3) || r.l3 in set.l3) || (results[r.cn] = none("out_of_region", "EPA L3 $(r.l3) is outside the parameter set's region"); continue)
     st, sm = _h4_stand(ps, r.gen); small += sm
-    push!(meta, (cn=r.cn, plot_id=length(meta) + 1, measdate=r.measdate, l4=r.l4, l3=r.l3, lat=r.lat, lon=r.lon, key=r.key)); push!(stands, st)
+    push!(meta, (cn=r.cn, plot_id=length(meta) + 1, measdate=r.measdate, l4=r.l4, l3=r.l3, lat=r.lat, lon=r.lon, key=r.key, siteclcd=r.siteclcd)); push!(stands, st)
   end
   isempty(meta) && return results, unique(warnings)
   small > 0 && push!(warnings, "HBAD4P: cohorts below 1 inch are not part of the stand table and were left out")
@@ -333,10 +354,40 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
       end
     end
   end
+  # the harvest generators (scenario_rx.jl, scenario_bau.jl), as the other engines run them: the stand table gives the state, a cutting is a removal
+  # on the stand, a planting after a clearcut is a seeding event (HBAD4P+S)
+  bact = _bau_action(plan); rx = nothing; bau = nothing; umeta = [merge(m, (gen=true,)) for m in meta]      # (`gen`: a stand of a map, no inventory record)
+  clean(d) = Dict{String,Any}(k => (v isa AbstractFloat && isnan(v) ? nothing : v) for (k, v) in d)
+  cut!(u, a) = (r3 = _h4_remove!(ps, stands[u], a, key -> true); rem[u] .+= r3; nothing)
+  if bact !== nothing && String(bact["kind"]) == "rx_harvest"
+    rxm = rx_model(ps.scen, bact); start = [_h4_harvest_state(ps, st, :rx) for st in stands]; runits = rx_units(ps, rxm, bact, umeta, plots, start, warnings)
+    rx = (model=rxm, units=runits, log=Any[], groups=bau_groups(plots, umeta), known=Dict{Int,String}(Int(v) => String(k) for (k, v) in ps.spcd if Int(v) > 0),
+          start=[clean(merge(Dict{String,Any}(String(k) => v for (k, v) in pairs(start[u])), Dict{String,Any}("stand_age" => runits[u].age, "forest_type" => runits[u].forest_type,
+                       "planted" => runits[u].planted, "owner" => runits[u].owner, "reserved" => runits[u].reserved, "state" => runits[u].state))) for u in 1:nu])
+    ned = sum(length(v) for v in values(rxm.about["edited"]); init=0)
+    push!(warnings, "harvest prescriptions are experimental: stands are cut at random at the yearly rates of the first rule of their owner class they meet " *
+                    "(rules fitted to FIA remeasurements, $(rxm.about["region"]); conv/DECISIONS.md C34)" * (ned > 0 ? "; $ned rule(s) of this run were edited" : "") *
+                    "; with HBAD4P a planted clearcut shows its trees $(H4_PLANT_LAG) years later, at 1 inch")
+  elseif bact !== nothing
+    start = [_h4_harvest_state(ps, st, :bau) for st in stands]; bunits = bau_units(ps, bact, umeta, plots, start, warnings)
+    bau = (model=bau_model(ps.scen), units=bunits, log=Any[], groups=bau_groups(plots, umeta),
+           start=[clean(merge(Dict{String,Any}(String(k) => v for (k, v) in pairs(start[u])), Dict{String,Any}("stand_age" => bunits[u].age, "forest_type" => bunits[u].forest_type,
+                        "planted" => bunits[u].planted, "owner" => bunits[u].owner, "site_class" => bunits[u].site_class))) for u in 1:nu])
+    push!(warnings, "business-as-usual harvest is experimental: stands are cut at random at the rates of a survival model fitted to FIA remeasurements " *
+                    "($(bau.model.about["intervals"]) intervals, $(join(bau.model.about["states"], " "))); with HBAD4P a planted clearcut shows its trees $(H4_PLANT_LAG) years later, at 1 inch")
+  end
   function manage!(c, sms)
     for (ec, kind, act) in events
       ec == c || continue
-      if kind == "plant"
+      if kind == "rx_harvest"
+        c < cycles || continue                                  # nothing follows the last row
+        evs, Hs, at = rx_cycle!(rx.model, rx.units, u -> _h4_harvest_state(ps, stands[u], :rx), act, c, period, seed, rx.groups, acr, cut!, (u, a) -> plant!([u], a), rx.known, warnings)
+        push!(rx.log, (cycle=c, events=evs, H=Hs, rule=at))
+      elseif kind == "bau_harvest"
+        c < cycles || continue
+        evs, Hs = bau_cycle!(bau.model, ps, bau.units, u -> _h4_harvest_state(ps, stands[u], :bau), act, c, period, y0, seed, bau.groups, acr, cut!, (u, a) -> plant!([u], a))
+        push!(bau.log, (cycle=c, events=evs, H=Hs))
+      elseif kind == "plant"
         plant!(1:nu, act)
       elseif kind == "harvest"
         spf = _sel_species(get(get(act, "selection", Dict()), "species", "all"))
@@ -359,6 +410,8 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
     end
     progress === nothing || progress(c, cycles)
   end
+  (bau === nothing || bau_out === nothing) || merge!(bau_out, _bau_log(bau.model, bact, bau.log, [m.cn for m in meta], acr, period, bau.start))
+  (rx === nothing || bau_out === nothing) || merge!(bau_out, _rx_log(rx.model, bact, rx.log, [m.cn for m in meta], acr, period, rx.start, rx.units))
   spsym = Dict{Int16,String}(Int16(v) => k for (k, v) in ps.spcd)
   for u in 1:nu; results[meta[u].cn] = (status="ok", message="", metrics=mets[u], dist=dists[u], spsym=spsym); end
   results, unique(warnings)
