@@ -1,12 +1,17 @@
-# Harvest prescriptions (CONV C34, format conv-harvest-rx/2): the rules themselves. Nothing here knows a Pan type: a stand is a NamedTuple of the
-# rules' columns, so this file is tested alone (tools/rx_selftest.jl).
+# Harvest prescriptions (CONV C34, C35; format conv-harvest-rx/3): the rules themselves. Nothing here knows a Pan type: a stand is a NamedTuple
+# of the rules' columns, so this file is tested alone (tools/rx_selftest.jl).
 #
-# Per owner class an ORDERED list of rules; a stand takes the FIRST rule whose conditions it meets (LANDIS-II Biomass Harvest's reading: a stand
-# qualifies, then cohorts are removed, then it may be planted). A rule: conditions (ranges `over` < x <= `up_to`, planted yes / no, forest type and
-# State in / not in), per kind of cutting the per cent of such stands cut in a year, what a cutting of the kind removes (the share of the basal area
-# of the trees of 5 in and more; from below, across, or from above). A class's planting step says what follows a clearcut.
+# Per owner class two ORDERED lists of rules, `harvest` (a clearcut) and `thinning` (thinning, partial and other cuts); a stand takes the FIRST
+# rule it meets in EACH list (LANDIS-II Biomass Harvest's reading: a stand qualifies, then cohorts are removed, then it may be planted). A rule:
+# conditions (ranges `over` < x <= `up_to`, planted yes / no, forest type and State in / not in), per kind of cutting the per cent of such stands
+# cut in a year, what a cutting of the kind removes (the share of the basal area of the trees of 5 in and more; from below, across, or from above).
+# A list's yearly chances are multiplied by its factor of the stand's level IV ecoregion and by its factor of the stand's site class (the list's
+# `areas`, as LANDIS-II's management areas; an area not in the table, or not known: 1). A class's planting step says what follows a clearcut.
+# A class given as one list (`rules` in place of `sets`: a run's own hand-made class) is one list of every kind.
 
-const RX_FORMAT = "conv-harvest-rx/2"
+const RX_FORMAT = "conv-harvest-rx/3"
+const RX_SETS = ("harvest", "thinning")
+const RX_AREAS = ("l4", "site_class")
 const RX_KINDS = ("clearcut", "thinning", "partial", "other cut")
 const RX_OWNERS = ("family", "corporate", "timber investment", "state and local", "national forest", "other federal")
 const RX_UNKNOWN = "unknown"            # CONV C34 am. 4: the class of a stand whose owner is not known (every owner together); a file of before it has none
@@ -31,8 +36,16 @@ struct RxPlanting
   species::Vector{Pair{Int,Float64}}                     # FIA species code => share of the planted stands
 end
 
+struct RxSet
+  name::String                                           # harvest | thinning | all (a class given as one list)
+  kinds::NTuple{4,Bool}                                  # the RX_KINDS this list cuts
+  rules::Vector{RxRule}
+  areas::Dict{String,Dict{String,Float64}}               # l4 | site_class => the area's code => the factor on this list's yearly chances
+  edited::Bool                                           # a factor differs from the list's fitted copy
+end
+
 struct RxModel
-  classes::Dict{String,Vector{RxRule}}
+  classes::Dict{String,Vector{RxSet}}                    # a class's lists, in the order of RX_SETS
   planting::Dict{String,Dict{String,RxPlanting}}         # class => "softwood before" | "hardwood before" => what follows a clearcut
   trees_per_acre::Float64; survival_percent::Float64
   none_years::Float64                                    # "no cutting / disturbance on record", as years
@@ -89,9 +102,36 @@ function _rx_rule(r::Dict{String,Any}, where::String; types=nothing)
 end
 
 """
-The rules of a file's content `j` (format conv-harvest-rx/2). `classes`: a run's own owner classes (rules and planting, as the file's
+The rules of a file's content `j` (format conv-harvest-rx/3). `classes`: a run's own owner classes (lists and planting, as the file's
 `owner_classes`) in place of the file's: the page's edited rules. A class the run does not give keeps the file's.
 """
+function _rx_sets(c::Dict{String,Any}, o::String; types=nothing)
+  areas(st) = Dict{String,Dict{String,Float64}}(String(a) => Dict{String,Float64}(String(k) => Float64(v) for (k, v) in t) for (a, t) in something(get(st, "areas", nothing), Dict{String,Any}()))
+  if !haskey(c, "sets")                                  # one list of every kind
+    return RxSet[RxSet("all", (true, true, true, true), RxRule[_rx_rule(r, "$o, rule $i"; types=types) for (i, r) in enumerate(get(c, "rules", Any[]))], areas(c), false)]
+  end
+  out = RxSet[]
+  for sn in keys(c["sets"]); sn in RX_SETS || error("harvest prescriptions: $o has a list '$sn' ($(join(RX_SETS, ", ")))"); end
+  for sn in RX_SETS
+    st = get(c["sets"], sn, nothing); st === nothing && continue
+    kinds = ntuple(j -> RX_KINDS[j] in String.(get(st, "kinds", Any[])), 4); any(kinds) || error("harvest prescriptions: $o, the list $sn cuts no kind")
+    rules = RxRule[_rx_rule(r, "$o, $sn, rule $i"; types=types) for (i, r) in enumerate(get(st, "rules", Any[]))]
+    for r in rules, j in 1:4; (kinds[j] || r.rate[j] == 0) || error("harvest prescriptions: $o, rule $(r.name) of the list $sn has a rate for $(RX_KINDS[j]), a kind of another list"); end
+    ar = areas(st)
+    for (a, t) in ar
+      a in RX_AREAS || error("harvest prescriptions: $o, $sn: '$a' is not an area a list can have a factor by ($(join(RX_AREAS, ", ")))")
+      all(v -> isfinite(v) && v >= 0, values(t)) || error("harvest prescriptions: $o, $sn: a factor by $a is not a number of 0 or more")
+    end
+    f = get(get(st, "fitted", Dict{String,Any}()), "areas", nothing)
+    same = f !== nothing && Set(keys(f)) == Set(keys(ar)) && all(a -> Set(keys(f[a])) == Set(keys(ar[a])) && all(k -> isapprox(Float64(f[a][k]), ar[a][k]; atol=1e-9), keys(ar[a])), keys(ar))
+    push!(out, RxSet(sn, kinds, rules, ar, !same && !(f === nothing && isempty(ar))))
+  end
+  for j in 1:4; count(s -> s.kinds[j], out) <= 1 || error("harvest prescriptions: $o has two lists that cut $(RX_KINDS[j])"); end
+  out
+end
+
+_rx_names(c) = haskey(c, "sets") ? String[String(get(r, "name", "")) for sn in RX_SETS if haskey(c["sets"], sn) for r in get(c["sets"][sn], "rules", Any[])] : String[String(get(r, "name", "")) for r in get(c, "rules", Any[])]
+
 function rx_parse(j; classes=nothing)
   j = _rx_plain(j); String(get(j, "format", "")) == RX_FORMAT || error("harvest prescriptions: format '$(get(j, "format", ""))' is not $RX_FORMAT")
   oc = copy(j["owner_classes"]); given = String[]; changed = Dict{String,Vector{String}}()
@@ -100,19 +140,19 @@ function rx_parse(j; classes=nothing)
       (o in RX_OWNERS || o == RX_UNKNOWN) || error("harvest prescriptions: '$o' is not an owner class ($(join(RX_OWNERS, ", ")), $RX_UNKNOWN)")
       # what the run's class changes beside the rules' own numbers (those show in each rule's `edited`): the list itself and the planting step
       f = get(oc, o, Dict{String,Any}()); what = String[]
-      String[String(get(r, "name", "")) for r in get(c, "rules", Any[])] == String[String(get(r, "name", "")) for r in get(f, "rules", Any[])] || push!(what, "the order or the number of the rules")
+      _rx_names(c) == _rx_names(f) || push!(what, "the order or the number of the rules")
       plan(x) = Dict(String(k) => (v === nothing ? nothing : (Float64(v["share_planted"]), Dict(String(a) => Float64(b) for (a, b) in get(v, "species", Dict{String,Any}())))) for (k, v) in something(get(x, "planting", nothing), Dict{String,Any}()) if k != "all")
       plan(c) == plan(f) || push!(what, "the planting step")
       isempty(what) || (changed[o] = what)
       oc[o] = c; push!(given, o)
     end
   end
-  cls = Dict{String,Vector{RxRule}}(); pl = Dict{String,Dict{String,RxPlanting}}()
+  cls = Dict{String,Vector{RxSet}}(); pl = Dict{String,Dict{String,RxPlanting}}()
   types = haskey(j, "forest_types") ? Set(String.(j["forest_types"])) : nothing          # the forest-type groups the rules were fitted with: a name outside them would never match
   for (o, c) in oc
-    rules = RxRule[_rx_rule(r, "$o, rule $i"; types=types) for (i, r) in enumerate(get(c, "rules", Any[]))]
-    allunique(r.name for r in rules) || error("harvest prescriptions: two rules of $o have the same name (the log counts by name)")
-    cls[o] = rules; pl[o] = Dict{String,RxPlanting}()
+    sets = _rx_sets(c, o; types=types)
+    allunique(r.name for st in sets for r in st.rules) || error("harvest prescriptions: two rules of $o have the same name (the log counts by name)")
+    cls[o] = sets; pl[o] = Dict{String,RxPlanting}()
     for (before, p) in something(get(c, "planting", nothing), Dict{String,Any}())
       (p === nothing || before == "all") && continue
       sh = Float64(p["share_planted"]); 0 <= sh <= 1 || error("harvest prescriptions: $o, planted share after a clearcut ($before) is not between 0 and 1")
@@ -123,8 +163,9 @@ function rx_parse(j; classes=nothing)
   d = get(j, "planting_defaults", Dict{String,Any}()); nn = [Float64(v["none_on_record"]) for (_, v) in get(j, "columns", Dict{String,Any}()) if haskey(v, "none_on_record")]
   med = get(j, "years_on_record_without_a_year", Dict{String,Any}())
   RxModel(cls, pl, Float64(get(d, "trees_per_acre", 600)), Float64(get(d, "survival_percent", 80)), isempty(nn) ? 99.0 : nn[1],
-          Dict{String,Any}("format" => RX_FORMAT, "region" => String(get(j, "region", "")), "rules" => Dict(o => length(r) for (o, r) in cls),
-                           "edited" => Dict(o => String[r.name for r in rs if r.edited] for (o, rs) in cls if any(r -> r.edited, rs)), "classes_given_by_the_run" => given, "changed" => changed,
+          Dict{String,Any}("format" => RX_FORMAT, "region" => String(get(j, "region", "")), "rules" => Dict(o => sum(length(st.rules) for st in ss; init=0) for (o, ss) in cls),
+                           "edited" => Dict(o => String[r.name for st in ss for r in st.rules if r.edited] for (o, ss) in cls if any(st -> any(r -> r.edited, st.rules), ss)),
+                           "edited_factors" => Dict(o => String[st.name for st in ss if st.edited] for (o, ss) in cls if any(st -> st.edited, ss)), "classes_given_by_the_run" => given, "changed" => changed,
                            "grid" => Dict{String,Float64}(String(k) => Float64(v["grid"]) for (k, v) in get(j, "columns", Dict{String,Any}()) if haskey(v, "grid")),
                            "owner_raster" => get(j, "owner_raster", nothing), "years_without_a_year" => Dict{String,Any}(String(k) => Float64(v) for (k, v) in med)))
 end
@@ -169,6 +210,30 @@ function rx_steps(rules::Vector{RxRule}, x, period::Int, mult::Float64, none_yea
     push!(out, (i, i > 0 ? ntuple(j -> mult * rules[i].rate[j] / 100 * yrs, 4) : (0.0, 0.0, 0.0, 0.0)))
   end
   out
+end
+
+"""
+The steps of a cycle for a class's lists: per step the rule the stand meets in each list (0 = none) and that step's summed yearly rates by kind
+(a kind's rate is that of the rule of the list that cuts it, times the list's factor `fac`: rx_factors).
+"""
+function rx_steps(sets::Vector{RxSet}, x, period::Int, mult::Float64, none_years::Float64, fac::Vector{Float64}=ones(length(sets)))
+  out = Tuple{Vector{Int},NTuple{4,Float64}}[]
+  for s in 0:RX_STEP:(period - 1)
+    older(v) = v >= none_years ? v : min(v + s, none_years - 1)
+    xs = merge(x, (stand_age=x.stand_age + s, cut_years=older(x.cut_years), dstrb_years=older(x.dstrb_years)))
+    idx = Int[rx_match(st.rules, xs) for st in sets]; yrs = min(RX_STEP, period - s)
+    push!(out, (idx, ntuple(j -> sum((st.kinds[j] && idx[a] > 0) ? fac[a] * mult * st.rules[idx[a]].rate[j] / 100 * yrs : 0.0 for (a, st) in enumerate(sets); init=0.0), 4)))
+  end
+  out
+end
+
+"A list's factor for a stand: the product of its factors of the stand's areas (`areas`: l4 => the code, site_class => the code; an area not in the list's table, or not known: 1), per list."
+rx_factors(sets::Vector{RxSet}, areas) = Float64[prod(get(t, String(get(areas, a, "")), 1.0) for (a, t) in st.areas; init=1.0) for st in sets]
+
+"The rule that gives a stand its cutting of kind `j`: that of the list that cuts the kind (`idx`: the rule the stand meets in each list); nothing where it meets none there."
+function rx_kind_rule(sets::Vector{RxSet}, idx::Vector{Int}, j::Int)
+  for (a, st) in enumerate(sets); (st.kinds[j] && idx[a] > 0) && return st.rules[idx[a]]; end
+  nothing
 end
 
 "A stand's values on the grid the rules were fitted on (the file's `columns`: stand age and years to 1, diameter to 0.1, ...), so that a rule's bound means in a run what it meant in the fit: an age of 22.3 is 22, not over 22."

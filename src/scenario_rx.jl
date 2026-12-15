@@ -7,7 +7,10 @@
 #    "federal_class": "national forest" | "other federal" (what a plot given as "federal" is: owner "map", where the caller reads each plot's
 #                     class from an ownership map and gives it as the plot's `owner`; a plot without one, or of a class the rules do not know, takes the rules of the class `unknown`: every owner together, CONV C34 am. 4; with a file that has no such class it is not cut),
 #    "reserved": false | true | "recorded", "multiplier": 1.0, "replicates": 1, "state": "Georgia" (a plot's own `state` goes first),
-#    "rules": {owner class: {"rules": [...], "planting": {...}}}   (optional: the page's edited rules, in place of the file's for those classes)}
+#    "rules": {owner class: {"sets": {"harvest": {...}, "thinning": {...}}, "planting": {...}}}   (optional: the page's edited rules, in place of the file's for those classes)}
+#
+# A unit's areas for the lists' factors (CONV C35): its level IV ecoregion and its site class, the caller's own word first (a plot's `l4`,
+# `site_class`), else the unit's own (the plot's record; a map stand's ecoregion and the site class the engine gives it).
 #
 # The rules file: data/harvest_rx_gafl.json (PAN_RX_RULES), a copy of conv/results/harvest_rx/prescriptions_<REGION>.json.
 
@@ -45,13 +48,22 @@ function _rx_state(ps::ParamSet, sites)
    big_ba=big * SC_M2HA_TO_FT2AC, mean_age=ba > 0 ? aw / ba : NaN)
 end
 
+"A unit's areas for the lists' factors: its level IV ecoregion and its site class (\"1\" to \"7\"), the caller's own word first (the plot `x`: `l4`, `site_class`), else the unit's own (`x_`: `l4`, `siteclcd`); \"\" where not known."
+function _rx_areas(x, x_)
+  l4 = x !== nothing && get(x, :l4, nothing) !== nothing ? String(x.l4) : String(something(get(x_, :l4, nothing), ""))
+  sc = x !== nothing && get(x, :site_class, nothing) !== nothing ? x.site_class : get(x_, :siteclcd, 0)
+  l4, (sc isa Real && isfinite(sc) && sc >= 1) ? string(Int(round(sc))) : ""
+end
+
 mutable struct RxUnit
   age::Float64; since::Int               # the stand's age at elapsed `since`
   planted::Bool; forest_type::String; state::String
   owner::String; reserved::Bool
   cut0::Float64; dstrb0::Float64          # years since the last cutting / disturbance at the start (the rules' "none on record" where none)
   cut_at::Int                             # the elapsed year of the last cutting of this run (-1: none)
+  l4::String; site::String                # the level IV ecoregion and the site class ("1" to "7") for the lists' factors ("" where not known: factor 1)
 end
+RxUnit(age, since, planted, forest_type, state, owner, reserved, cut0, dstrb0, cut_at) = RxUnit(age, since, planted, forest_type, state, owner, reserved, cut0, dstrb0, cut_at, "", "")
 
 "The units' starting records: the crew's where the unit is an inventory plot (else the cohorts' mean age and nothing else); the owner class from the plot's own `owner`, else the action's."
 function rx_units(ps::ParamSet, m::RxModel, act, umeta, plots, unit_state, warnings; seed::Integer=1)
@@ -63,7 +75,7 @@ function rx_units(ps::ParamSet, m::RxModel, act, umeta, plots, unit_state, warni
   fclass = String(get(act, "federal_class", "national forest"))            # an ownership map knows federal land only as one class
   fclass in ("national forest", "other federal") || error("rx_harvest: federal_class '$fclass' is not national forest or other federal")
   med = m.about["years_without_a_year"]; mcut = Float64(get(med, "cut_years", 3.0)); mdis = Float64(get(med, "dstrb_years", 2.0))
-  given = Dict(String(x.cn) => x for x in plots); units = RxUnit[]; none = 0; unknown = 0; drawn = 0
+  given = Dict(String(x.cn) => x for x in plots); units = RxUnit[]; none = 0; unknown = 0; drawn = 0; noarea = 0
   for (u, x_) in enumerate(umeta)
     r = get(rec, cns[u], nothing); r === nothing && (none += 1)
     x = get(given, x_.cn, nothing); _drawn_origin(x) && (drawn += 1)
@@ -77,12 +89,15 @@ function rx_units(ps::ParamSet, m::RxModel, act, umeta, plots, unit_state, warni
     pl = _unit_planted(x, r, seed)                                       # the caller's own word, else a draw from the caller's chance, else the record's (scenario_bau.jl)
     ft = x !== nothing && get(x, :forest_type, nothing) !== nothing ? String(x.forest_type) : (r === nothing ? "unknown" : r.forest_type)
     (isnan(age) && unit_state[u].ba == 0) && (age = 0.0)                 # bare ground: a stand that starts now
+    l4, site = _rx_areas(x, x_); l4 == "" && (noarea += 1)
     push!(units, RxUnit(age, 0, pl, ft, st, own, rsv,
-                        (r !== nothing && r.cut_before) ? mcut : m.none_years, (r !== nothing && r.disturbed_before) ? mdis : m.none_years, -1))
+                        (r !== nothing && r.cut_before) ? mcut : m.none_years, (r !== nothing && r.disturbed_before) ? mdis : m.none_years, -1, l4, site))
   end
   none > 0 && push!(warnings, "harvest prescriptions: $none of $(length(umeta)) units have no inventory record of their stand (age, origin, forest type, earlier cutting); " *
                               "their age is the mean age of their trees; unless the caller gives their origin or a chance of it they count as not planted (the rules for planted stands, the most cut, do not reach them) and their forest type is unknown to the rules")
   drawn > 0 && push!(warnings, "harvest prescriptions: the origin (planted or not) of $drawn of $(length(umeta)) stands is drawn at the start of every run from the chance their source gives (a map stand's chance of being planted)")
+  (noarea > 0 && any(ss -> any(st -> haskey(st.areas, "l4") && !isempty(st.areas["l4"]), ss), values(m.classes))) &&
+    push!(warnings, "harvest prescriptions: $noarea of $(length(umeta)) units have no level IV ecoregion on record; the rules' factor by ecoregion is 1 for them")
   unknown > 0 && push!(warnings, "harvest prescriptions: $unknown of $(length(umeta)) units have no owner class the rules know (no owner data, tribal land); " *
                                  (haskey(m.classes, RX_UNKNOWN) ? "they take the rules of the class '$RX_UNKNOWN' (every owner together)" : "they are not cut (the rules' file has no class '$RX_UNKNOWN')"))
   units
@@ -107,15 +122,15 @@ units' values are rounded to the rules' grid before a rule is looked up.
 function rx_cycle!(m::RxModel, units::Vector{RxUnit}, state::Function, act, c::Int, period::Int, seed::Integer, groups, acr::Vector{Float64},
                    apply!::Function, plant!::Function, known::Dict{Int,String}, warnings)
   mult = Float64(get(act, "multiplier", 1.0)); mult > 0 || error("rx_harvest: multiplier must be above 0")
-  t0 = c * period; n = length(units); events = Vector{Any}(nothing, n); Hs = Vector{NTuple{4,Float64}}(undef, n); at = zeros(Int, n); codes = Set(keys(known))
+  t0 = c * period; n = length(units); events = Vector{Any}(nothing, n); Hs = Vector{NTuple{4,Float64}}(undef, n); at = [Int[] for _ in 1:n]; codes = Set(keys(known))
   grid = get(m.about, "grid", Dict{String,Float64}())
   for (key, us) in groups
-    ss = [state(u) for u in us]; steps = Vector{Vector{Tuple{Int,NTuple{4,Float64}}}}(undef, length(us)); can = falses(length(us))
+    ss = [state(u) for u in us]; steps = Vector{Vector{Tuple{Vector{Int},NTuple{4,Float64}}}}(undef, length(us)); can = falses(length(us))
     for (a, u) in enumerate(us)
-      b = units[u]; rules = get(m.classes, b.owner, RxRule[])
-      can[a] = !b.reserved && !isempty(rules)                    # reserved land and owners the rules do not know are never cut, whatever the rest of the stand does
-      steps[a] = can[a] ? rx_steps(rules, rx_snap(_rx_inputs(b, ss[a], t0, m.none_years), grid), period, mult, m.none_years) : Tuple{Int,NTuple{4,Float64}}[]
-      Hs[u] = can[a] ? ntuple(j -> sum(h[j] for (_, h) in steps[a]), 4) : (0.0, 0.0, 0.0, 0.0); at[u] = can[a] ? steps[a][1][1] : 0
+      b = units[u]; sets = get(m.classes, b.owner, RxSet[])
+      can[a] = !b.reserved && any(st -> !isempty(st.rules), sets)      # reserved land and owners the rules do not know are never cut, whatever the rest of the stand does
+      steps[a] = can[a] ? rx_steps(sets, rx_snap(_rx_inputs(b, ss[a], t0, m.none_years), grid), period, mult, m.none_years, rx_factors(sets, Dict("l4" => b.l4, "site_class" => b.site))) : Tuple{Vector{Int},NTuple{4,Float64}}[]
+      Hs[u] = can[a] ? ntuple(j -> sum(h[j] for (_, h) in steps[a]), 4) : (0.0, 0.0, 0.0, 0.0); at[u] = can[a] ? copy(steps[a][1][1]) : Int[]
     end
     any(can) || continue
     w = [acr[u] for u in us]; sum(w[can]) > 0 || (w = ones(length(us))); W = sum(w[can]); ns = length(steps[findfirst(can)])
@@ -124,13 +139,13 @@ function rx_cycle!(m::RxModel, units::Vector{RxUnit}, state::Function, act, c::I
     rng = RNGType(hash((Int(seed), c, key, :rx)) % UInt32); u1, u2, u3, u4 = rand(rng), rand(rng), rand(rng), rand(rng)
     s, j = rx_draw_step(Hg, u1, u2); j == 0 && continue
     la = argmax([can[a] ? w[a] * steps[a][s][2][j] : -1.0 for a in eachindex(us)])       # the plot that weighs most in the step and kind drawn (the first of equals)
-    b1 = units[us[la]]; r1 = m.classes[b1.owner][steps[la][s][1]]; kind = RX_KINDS[j]
+    b1 = units[us[la]]; r1 = rx_kind_rule(m.classes[b1.owner], steps[la][s][1], j); kind = RX_KINDS[j]
     soft = sum(w[a] * ss[a].softwood_share for a in eachindex(us) if can[a]) / W >= 0.5
     code = 0; sym = ""; drawn = false
     for (a, u) in enumerate(us)
       can[a] || continue
-      b = units[u]; i = steps[a][s][1]; own = i > 0 ? m.classes[b.owner][i] : r1
-      r = (i > 0 && own.rate[j] > 0) ? own : r1                  # each plot by the rule IT meets when the cutting falls; a plot whose rule has no such cutting takes the leading plot's
+      b = units[u]; own = rx_kind_rule(m.classes[b.owner], steps[a][s][1], j)
+      r = (own !== nothing && own.rate[j] > 0) ? own : r1        # each plot by the rule IT meets when the cutting falls; a plot whose rule has no such cutting takes the leading plot's
       share = r.share[j]
       if j == 1                                                  # a clearcut clears the plot whatever share the rule records (the few trees a crew finds left are not kept)
         if !drawn                                                # planted or not: one draw for the stand, by the leading plot's owner class
@@ -174,8 +189,11 @@ function _rx_log(m::RxModel, act, log, cns, acr, period::Int, start, units::Vect
   end
   at0 = Dict{String,Float64}()
   if !isempty(log)
-    for (u, i) in enumerate(log[1].rule)
-      name = i > 0 ? m.classes[units[u].owner][i].name : (units[u].reserved ? "reserved" : "no rule"); at0[name] = get(at0, name, 0.0) + acr[u]
+    for (u, idx) in enumerate(log[1].rule)                    # (a unit stands under one rule of each list: its acres count once in each)
+      isempty(idx) && (name = units[u].reserved ? "reserved" : "no rule"; at0[name] = get(at0, name, 0.0) + acr[u])
+      for (a, i) in enumerate(idx)
+        name = i > 0 ? m.classes[units[u].owner][a].rules[i].name : "no rule"; at0[name] = get(at0, name, 0.0) + acr[u]
+      end
     end
   end
   out = Dict{String,Any}("generator" => "prescriptions", "kinds" => collect(RX_KINDS), "model" => m.about, "replicates" => 1, "period" => period, "area_acres" => sum(values(acr); init=0.0),

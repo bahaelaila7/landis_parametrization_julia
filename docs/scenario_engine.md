@@ -126,12 +126,16 @@ The other harvest generator (CONV C34), beside business as usual; a plan holds o
 ```json
 {"kind":"rx_harvest", "owner":"family|corporate|timber investment|state and local|national forest|other federal|recorded|map", "private_class":"family|corporate|timber investment",
  "federal_class":"national forest|other federal", "reserved":false, "multiplier":1.0, "replicates":1, "state":"Georgia",
- "rules": {"family": {"rules":[...], "planting":{...}}}}
+ "rules": {"family": {"sets": {"harvest": {"kinds":["clearcut"], "rules":[...], "areas":{"l4":{...}, "site_class":{...}}}, "thinning": {...}}, "planting":{...}}}}
 ```
 
-- **The rules file**: `data/harvest_rx_gafl.json` (a copy of `conv/results/harvest_rx/prescriptions_GAFL.json`, format `conv-harvest-rx/2`; `PAN_RX_RULES`
-  names another). Per owner class an ordered list of rules. **A stand takes the first rule whose conditions it meets** (as LANDIS-II Biomass
-  Harvest: a stand qualifies, then cohorts are removed, then it may be planted). Conditions: ranges (`over` < x <= `up_to`) on stand age, basal
+- **The rules file**: `data/harvest_rx_gafl.json` (a copy of `conv/results/harvest_rx/prescriptions_GAFL.json`, format `conv-harvest-rx/3`, CONV C35; `PAN_RX_RULES`
+  names another). Per owner class two ordered lists of rules: `harvest` (a clearcut) and `thinning` (thinning, partial, other cut).
+  **A stand takes the first rule whose conditions it meets in each list** (as LANDIS-II Biomass Harvest: a stand qualifies, then cohorts are
+  removed, then it may be planted); a step cuts it once at most, the kind drawn in proportion to the lists' rates. **A list's rates are
+  multiplied by its factors of the stand's level IV ecoregion and site class** (`areas`; an area not in the table, or not known: 1; as
+  LANDIS-II management areas). The plot's own `l4` and `site_class` go before the unit's record. A class given as `rules` alone (the format
+  before) is one list of every kind without factors. Conditions: ranges (`over` < x <= `up_to`) on stand age, basal
   area, mean diameter and height of the trees of 5 in and more, softwood share, years since a disturbance, years since a cutting; planted or not;
   forest-type group and State in / not in. Action: per kind (clearcut, thinning, partial, other cut) the per cent of such stands cut in a year and
   what the cutting removes (share of the basal area of the trees of 5 in and more; from below, across, from above). A class's planting step:
