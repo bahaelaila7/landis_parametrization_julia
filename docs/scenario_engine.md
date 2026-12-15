@@ -138,7 +138,9 @@ The other harvest generator (CONV C34), beside business as usual; a plan holds o
   after a clearcut, the share planted and the species, by what stood before (softwood / hardwood); 600 trees an acre at 80 % survival (assumed).
 - **`owner: "map"`**: the caller gives each plot its owner class as the plot's `owner` (Forest Explorer reads it from the Forest Service's
   ownership maps: family, corporate, timber investment (corporate about 2022 and TIMO / REIT about 2017), federal, state and local). `federal_class` says which federal rules apply. A plot without a
-  class, or of one the rules do not know, is not cut. The log's `acres_by_owner` holds the acres by class.
+  class, or of one the rules do not know (no owner data, tribal land), takes the rules of the class `unknown`: every owner's plots together,
+  fitted as one class (CONV C34 am. 4); with a rules file that has no such class it is not cut. A warning counts them. `owner: "unknown"`
+  gives every plot those rules. The log's `acres_by_owner` holds the acres by class.
 - **A stand without an inventory record** (a map stand): the plot's own `stand_age` goes before the mean age of its trees, and its
   `planted_chance` (0 to 1) is its chance of being planted: every run draws the stand's origin once from it, the same for a seed and a stand
   whatever the order of the plots, so replicates draw their own (`_unit_planted`, both generators; a plot's `planted` goes before the chance;
@@ -147,7 +149,7 @@ The other harvest generator (CONV C34), beside business as usual; a plan holds o
   seedings on their way are dropped). The HBAD2 and HBAD3P kernels do not take the drawn origin yet (open). With replicates
   the log's `acres_by_rule_at_start` is the runs' mean and `start` is the first run's (`start_of`). Under the survival model with
   `owner: "map"`, a stand whose owner the model does not know (no owner data, tribal) is cut at the model's rates without an owner's
-  effect and counted in a warning; the prescriptions do not cut such stands.
+  effect and counted in a warning; the prescriptions give such stands the rules of their class `unknown`.
   Without either the stand counts as not planted and the planted rules, the most cut, do not reach it. From the vegetation map (standmap G57):
   the age is a bank-weighted mean and too old for young plantations in about half of the cases on held-out plots, so they are clearcut too
   often and thinned too seldom; the chance is honest in total and at each of its levels, and not sharp.
