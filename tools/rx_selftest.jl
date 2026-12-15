@@ -109,6 +109,6 @@ E3 = mk("E", Dict{String,Any}("forest_type" => Dict{String,Any}("in" => Any["unk
 CC = mk("CC", Dict{String,Any}(), Dict{String,Any}("clearcut" => 2.0)); CC["removal"]["clearcut"] = nothing
 TH = mk("TH", Dict{String,Any}(), Dict{String,Any}("thinning" => 0.0)); TH["removal"]["thinning"]["share_of_basal_area"] = 1.5
 check("refused: a forest-type condition that names nothing, a name that is not a forest-type group of the file, two rules of one name, a share over 1 even at a rate of 0",
-      refused(Any[E1, C]) && refused(Any[E2, C]) && !refused(Any[E3, C]) && refused(Any[A, A, C]) && refused(Any[TH]) && length(m.about["rules"]) == 5 && length(raw["forest_types"]) >= 5)
+      refused(Any[E1, C]) && refused(Any[E2, C]) && !refused(Any[E3, C]) && refused(Any[A, A, C]) && refused(Any[TH]) && length(m.about["rules"]) == length(R.RX_OWNERS) == 6 && length(raw["forest_types"]) >= 5)
 check("a clearcut needs no share: it clears the stand", !refused(Any[CC]))
 println("RX_SELFTEST_DONE ", length(fails), " failed"); exit(isempty(fails) ? 0 : 1)

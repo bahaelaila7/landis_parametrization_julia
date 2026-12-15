@@ -8,7 +8,8 @@
 
 const RX_FORMAT = "conv-harvest-rx/2"
 const RX_KINDS = ("clearcut", "thinning", "partial", "other cut")
-const RX_OWNERS = ("family", "corporate", "state and local", "national forest", "other federal")
+const RX_OWNERS = ("family", "corporate", "timber investment", "state and local", "national forest", "other federal")
+const RX_PRIVATE = ("family", "corporate", "timber investment")      # what a plot recorded as private can be (FIADB tells no private class)
 const RX_COLUMNS = ("stand_age", "ba", "qmd", "height", "softwood_share", "dstrb_years", "cut_years")
 const RX_STEP = 5                    # the stand's age is read again every 5 years of a cycle: the rules were fitted on intervals of about that length
 
