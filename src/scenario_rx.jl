@@ -73,7 +73,7 @@ function rx_units(ps::ParamSet, m::RxModel, act, umeta, plots, unit_state, warni
     own in RX_OWNERS || (unknown += 1)
     rsv = x !== nothing && get(x, :reserved, nothing) !== nothing ? Bool(x.reserved) : res == "recorded" ? (r !== nothing && r.reserved) : Bool(res)
     st = x !== nothing && get(x, :state, nothing) !== nothing ? String(x.state) : String(get(act, "state", "unknown"))
-    age = r === nothing ? unit_state[u].mean_age : r.stand_age
+    age = x !== nothing && get(x, :stand_age, nothing) !== nothing ? Float64(x.stand_age) : r === nothing ? unit_state[u].mean_age : r.stand_age      # the caller's own word goes first
     pl = x !== nothing && get(x, :planted, nothing) !== nothing ? Bool(x.planted) : (r !== nothing && r.planted)          # the caller's own word goes first (a unit without a record)
     ft = x !== nothing && get(x, :forest_type, nothing) !== nothing ? String(x.forest_type) : (r === nothing ? "unknown" : r.forest_type)
     (isnan(age) && unit_state[u].ba == 0) && (age = 0.0)                 # bare ground: a stand that starts now

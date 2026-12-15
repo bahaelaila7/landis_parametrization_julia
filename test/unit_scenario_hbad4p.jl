@@ -130,6 +130,9 @@ else
     @test lb["generator"] == "survival model" && length(lb["cycles"]) == 3 && lb["events"] == lb2["events"] && b1.metrics[end].ba == b2.metrics[end].ba
     @test any(w -> occursin("business-as-usual harvest is experimental", w), wb) && all(isfinite(getfield(m, f)) for m in b1.metrics for f in fieldnames(P.SCMetrics))
     @test !isempty(lb["events"]) && sum(m.rem_tcuft for m in b1.metrics) > 0 && b1.metrics[end].ba < runx(Dict{String,Any}("kind" => "harvest", "cycle" => 99, "removal" => Dict("type" => "clearcut")); cycles=3)[1].metrics[end].ba
+    aged(a, v) = (l = Dict{String,Any}(); P.run_scenario(ps, [merge(plots[1], (stand_age=v,))], Dict{String,Any}("cycles" => 1, "period" => 5, "actions" => Any[a]); seed=3, bau_out=l); first(values(l["start"]))["inputs"]["stand_age"])
+    own = first(values(lt["start"]))["inputs"]["stand_age"]
+    @test aged(act(cls(rule("none", Dict{String,Any}()))), 61.5) == 61.5 && aged(bact, 61.5) == 61.5 && isapprox(own, rxs.mean_age; rtol=1e-9) && aged(act(cls(rule("none", Dict{String,Any}()))), nothing) == own   # a stand's given age goes before the mean age of its trees
     println("hbad4p harvest generators: prescriptions' state ", (ba=round(rxs.ba; digits=1), qmd=round(rxs.qmd; digits=2), height=round(rxs.height; digits=1), softwood=round(rxs.softwood_share; digits=3)),
             " | survival model at 40 times its rates: ", [(e["cycle"], e["kind"]) for e in lb["events"]])
   end
