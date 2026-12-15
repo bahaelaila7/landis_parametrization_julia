@@ -124,8 +124,8 @@ not a prescription. **Experimental**: see "Checks" below.
 The other harvest generator (CONV C34), beside business as usual; a plan holds one or the other. Experimental.
 
 ```json
-{"kind":"rx_harvest", "owner":"family|corporate|state and local|national forest|other federal|recorded", "private_class":"family|corporate",
- "reserved":false, "multiplier":1.0, "replicates":1, "state":"Georgia",
+{"kind":"rx_harvest", "owner":"family|corporate|state and local|national forest|other federal|recorded|map", "private_class":"family|corporate",
+ "federal_class":"national forest|other federal", "reserved":false, "multiplier":1.0, "replicates":1, "state":"Georgia",
  "rules": {"family": {"rules":[...], "planting":{...}}}}
 ```
 
@@ -136,6 +136,9 @@ The other harvest generator (CONV C34), beside business as usual; a plan holds o
   forest-type group and State in / not in. Action: per kind (clearcut, thinning, partial, other cut) the per cent of such stands cut in a year and
   what the cutting removes (share of the basal area of the trees of 5 in and more; from below, across, from above). A class's planting step:
   after a clearcut, the share planted and the species, by what stood before (softwood / hardwood); 600 trees an acre at 80 % survival (assumed).
+- **`owner: "map"`**: the caller gives each plot its owner class as the plot's `owner` (Forest Explorer reads it from the Forest Service's
+  ownership map of about 2022: family, corporate, federal, state and local). `federal_class` says which federal rules apply. A plot without a
+  class, or of one the rules do not know, is not cut. The log's `acres_by_owner` holds the acres by class.
 - **`rules`** (optional): a run's own classes in place of the file's (the page's edited rules). A rule whose numbers or conditions differ from
   its `fitted` copy is reported as edited (`model.edited` of the log).
 - **A cycle**: at its start each stand's rule is read (and again every 5 years of the cycle, with the stand older); the stand is cut in the cycle
