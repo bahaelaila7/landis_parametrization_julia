@@ -131,7 +131,7 @@ The other harvest generator (CONV C34), beside business as usual; a plan holds o
  "rules": {"family": {"sets": {"harvest": {"kinds":["clearcut"], "rules":[...], "areas":{"l4":{...}, "site_class":{...}}}, "thinning": {...}}, "planting":{...}}}}
 ```
 
-- **The rules file**: `data/harvest_rx_gafl.json` (a copy of `conv/results/harvest_rx/prescriptions_GAFL.json`, format `conv-harvest-rx/3`, CONV C35; `PAN_RX_RULES`
+- **The rules file**: `data/harvest_rx_gafl.json` (a copy of `conv/results/harvest_rx/prescriptions_GAFL.json`, format `conv-harvest-rx/3`, CONV C35; since C38 am. 4 a cutting is a treatment on record or, where none is on record, cut trees; `PAN_RX_RULES`
   names another). Per owner class two ordered lists of rules: `harvest` (a clearcut) and `thinning` (thinning, partial, other cut).
   **A stand takes the first rule whose conditions it meets in each list** (as LANDIS-II Biomass Harvest: a stand qualifies, then cohorts are
   removed, then it may be planted); a step cuts it once at most, the kind drawn in proportion to the lists' rates. **A list's rates are
