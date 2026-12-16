@@ -1,0 +1,482 @@
+{
+    "made_by": "tools/perseus_scenarios.jl",
+    "source": "aes-gafl-2022",
+    "stands": 2000,
+    "scenarios": {
+        "left alone": {
+            "threat": null,
+            "stands": 2000,
+            "series": {
+                "volume_ft3ac": {
+                    "mean": [
+                        2791.2368275323347,
+                        3313.1602971237994,
+                        3933.3565528392646,
+                        4670.144291931767,
+                        5481.718816115739,
+                        6331.235806802249,
+                        7179.598149655273,
+                        7987.160156506517,
+                        8712.888254042968,
+                        9329.613060232063,
+                        9816.161303761359
+                    ],
+                    "high": [
+                        2791.2368275323347,
+                        3313.1602971237994,
+                        3933.3565528392646,
+                        4670.144291931767,
+                        5481.718816115739,
+                        6331.2358068022495,
+                        7179.598149655272,
+                        7987.160156506517,
+                        8712.888254042968,
+                        9329.613060232063,
+                        9816.161303761359
+                    ],
+                    "low": [
+                        2791.2368275323347,
+                        3313.1602971237994,
+                        3933.3565528392646,
+                        4670.144291931767,
+                        5481.718816115739,
+                        6331.2358068022495,
+                        7179.598149655272,
+                        7987.160156506517,
+                        8712.888254042968,
+                        9329.613060232063,
+                        9816.161303761359
+                    ]
+                },
+                "cut_ft3ac": {
+                    "mean": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ],
+                    "high": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ],
+                    "low": [
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0
+                    ]
+                },
+                "basal_area_95pct_of_stands": {
+                    "mean": [
+                        154.35088985999965,
+                        168.9983816941325,
+                        186.5432255049524,
+                        204.28454989725117,
+                        225.57250001944536,
+                        249.58773239524157,
+                        270.4278897904271,
+                        291.92670702502755,
+                        311.3116087413743,
+                        334.368211136151,
+                        350.64434202516105
+                    ],
+                    "high": [
+                        154.35088985999965,
+                        168.9983816941325,
+                        186.54322550495243,
+                        204.28454989725117,
+                        225.57250001944539,
+                        249.58773239524157,
+                        270.4278897904271,
+                        291.92670702502755,
+                        311.3116087413743,
+                        334.368211136151,
+                        350.6443420251611
+                    ],
+                    "low": [
+                        154.35088985999965,
+                        168.9983816941325,
+                        186.54322550495243,
+                        204.28454989725117,
+                        225.57250001944539,
+                        249.58773239524157,
+                        270.4278897904271,
+                        291.92670702502755,
+                        311.3116087413743,
+                        334.368211136151,
+                        350.6443420251611
+                    ]
+                },
+                "trees_ac": {
+                    "mean": [
+                        586.7250882565859,
+                        631.9476335582726,
+                        646.8002902078067,
+                        644.724382338389,
+                        638.3370277785816,
+                        630.492209299482,
+                        619.4103333236858,
+                        605.5974772237928,
+                        590.1432078441591,
+                        573.9587597500062,
+                        557.7360998893009
+                    ],
+                    "high": [
+                        586.7250882565859,
+                        631.9476335582726,
+                        646.8002902078067,
+                        644.724382338389,
+                        638.3370277785816,
+                        630.492209299482,
+                        619.4103333236858,
+                        605.5974772237928,
+                        590.1432078441591,
+                        573.9587597500062,
+                        557.7360998893009
+                    ],
+                    "low": [
+                        586.7250882565859,
+                        631.9476335582726,
+                        646.8002902078067,
+                        644.724382338389,
+                        638.3370277785816,
+                        630.492209299482,
+                        619.4103333236858,
+                        605.5974772237928,
+                        590.1432078441591,
+                        573.9587597500062,
+                        557.7360998893009
+                    ]
+                },
+                "basal_area_ft2ac": {
+                    "mean": [
+                        99.16794878338061,
+                        114.32000750063109,
+                        132.05329546586842,
+                        150.76739480350307,
+                        169.1121262072185,
+                        186.56767917186616,
+                        202.67649008834357,
+                        216.9903285351439,
+                        229.10727624082324,
+                        238.77269239308157,
+                        245.82698075818635
+                    ],
+                    "high": [
+                        99.16794878338061,
+                        114.32000750063108,
+                        132.05329546586842,
+                        150.76739480350307,
+                        169.1121262072185,
+                        186.56767917186616,
+                        202.67649008834357,
+                        216.99032853514387,
+                        229.10727624082324,
+                        238.77269239308157,
+                        245.82698075818635
+                    ],
+                    "low": [
+                        99.16794878338061,
+                        114.32000750063108,
+                        132.05329546586842,
+                        150.76739480350307,
+                        169.1121262072185,
+                        186.56767917186616,
+                        202.67649008834357,
+                        216.99032853514387,
+                        229.10727624082324,
+                        238.77269239308157,
+                        245.82698075818635
+                    ]
+                },
+                "share_still_forest": {
+                    "mean": [
+                        1,
+                        1,
+                        1,
+                        1,
+                        1,
+                        1,
+                        1,
+                        1,
+                        1,
+                        1,
+                        1
+                    ],
+                    "high": [
+                        1,
+                        1,
+                        1,
+                        1,
+                        1,
+                        1,
+                        1,
+                        1,
+                        1,
+                        1,
+                        1
+                    ],
+                    "low": [
+                        1,
+                        1,
+                        1,
+                        1,
+                        1,
+                        1,
+                        1,
+                        1,
+                        1,
+                        1,
+                        1
+                    ]
+                },
+                "carbon_live_ag": {
+                    "mean": [
+                        64.30525296697503,
+                        75.43569728309207,
+                        89.05754810987851,
+                        105.2350108074907,
+                        123.03054199758309,
+                        141.69091186104478,
+                        160.39099867430426,
+                        178.26217333097148,
+                        194.3801996430819,
+                        208.05358476163005,
+                        218.73350944934646
+                    ],
+                    "high": [
+                        64.30525296697503,
+                        75.43569728309207,
+                        89.05754810987852,
+                        105.2350108074907,
+                        123.03054199758309,
+                        141.69091186104478,
+                        160.39099867430426,
+                        178.2621733309715,
+                        194.3801996430819,
+                        208.05358476163005,
+                        218.73350944934646
+                    ],
+                    "low": [
+                        64.30525296697503,
+                        75.43569728309207,
+                        89.05754810987852,
+                        105.2350108074907,
+                        123.03054199758309,
+                        141.69091186104478,
+                        160.39099867430426,
+                        178.2621733309715,
+                        194.3801996430819,
+                        208.05358476163005,
+                        218.73350944934646
+                    ]
+                },
+                "softwood_share": {
+                    "mean": [
+                        0.40201045777274436,
+                        0.4304951217352169,
+                        0.4611365920211035,
+                        0.4851059383196979,
+                        0.5021750572598073,
+                        0.5139698316292787,
+                        0.5215409400311667,
+                        0.5254215777072246,
+                        0.52587757945884,
+                        0.5231986682592137,
+                        0.5175749606839893
+                    ],
+                    "high": [
+                        0.40201045777274436,
+                        0.430495121735217,
+                        0.4611365920211035,
+                        0.4851059383196979,
+                        0.5021750572598073,
+                        0.5139698316292787,
+                        0.5215409400311667,
+                        0.5254215777072246,
+                        0.52587757945884,
+                        0.5231986682592137,
+                        0.5175749606839893
+                    ],
+                    "low": [
+                        0.40201045777274436,
+                        0.430495121735217,
+                        0.4611365920211035,
+                        0.4851059383196979,
+                        0.5021750572598073,
+                        0.5139698316292787,
+                        0.5215409400311667,
+                        0.5254215777072246,
+                        0.52587757945884,
+                        0.5231986682592137,
+                        0.5175749606839893
+                    ]
+                }
+            },
+            "warnings": [
+                "HBAD4P: this parameter set is a fit that was not accepted as a calibration (its optimizer seeds do not reach the same fit); it is not a calibration. It was fitted to changes over 5 to 10 years; over longer spans its stands grow past the basal area that stands hold (no density ceiling is identified), so read its projections beyond ten years as not valid",
+                "initial vegetation: generative stand cohorts (TreeMap-independent), state of 2025; site class from the location for 2000 of 2000 stands",
+                "HBAD4P: 8 plot(s) have no soil data; their water bucket uses AWC = 100.0 mm"
+            ],
+            "years": [
+                2025,
+                2030,
+                2035,
+                2040,
+                2045,
+                2050,
+                2055,
+                2060,
+                2065,
+                2070,
+                2075
+            ],
+            "replicates": 3,
+            "response": null
+        }
+    },
+    "engine_notes": [
+        "HBAD4P: this parameter set is a fit that was not accepted as a calibration (its optimizer seeds do not reach the same fit); it is not a calibration. It was fitted to changes over 5 to 10 years; over longer spans its stands grow past the basal area that stands hold (no density ceiling is identified), so read its projections beyond ten years as not valid"
+    ],
+    "calibrated": false,
+    "sample": "scenario_sample_13_family.csv",
+    "map_sha256": "74e22e2c2f090967a248a6586c4ba450f5fbd061be77f425a4808ccfd2ae8f86",
+    "made": "2026-12-16T03:41:01.681",
+    "definitions": {
+        "levers": {
+            "threat": {
+                "high": {
+                    "pest": {
+                        "every_cycles": 2,
+                        "species": "PITA,PIEL,PIEC2,PIPA2,_S",
+                        "first_cycle": 1,
+                        "dbh_lo": 5,
+                        "mortality_pct": 40,
+                        "min_host_ba": 120,
+                        "area_pct": 25
+                    },
+                    "climate": {
+                        "baseline": {
+                            "K": 3,
+                            "mode": "forecast",
+                            "T": 30
+                        },
+                        "changes": [
+                            {
+                                "start_year": 2025,
+                                "var": "tmean",
+                                "kind": "add",
+                                "shape": "ramp",
+                                "end_year": 2075,
+                                "value": 3
+                            }
+                        ],
+                        "co2": {
+                            "mode": "ssp585"
+                        }
+                    },
+                    "land_use_change_pct_per_year": 0.3
+                },
+                "low": {
+                    "pest": null,
+                    "climate": null,
+                    "land_use_change_pct_per_year": 0.1
+                }
+            },
+            "response": {
+                "high": {
+                    "share_planted_after_clearcut": 1,
+                    "thinning": {
+                        "residual_ba": 80,
+                        "every_cycles": 1,
+                        "species": "PITA,PIEL,PIEC2,PIPA2,_S",
+                        "rank": "max_biomass",
+                        "first_cycle": 0,
+                        "area_pct": 10
+                    }
+                },
+                "low": {
+                    "share_planted_after_clearcut": 0,
+                    "thinning": null
+                }
+            }
+        },
+        "scenarios": {
+            "Benign Neglect": {
+                "threat": "low",
+                "response": "low"
+            },
+            "reference": {
+                "threat": null,
+                "note": "family owners as on record: the fitted rules and their planting shares, the baseline climate, no pest pulse, no land lost",
+                "response": null
+            },
+            "Managed Adaptation": {
+                "threat": "high",
+                "response": "high"
+            },
+            "Forest Decline": {
+                "threat": "high",
+                "response": "low"
+            },
+            "left alone": {
+                "unmanaged": true,
+                "threat": null,
+                "note": "no cutting, no planting, the baseline climate: what the engine does on its own (the long-run check of landis_hbad4 H34 is read on this run)",
+                "response": null
+            },
+            "Thriving Forests": {
+                "threat": "low",
+                "response": "high"
+            }
+        },
+        "sources": [
+            "https://research.fs.usda.gov/treesearch/44196",
+            "https://academic.oup.com/jof/article/118/1/28/5651349",
+            "https://academic.oup.com/jof/article/113/5/454/4599701",
+            "https://www.fs.usda.gov/foresthealth/technology/pdfs/spb_maps_AllCombined.pdf",
+            "https://tfsweb.tamu.edu/?p=26127",
+            "https://drawdownga.gatech.edu/?p=1140",
+            "https://toolkit.climate.gov/NCA5_Ch22_Southeast"
+        ],
+        "horizon": {
+            "cycles": 10,
+            "period": 5
+        },
+        "what the levers stand for": {
+            "threat: pest": "low: none beyond the mortality the model was fitted with. high: every 10 years an outbreak on pines of 5 in and more (a southern pine beetle's pattern): a quarter of the area is exposed, and the exposed stands that hold 120 ft2/ac of pine and more lose 40 % of those trees (the Forest Service's guidance: stands above 120 ft2/ac are the ones to thin, to below 80; its risk map calls a loss of 25 % and more of the host's basal area high hazard). Dead trees are not harvested.",
+            "response: thinning": "high: every 5 years the densest tenth of the area has its pines thinned from below to 80 ft2/ac of basal area (the guidance above; it also takes the stand out of the pest's reach); low: none beyond the fitted rules.",
+            "threat: land-use change": "the share of the forest land that leaves forest every year (development): 0.1 % low, 0.3 % high. The Southern Forest Futures Project gives 7 to 13 % of the South's forest lost from 1997 to 2060 (0.11 to 0.22 % a year), 21 % in the Piedmont under its highest forecast (0.37 % a year).",
+            "response: planting": "the share of clearcuts planted afterwards. Family owners on record (FIA, Georgia + Florida): 59 % after softwood, 19 % after hardwood stands; low: none (left to seed in); high: all.",
+            "threat: climate": "low: the baseline climate (the observed record carried forward without a trend, CO2 held). high: a mean temperature 3 C above the baseline by 2075, reached in a straight line from 2025, CO2 on the SSP5-8.5 path; precipitation as the baseline (the projections for Georgia do not agree on less rain: the Fifth National Climate Assessment's models lean to more, in heavier events). The 3 C is an assumption of the scenario, not a reading of a projection.",
+            "all four": "cutting follows the harvest prescriptions fitted to FIA remeasurements for family owners (CONV C35), at their fitted rates."
+        },
+        "about": "Scenario definitions for the four futures of the PERSEUS manuscript (Threat x Response, each split at its median), read as levers of the HBAD4P+S engine on Georgia's family-owned forest land. Every number below is an ASSUMPTION of a scenario, written here so it can be changed; none is a forecast. tools/perseus_scenarios.jl runs them.",
+        "replicates": 3
+    },
+    "params": "preview_h32s1.yaml",
+    "reading": "means per acre of the land that is forest at the start; a stand that left forest counts as zero"
+}

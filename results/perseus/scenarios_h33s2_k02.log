@@ -1,0 +1,17 @@
+┌ Info: HBAD priors: 21 species; translation exact=21 group-fallback=0; priors exact=21 group-fallback=0
+│   priors_csv = "/workspace/landis_fe/results/hbad/priors.csv"
+└   coefs_csv = "/workspace/landis_fe/results/hbad/translation_coefs.csv"
+┌ Info: HBAD sanity guard: mortality block replaced by group row for
+│   guard_m =
+│    1-element Vector{Pair{String, String}}:
+└     "PIPA2" => "_S"
+┌ Info: HBAD species -> keys
+└   mapping = "ACRU=>t:ACRU/p:ACRU  CAGL8=>t:CAGL8/p:CAGL8  LIST2=>t:LIST2/p:LIST2  LITU=>t:LITU/p:LITU  MAVI2=>t:MAVI2/p:MAVI2  NYBI=>t:NYBI/p:NYBI  NYSY=>t:NYSY/p:NYSY  OXAR=>t:OXAR/p:OXAR  PIEC2=>t:PIEC2/p:PIEC2  PIEL=>t:PIEL/p:PIEL  PIPA2=>t:PIPA2/p:PIPA2  PITA=>t:PITA/p:PITA  QUAL=>t:QUAL/p:QUAL  QUFA=>t:QUFA/p:QUFA  QULA3=>t:QULA3/p:QULA3  QUNI=>t:QUNI/p:QUNI  QUPR2=>t:QUPR2/p:QUPR2  QUVI=>t:QUVI/p:QUVI  TAAS=>t:TAAS/p:TAAS  _H=>t:_H/p:_H  _S=>t:_S/p:_S"
+Benign Neglect       | 2025 -> 2075: basal area 99.2 -> 149.7 ft2/ac | volume 2792 -> 4505 ft3/ac | cut a year 66.5 ft3/ac | 95 % of stands 227.4 | softwood share 0.4 -> 0.49 | still forest 0.948
+reference            | 2025 -> 2075: basal area 99.2 -> 151.6 ft2/ac | volume 2792 -> 4556 ft3/ac | cut a year 75.9 ft3/ac | 95 % of stands 225.5 | softwood share 0.4 -> 0.49 | still forest 1.0
+Managed Adaptation   | 2025 -> 2075: basal area 99.2 -> 120.0 ft2/ac | volume 2792 -> 3718 ft3/ac | cut a year 86.7 ft3/ac | 95 % of stands 224.1 | softwood share 0.4 -> 0.47 | still forest 0.851
+Forest Decline       | 2025 -> 2075: basal area 99.2 -> 138.8 ft2/ac | volume 2792 -> 4291 ft3/ac | cut a year 64.9 ft3/ac | 95 % of stands 228.9 | softwood share 0.4 -> 0.47 | still forest 0.851
+left alone           | 2025 -> 2075: basal area 99.2 -> 211.2 ft2/ac | volume 2792 -> 7879 ft3/ac | cut a year 0.0 ft3/ac | 95 % of stands 237.9 | softwood share 0.4 -> 0.47 | still forest 1.0
+Thriving Forests     | 2025 -> 2075: basal area 99.2 -> 127.7 ft2/ac | volume 2792 -> 3822 ft3/ac | cut a year 86.0 ft3/ac | 95 % of stands 212.5 | softwood share 0.4 -> 0.48 | still forest 0.948
+PERSEUS_DONE results/perseus/scenarios_h33s2_k02.json
+EXIT 0 after 1463 s
