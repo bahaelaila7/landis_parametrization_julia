@@ -190,22 +190,22 @@ _h4_soft(ps::ParamSet, key::AbstractString) = key == "_S" ? true : key == "_H" ?
 
 """The stand as the harvest generators read it, from the stand table (a cohort = a cell, key x class; the trees "of 5 in and more" are the cells whose
 mean diameter is 5 in and more, as the other engines' cohorts): `form = :rx` the prescriptions' columns (`_rx_state`: the height is weighted by basal
-area), `form = :bau` the survival model's (`_bau_state`: the height 80 % of those trees are below). Basal area ft2/ac, diameters in, heights ft."""
+area), `form = :bau` the survival model's (`_bau_state`: the height 80 % of those trees are below; and the same three of the trees of 1 in and more, `bau_all_trees`). Basal area ft2/ac, diameters in, heights ft."""
 function _h4_harvest_state(ps::ParamSet, st::H4Stand, form::Symbol)
-  set = ps.params.h4; ba = 0.0; aw = 0.0; T = Float64[]; D = Float64[]; Hh = Float64[]; S = Bool[]; G = String[]
+  set = ps.params.h4; ba = 0.0; aw = 0.0; T = Float64[]; D = Float64[]; Hh = Float64[]; S = Bool[]; G = String[]; A = Tuple{Float64,Float64,Float64,Bool}[]
   for ((k, j), (n, dq, h, a)) in _h4_cells(set, st)
-    b = pi / 4 * (dq / 100)^2 * n; ba += b; aw += b * a
+    b = pi / 4 * (dq / 100)^2 * n; ba += b; aw += b * a; dq >= 2.54 && push!(A, (n, dq, h, _h4_soft(ps, set.keys[k])))
     dq >= 12.7 && (push!(T, n); push!(D, dq); push!(Hh, h); push!(S, _h4_soft(ps, set.keys[k])); push!(G, bau_group(get(ps.spcd, set.keys[k], 0), S[end])))
   end
   mean_age = ba > 0 ? aw / ba : NaN; baf = ba * SC_M2HA_TO_FT2AC
   if isempty(T)
     return form === :rx ? (ba=baf, qmd=0.0, height=0.0, softwood_share=0.0, big_ba=0.0, mean_age=mean_age) :
-                          (ba=baf, tree_dia=NaN, tree_height=NaN, softwood_share=NaN, big_ba=0.0, mean_age=mean_age, bau_leading(G, T, Hh, 0.0)...)
+                          (ba=baf, tree_dia=NaN, tree_height=NaN, softwood_share=NaN, big_ba=0.0, mean_age=mean_age, bau_all_trees(A)..., bau_leading(G, T, Hh, 0.0)...)
   end
   w = T .* D .^ 2; big = sum(pi / 4 .* (D ./ 100) .^ 2 .* T) * SC_M2HA_TO_FT2AC; qmd = sqrt(sum(w) / sum(T)) / 2.54; soft = sum(w[S]) / sum(w)
   form === :rx && return (ba=baf, qmd=qmd, height=sum(w .* Hh) / sum(w) * 3.280839895, softwood_share=soft, big_ba=big, mean_age=mean_age)
   order = sortperm(Hh); cum = cumsum(T[order]) ./ sum(T); h80 = Hh[order[something(findfirst(>=(0.8 - 1e-12), cum), length(order))]]
-  (ba=baf, tree_dia=qmd, tree_height=h80 * 3.280839895, softwood_share=soft, big_ba=big, mean_age=mean_age, bau_leading(G, w, Hh .* 3.280839895, baf)...)
+  (ba=baf, tree_dia=qmd, tree_height=h80 * 3.280839895, softwood_share=soft, big_ba=big, mean_age=mean_age, bau_all_trees(A)..., bau_leading(G, w, Hh .* 3.280839895, baf)...)
 end
 
 # HBAD4P+S (landis_hbad4 docs/hbad4p_decisions.md, H30): a planting is a seeding EVENT. The trees are in the 1-inch class H4_PLANT_LAG years after it

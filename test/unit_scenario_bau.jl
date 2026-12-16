@@ -44,9 +44,18 @@ end
   withenv("PAN_BAU_MODEL" => nothing) do
     @test P.bau_model_path([at(32.5, -83.5), at(28.0, -81.5), at(NaN, NaN)]) == P.BAU_GAFL       # Georgia, Florida, no place given
     @test P.bau_model_path([at(32.5, -83.5), at(32.5, -87.0)]) == P.BAU_R4                        # one stand in Alabama
+    @test all(p -> P.bau_model_path([at(p...)]) == P.BAU_R4, ((33.56, -81.72), (34.85, -82.4), (32.6, -85.4), (31.0, -88.0)))       # Aiken and Greenville in South Carolina, Auburn and the south-west of Alabama
+    @test all(p -> P.bau_model_path([at(p...)]) == P.BAU_GAFL, ((33.45, -82.1), (31.2, -81.6), (34.8, -85.4), (30.5, -87.2), (25.4, -80.7)))      # Augusta, Brunswick, the north-west of Georgia, Pensacola, the Everglades
   end
   @test [P.bau_group(c, s) for (c, s) in ((131, true), (111, true), (121, true), (110, true), (802, false), (611, false), (316, false), (-1, true), (-2, false))] ==
         ["loblolly pine", "slash pine", "longleaf pine", "other softwood", "oak", "sweetgum", "other hardwood", "other softwood", "other hardwood"]
+  @test [P.bau_group_sym(0, false, s) for s in ("_GRP_28_LST", "_GRP_25_HST", "_GRP_41_HST", "_GRP_3_LST", "_H_LST")] == ["oak", "oak", "other hardwood", "other hardwood", "other hardwood"] && P.bau_group_sym(0, true, "_GRP_3_LST") == "other softwood" && P.bau_group_sym(131, true, "PITA") == "loblolly pine"
+  a = P.bau_all_trees([(1000.0, 5.0, 4.0, false), (100.0, 30.0, 20.0, true), (50.0, 25.0, 15.0, false)])          # basal area in proportion 25000 : 90000 : 31250, from the lowest 25000, 56250, 146250
+  @test a.all_dia ≈ sqrt(146250 / 1150) / 2.54 && a.all_height ≈ 20 * 3.280839895 && a.all_softwood ≈ 90 / 146.25 && all(isnan, values(P.bau_all_trees(Tuple{Float64,Float64,Float64,Bool}[])))
+  let m4 = P.load_bau_model(P.BAU_R4), s = (ba=1.0, tree_dia=9.0, tree_height=60.0, softwood_share=0.9, all_dia=3.0, all_height=50.0, all_softwood=0.5, leading="oak", leading_share=1.0, leading_ba=1.0, leading_height=1.0)
+    b = P.BauUnit(20.0, 0, false, "x", false, false, "private", false, 4.0, 32.0, -83.0, "unknown"); @test P._bau_inputs(GAFL, b, s)["tree_dia"] == 3.0 && P._bau_inputs(GAFL, b, s)["tree_height"] == 50.0 && P._bau_inputs(GAFL, b, s)["softwood_share"] == 0.5 && P._bau_inputs(m4, b, s)["tree_dia"] == 9.0 && P._bau_inputs(m4, b, s)["softwood_share"] == 0.9
+  end
+  let k = GAFL.kinds["clearcut"]; @test P.bau_year(k, 2015, "recent", log(2)) ≈ P.bau_year(k, 2015, "recent", 0.0) + log(2); end      # the multiplier scales the fitted calendar years too
   l = P.bau_leading(["oak", "loblolly pine", "oak"], [10.0, 30.0, 25.0], [40.0, 70.0, 60.0], 130.0)
   @test l.leading == "oak" && l.leading_share ≈ 35 / 65 && l.leading_ba ≈ 70.0 && l.leading_height ≈ (400 + 1500) / 35
   @test P.bau_leading(["oak", "loblolly pine"], [5.0, 5.0], [40.0, 70.0], 10.0).leading == "loblolly pine"      # a tie: the first of the groups' order

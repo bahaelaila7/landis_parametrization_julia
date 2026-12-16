@@ -640,6 +640,7 @@ function run_scenario(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=
                     merge(Dict{String,Any}(String(k) => v for (k, v) in pairs(start[u])), Dict{String,Any}("stand_age" => bunits[u].age, "forest_type" => bunits[u].forest_type,
                           "planted" => bunits[u].planted, "owner" => bunits[u].owner, "site_class" => bunits[u].site_class))) for u in 1:nu])
     push!(warnings, bau_said(bau.model))
+    period > 6 && push!(warnings, "business-as-usual harvest: a stand is cut once a cycle at most, and the model was fitted on intervals of about five years; cycles of $(period) years cut fewer stands than five-year cycles")
     SP === PnETPlugin.PnET && push!(warnings, "business-as-usual harvest with PnET-Succession: this engine has no establishment, so a clearcut stand that is not planted stays empty")
   end
   function manage!(c)

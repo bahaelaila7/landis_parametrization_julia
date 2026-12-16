@@ -84,12 +84,14 @@ not a prescription. **Experimental**: see "Checks" below.
 ```
 - **Two model files (2026-12-16, `conv/DECISIONS.md` C42).** A run whose stands all lie in Georgia or Florida (a stand without a place counts as there)
   uses `data/bau_harvest_gafl.json` (a copy of `conv/results/survival_sim_gafl.json`, `conv/tools/export_survival_joint.py`): **four** kinds of cutting
-  (clearcut, thinning, partial, other cut) fitted together; cut trees without a treatment on record count as cuttings; added inputs: the leading species
+  (clearcut, thinning, partial, other cut) fitted together; cut trees without a treatment on record count as cuttings; its diameter, height and softwood share are those of the trees of **1 inch and more** (`bau_all_trees`; the eight
+  States' file: 5 inches and more); added inputs: the leading species
   group of the trees of 5 inches and more, its share, basal area and height, from the cohorts. A thinning, partial or other cut takes one of ten equally
   likely shares of the basal area and picks the trees by the prescriptions' table of the stand's owner class (family, corporate, timber investment kept
   apart here; land known only as private: the table of every owner together). Any other run uses the eight States' file, described from here on; the run's
   warnings and log name the model used. Held-out readings are made without a growth model (`conv/tools/survival_joint.py`); `tools/bau_verify.jl` reads the
-  eight States' file only.
+  eight States' file only; `tools/bau_inputs_gafl.jl` checks this file's inputs against the fit's own table (722 visits: the chance of any cutting in five years, correlation 0.99, mean 0.96 of the inventory's). A species a parameter set lumps
+  (`_H`, `_S`) leads as other hardwood or other softwood: with the 12-species eight-State sets the leading group is the inventory's in 74 % of the stands. Where a stand lies is read from the two States' outline (`data/gafl_outline.json`).
 - **The model file**: `data/bau_harvest_r4.json` (a copy of `conv/results/survival_sim_r4.json`; `PAN_BAU_MODEL` names another). For each of
   three kinds of cutting (clearcut, thinning, other cutting) the log yearly rate of a stand is a sum of tables: level + age + basal area +
   the trees' diameter, height and softwood share + site class + forest type group, planted, cut before, disturbed before + owner, reserved +
