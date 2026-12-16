@@ -493,7 +493,7 @@ function _plan_events(plan, cycles::Int)
     d = Dict{String,Any}(String(k) => v for (k, v) in pairs(a)); kind = String(get(d, "kind", "grow"))
     kind == "grow" && continue
     c0 = Int(get(d, "cycle", 1)); rep = Int(something(get(d, "repeat_every", 0), 0))
-    cs = rep > 0 ? collect(c0:rep:cycles) : [c0]
+    cs = rep > 0 ? collect(c0:rep:min(cycles, Int(something(get(d, "until_cycle", nothing), cycles)))) : [c0]      # (until_cycle: the last cycle a repeated action runs at; the default is the last row)
     kind in ("bau_harvest", "rx_harvest", "land_use_change") && (cs = collect(0:(cycles - 1)))      # business as usual, the prescriptions and the loss of forest land act at the start of every cycle (scenario_bau.jl, scenario_rx.jl, scenario_hbad4p.jl)
     if kind == "thin"   # FE/FVS thin → removal to a residual BA/TPA/SDI
       m = uppercase(String(get(d, "metric", "BA"))); tgt = Float64(get(d, "target", 0.0))
@@ -644,7 +644,7 @@ function run_scenario(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=
       if kind == "plant"
         _plant_all!(ps, pc, soa, collect(1:soa.n), act, warnings)
       elseif kind == "harvest"
-        sel_units = _select_stands(ps, soa, unit_sites, act, acr, seed + c)
+        sel_units = _select_stands(ps, soa, unit_sites, act, acr, Int(hash((Int(seed), c)) % 2_000_000_011))      # (the seed and the cycle apart: seed + c gave one replicate's cycle 3 the random stands of another's cycle 1)
         spf = _sel_species(get(get(act, "selection", Dict()), "species", "all"))
         ok(sp) = spf === nothing || uppercase(sp) in spf || any(s -> get(ps.meta.species_map, s, "") == sp, spf)
         for u in sel_units

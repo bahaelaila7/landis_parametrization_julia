@@ -22,6 +22,7 @@ struct HBAD4PSet
   keys::Vector{String}; P::Vector{H4.SpP4}; G::H4.GlobP4; lanemode::Symbol
   wn_median::Float64; t_median::Float64      # train medians: the water normal and the temperature of a stand without a climate
   calibrated::Bool; l3::Set{String}
+  ceiling::Float64                           # a ceiling on a stand's density index (metric SDI) for the self-thinning (landis_hbad4 H34); Inf = none (the fit alone)
 end
 
 _hbad4p_yaml(text::AbstractString) = occursin(r"^\s*plugin:\s*\"?hbad4p\"?\s*$"m, text)
@@ -33,11 +34,14 @@ function _hbad4p_paramset(text::AbstractString, scen::ScenarioConfig)
   rows = doc["keys"]; keys_ = String[String(r["name"]) for r in rows]; allunique(keys_) || error("hbad4p roster: a key is listed twice")
   need(d, f, what) = haskey(d, String(f)) ? Float64(d[String(f)]) : error("hbad4p roster: $what has no value for $(f)")
   P = [H4.SpP4((need(r, f, "key $(r["name"])") for f in fieldnames(H4.SpP4))...) for r in rows]
-  G = H4.GlobP4((need(doc["global"], f, "global") for f in fieldnames(H4.GlobP4))...)
+  later = (:βS, :βSm)                                                    # the site term (H32): a roster written before it has none, and runs without it (0)
+  G = H4.GlobP4(((f in later && !haskey(doc["global"], String(f))) ? 0.0 : need(doc["global"], f, "global") for f in fieldnames(H4.GlobP4))...)
   ("_S" in keys_ && "_H" in keys_) || error("hbad4p roster: the group keys _S and _H are needed (every species without its own key goes to one of them)")
   w = something(get(doc, "water", nothing), Dict()); region = get(h, "region", Dict())
   set = HBAD4PSet(keys_, P, G, Symbol(String(get(doc, "lanes", "sym"))), Float64(get(w, "wn_median", 0.9)), Float64(get(w, "t_median", 18.0)),
-                  Bool(get(h, "calibrated", false)), Set(String.(string.(get(region, "l3", String[])))))
+                  Bool(get(h, "calibrated", false)), Set(String.(string.(get(region, "l3", String[])))),
+                  (c = get(something(get(doc, "density_ceiling", nothing), Dict()), "sdi", nothing); c === nothing ? Inf : Float64(c)))
+  set.ceiling > 0 || error("hbad4p roster: density_ceiling.sdi is $(set.ceiling): not a density")
   H4.lanes(set.lanemode)                                                   # (an unknown lane mode fails here)
   warnings = String[]
   set.calibrated || push!(warnings, Bool(get(h, "fitted", false)) ?
@@ -252,9 +256,13 @@ function _h4_climate(ps::ParamSet, meta, cycles::Int, period::Int, climate, warn
   W, Wn, T, C
 end
 
+"""The site covariate of the kernel's site term (H32) for FIA's site productivity class: ln of the class's middle over class 5's (cubic feet an acre a
+year: landis_hbad4 tools/hbad4/site_table.py, the same numbers); 0 for class 5 and where the class is not known."""
+h4_site_q(class::Integer) = 1 <= class <= 7 ? log((250.0, 195.0, 142.0, 102.0, 67.0, 35.0, 10.0)[class] / 67.0) : 0.0
+
 """Grow every stand `years` years with the kernel's annual step (threaded over the stands). A seed source of a key at the start of the call: at least the
 kernel's SEED_MIN trees / ha of 12.7 cm and more (the fit's rule was a tree of that size on the plot at the first visit)."""
-function _h4_grow!(set::HBAD4PSet, P::Vector{H4.SpP4}, tabs, stands::Vector{H4Stand}, years::Int, W, Wn, T, C)
+function _h4_grow!(set::HBAD4PSet, P::Vector{H4.SpP4}, tabs, stands::Vector{H4Stand}, years::Int, W, Wn, T, C; Q=zeros(length(stands)))
   ns = length(stands); nk = length(set.keys); nc = _h4_ncell(set); lz, lw = H4.lanes(set.lanemode)
   off = [1 + (s - 1) * nc for s in 1:ns+1]
   sp = Int32[k for _ in 1:ns for k in 1:nk for _ in 1:H4.NCLS for _ in 1:H4.NL]; cl = Int8[j for _ in 1:ns for _ in 1:nk for j in 1:H4.NCLS for _ in 1:H4.NL]
@@ -269,7 +277,7 @@ function _h4_grow!(set::HBAD4PSet, P::Vector{H4.SpP4}, tabs, stands::Vector{H4St
     end
     for k in 1:nk; seed0[k, s] = big[k] >= H4.SEED_MIN; end
   end
-  S = H4.make_sites4(off, nk, sp, cl, ln, at0, H0, A0, fill(years, ns), zeros(ns), Bool[st.planted for st in stands], W, Wn, T, C, seed0, lz, lw)
+  S = H4.make_sites4(off, nk, sp, cl, ln, at0, H0, A0, fill(years, ns), zeros(ns), Bool[st.planted for st in stands], W, Wn, T, C, seed0, lz, lw; Q=Q, cap=fill(set.ceiling, ns))
   XS = [H4.Scratch(nc) for _ in 1:Threads.maxthreadid()]
   Threads.@threads :static for s in 1:ns
     X = XS[Threads.threadid()]; H4.load_site!(S, X, s)
@@ -313,17 +321,31 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
   tabs = H4.Tabs(P, set.G); events = _plan_events(plan, cycles); acr = [acres[m.cn] for m in meta]
   mets = [SCMetrics[] for _ in 1:nu]; dists = [Dict{Int,Dict{Tuple{Int16,Int},NTuple{2,Float64}}}() for _ in 1:nu]; rem = [zeros(3) for _ in 1:nu]
   y0 = [Dates.year(m.measdate) for m in meta]
-  function selected(act, sms, c)                                            # the stands a harvest applies to (`_select_stands`)
+  Qs = [h4_site_q(Int(m.siteclcd)) for m in meta]                              # the site term's covariate, from each stand's site class (0: none known)
+  gone = zeros(Int, nu)                                                      # the year a stand left forest in this run (`land_use_change`; 0: it has not): from then on no trees, no recruits, no cutting, no planting
+  # The basal area (ft2/ac) a stand holds NOW of the trees an action selects (its species and its diameter range): the host of a pest, the pines of a thinning.
+  function host_ba(act, u)
+    sl = get(act, "selection", Dict{String,Any}()); spf = _sel_species(get(sl, "species", "all"))
+    dlo = Float64(get(sl, "dbh_lo", get(act, "dbh_lo", 0.0))); dhi = Float64(get(sl, "dbh_hi", get(act, "dbh_hi", 999.0)))
+    hs = get(something(get(act, "stands", nothing), Dict()), "host_species", nothing); hs === nothing || (spf = _sel_species(hs))      # the host named apart from the trees the action takes
+    hit(key) = spf === nothing || any(x -> set.keys[_h4_key(ps, x)] == key, spf)
+    sum((pi / 4 * (dq / 100)^2 * n for ((k, _), (n, dq, _, _)) in _h4_cells(set, stands[u]) if hit(set.keys[k]) && dlo <= dq / 2.54 <= dhi); init=0.0) * SC_M2HA_TO_FT2AC
+  end
+  # The stands an action applies to (`_select_stands`), of those still forest. `stands.min_host_ba`: only stands that hold now at least this basal area of
+  # the selected trees (a stand cut earlier in the cycle no longer does). `stands.area_pct`: the share of the area taken in the order of `rank`: of ALL the
+  # area (the default: a capacity), or with `stands.area_pct_of` = "eligible" of the area of the stands that pass (a share of the susceptible stands).
+  function selected(act, sms, c)
     sd = Dict{String,Any}(String(k) => v for (k, v) in pairs(something(get(act, "stands", nothing), Dict())))
-    rank = String(get(sd, "rank", "all")); pct = Float64(get(sd, "area_pct", 100.0)); ids = collect(1:nu)
+    rank = String(get(sd, "rank", "all")); pct = Float64(get(sd, "area_pct", 100.0)); floor = Float64(get(sd, "min_host_ba", 0.0))
+    of = String(get(sd, "area_pct_of", "all")); of in ("all", "eligible") || error("stands.area_pct_of is \"$of\": all or eligible")
+    ids = [u for u in 1:nu if gone[u] == 0 && (floor <= 0 || host_ba(act, u) >= floor)]
     rank == "all" && pct >= 100 && return ids
-    score(u) = rank == "max_biomass" ? sms[u].agb : rank == "oldest" ? sms[u].age : Float64(hash((seed + c, meta[u].plot_id)) % 1_000_000)
-    target = pct / 100 * sum(acr); out = Int[]; got = 0.0
+    score(u) = rank == "max_biomass" ? sms[u].agb : rank == "oldest" ? sms[u].age : Float64(hash((Int(seed), c, meta[u].plot_id, :stands)) % 1_000_000)      # (the seed and the cycle apart: seed + c gave one replicate's cycle 3 the stands of another's cycle 1)
+    target = pct / 100 * (of == "eligible" ? sum(acr[ids]; init=0.0) : sum(acr)); out = Int[]; got = 0.0
     for u in sort(ids; by=score, rev=true); got >= target && break; push!(out, u); got += acr[u]; end
     out
   end
   pending = [Tuple{Int,String,Float64}[] for _ in 1:nu]                       # seedings on their way: (years until the trees are at 1 in, species, trees/ac then)
-  gone = zeros(Int, nu)                                                      # the year a stand left forest in this run (`land_use_change`; 0: it has not): from then on no trees, no recruits, no cutting, no planting
   symof = Dict(v => k for (k, v) in ps.spcd)
   function plant!(units, act)                                                # HBAD4P+S: the seeding event (see H4_PLANT_LAG)
     syms = [uppercase(strip(x)) for x in split(String(something(get(act, "species", ""), "")), ',') if !isempty(strip(x))]
@@ -352,7 +374,7 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
     left = period
     while left > 0
       due = minimum((p[1] for u in 1:nu for p in pending[u]); init=left); step = min(left, due)
-      _h4_grow!(set, P, tabs, stands, step, [W[u][c] for u in 1:nu], Wn, [T[u][c] for u in 1:nu], [C[u][c] for u in 1:nu]); left -= step
+      _h4_grow!(set, P, tabs, stands, step, [W[u][c] for u in 1:nu], Wn, [T[u][c] for u in 1:nu], [C[u][c] for u in 1:nu]; Q=Qs); left -= step
       for u in 1:nu; gone[u] > 0 && empty!(stands[u].atoms); end            # land that left forest grows no trees (the kernel's recruits there are dropped)
       for u in 1:nu
         isempty(pending[u]) && continue
@@ -403,7 +425,7 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
       elseif kind == "harvest"
         spf = _sel_species(get(get(act, "selection", Dict()), "species", "all"))
         ok(key) = spf === nothing || any(s -> set.keys[_h4_key(ps, s)] == key, spf)
-        us = [u for u in selected(act, sms, c) if gone[u] == 0]
+        us = selected(act, sms, c)
         for u in us; r3 = _h4_remove!(ps, stands[u], act, ok); rem[u] .+= r3; cleared!(u, act, r3); end
         pa = get(act, "plant_after", nothing)
         pa === nothing || plant!(us, Dict{String,Any}(String(k) => v for (k, v) in pairs(pa)))
@@ -412,7 +434,7 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
         spf = _sel_species(get(get(act, "selection", Dict()), "species", "all"))
         hit(key) = spf === nothing || any(s -> set.keys[_h4_key(ps, s)] == key, spf)
         kill = merge(Dict{String,Any}(String(k) => v for (k, v) in pairs(act)), Dict{String,Any}("removal" => Dict{String,Any}("type" => "percent_biomass", "value" => share)))
-        for u in selected(act, sms, c); gone[u] == 0 && _h4_remove!(ps, stands[u], kill, hit); end
+        for u in selected(act, sms, c); _h4_remove!(ps, stands[u], kill, hit); end      # (stands.min_host_ba: only stands that hold that much of the selected trees: a pest's hazard grows with its host's density)
       elseif kind == "land_use_change"                         # forest land lost: each stand still forest leaves it with the chance of the cycle's years at the yearly rate; its trees go with it (not counted as a harvest)
         c < cycles || continue                                 # nothing follows the last row
         rate = Float64(get(act, "rate_pct_per_year", NaN)); 0 <= rate <= 100 || error("land_use_change: rate_pct_per_year must be between 0 and 100")
