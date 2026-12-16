@@ -104,8 +104,11 @@ end
 
 const BAU_R4 = normpath(joinpath(@__DIR__, "..", "data", "bau_harvest_r4.json"))
 const BAU_GAFL = normpath(joinpath(@__DIR__, "..", "data", "bau_harvest_gafl.json"))
-const BAU_COVERS = ((24.4, 31.0, -87.64, -79.97), (30.3, 35.01, -85.61, -80.84))      # Florida, Georgia: lat from, to, lon from, to (boxes; the file's `covers`)
-bau_covered(lat, lon) = isnan(lat) || isnan(lon) || any(b -> b[1] <= lat <= b[2] && b[3] <= lon <= b[4], BAU_COVERS)
+include_dependency(normpath(joinpath(@__DIR__, "..", "data", "gafl_outline.json")))
+const BAU_OUTLINE = [[(Float64(p[1]), Float64(p[2])) for p in r] for r in JSON3.read(read(normpath(joinpath(@__DIR__, "..", "data", "gafl_outline.json")), String))["rings"]]      # Georgia and Florida (tools/make_gafl_outline.py): rings of (lon, lat)
+"Inside a ring: an odd number of its sides lie to the right of the point."
+_bau_inside(r, lon, lat) = (c = false; for i in eachindex(r); (x1, y1), (x2, y2) = r[i], r[i == lastindex(r) ? firstindex(r) : i + 1]; ((y1 > lat) != (y2 > lat)) && lon < x1 + (lat - y1) / (y2 - y1) * (x2 - x1) && (c = !c); end; c)
+bau_covered(lat, lon) = isnan(lat) || isnan(lon) || any(r -> _bau_inside(r, lon, lat), BAU_OUTLINE)
 
 "The model file of a run: the one named by PAN_BAU_MODEL; else Georgia and Florida's where every unit lies there (a unit without a place counts as there), else the eight States'."
 function bau_model_path(units=nothing)
@@ -128,7 +131,7 @@ function bau_said(m::BauModel)
     return base * "; the model of the eight States, as a stand of this run lies outside Georgia and Florida or the run names it" * (isempty(v) ? "" : "; " * v)
   end
   h = m.about["held_out"]; r(k) = haskey(h, k) ? string(round(h[k]; digits=2)) : "?"
-  base * "; on held-out plots it expects $(r("any cutting, shared held-out plots")) cuttings for each one recorded, on the years after 2017 $(r("any cutting, forward in time"))"
+  base * "; on held-out plots it expects $(r("any cutting, shared held-out plots")) cuttings for each one recorded, on the years after 2017 $(r("any cutting, forward in time")) (thinnings $(r("thinning, forward in time"))): too many"
 end
 
 "What tools/bau_verify.jl found for this model file (results/bau_verify.json), in a few words; \"\" when it was not run for this file."
@@ -183,7 +186,7 @@ end
 function bau_year(k::BauKind, year::Union{Nothing,Int}, level::AbstractString, logmult::Float64)
   last = k.year_first + length(k.year_effect) - 1
   (year === nothing || year > last) && return (level == "long_run" ? k.year_long_run : k.year_recent) + logmult
-  k.year_effect[max(year, k.year_first) - k.year_first + 1]
+  k.year_effect[max(year, k.year_first) - k.year_first + 1] + logmult
 end
 
 bau_log_rate(k::BauKind, x::AbstractDict, age::Float64, year::Int) = bau_static(k, x) + _bau_along(k.age, age) + bau_year(k, year, "recent", 0.0)
@@ -210,6 +213,9 @@ end
 const BAU_GROUPS = ("loblolly pine", "slash pine", "longleaf pine", "other softwood", "oak", "sweetgum", "other hardwood")      # as conv/python/harvest_rx.py GROUPS; a tie goes to the first
 const BAU_GROUP_OF = Dict(131 => "loblolly pine", 111 => "slash pine", 121 => "longleaf pine", 611 => "sweetgum")
 const BAU_OAKS = (800, 899)
+"The oaks among the cohort engines' lumps: FIA's species groups 25 to 28 (`_GRP_28_LST`, ...). Oaks inside a wider lump (`_H_...`) cannot be told: other hardwood."
+bau_group_sym(code::Integer, soft::Bool, sym::AbstractString) = (m = match(r"^_GRP_(\d+)", sym); m !== nothing && 25 <= parse(Int, m[1]) <= 28 ? "oak" : bau_group(code, soft))
+
 "A species' group: `code` its FIA code (0 or less: a lump of species, known only as softwood or hardwood)."
 bau_group(code::Integer, soft::Bool) = haskey(BAU_GROUP_OF, code) ? BAU_GROUP_OF[code] : soft ? "other softwood" : BAU_OAKS[1] <= code <= BAU_OAKS[2] ? "oak" : "other hardwood"
 
@@ -223,24 +229,33 @@ end
 _bau_soft(ps::ParamSet, sym::AbstractString) =
   startswith(sym, "_GRP_") ? (something(tryparse(Int, split(sym, '_')[3]), 99) <= 24) : _gen_grp(ps.scen, sym) == "S"
 
+"""What the Georgia and Florida file's fit read of a stand's trees of 1 inch and more (conv, the notebook's definitions; the eight States' file reads those of 5 inches and more): the quadratic mean
+diameter by trees per acre (in), the height 80 % of their basal area lies at or below (ft), the softwoods' share of it. `A`: (trees per area, diameter cm, height m, softwood) of each cohort."""
+function bau_all_trees(A::Vector{Tuple{Float64,Float64,Float64,Bool}})
+  isempty(A) && return (all_dia=NaN, all_height=NaN, all_softwood=NaN)
+  w = [a[1] * a[2]^2 for a in A]; tot = sum(w); o = sortperm([a[3] for a in A]); cum = cumsum(w[o]) ./ tot
+  (all_dia=sqrt(tot / sum(a[1] for a in A)) / 2.54, all_height=A[o[something(findfirst(>=(0.8 - 1e-12), cum), length(o))]][3] * 3.280839895, all_softwood=sum((w[k] for k in eachindex(A) if A[k][4]); init=0.0) / tot)
+end
+
 "From a unit's cohorts, with the inventory's definitions: basal area (ft²/ac, all trees); of the trees of 5 inches and more the quadratic mean diameter (in), the height 80 % of them are below (ft), the softwoods' share of basal area; and the basal-area-weighted mean age of all cohorts."
 function _bau_state(ps::ParamSet, sites)
-  ns = length(sites); ba = 0.0; aw = 0.0
+  ns = length(sites); ba = 0.0; aw = 0.0; A = Tuple{Float64,Float64,Float64,Bool}[]
   T = Float64[]; D = Float64[]; Hh = Float64[]; S = Bool[]; G = String[]
   for s in sites, k in 1:Int(s.live)
     t, dq, h = _cohort_struct(ps, s, k); t > 0 || continue
     b = pi / 4 * (dq / 100)^2 * t / ns; ba += b; aw += b * Float64(s.c_age[k])
     if dq >= 12.7
       push!(T, t / ns); push!(D, dq); push!(Hh, h)
-      sym = String(ps.params.SPECIES_LIST[_gsp(ps, s.eco_id, s.c_species[k])]); push!(S, _bau_soft(ps, sym)); push!(G, bau_group(get(ps.spcd, sym, 0), S[end]))
+      sym = String(ps.params.SPECIES_LIST[_gsp(ps, s.eco_id, s.c_species[k])]); push!(S, _bau_soft(ps, sym)); push!(G, bau_group_sym(get(ps.spcd, sym, 0), S[end], sym))
     end
+    dq >= 2.54 && (push!(A, (t / ns, dq, h, _bau_soft(ps, String(ps.params.SPECIES_LIST[_gsp(ps, s.eco_id, s.c_species[k])])))))
   end
   mean_age = ba > 0 ? aw / ba : NaN
-  isempty(T) && return (ba=ba * SC_M2HA_TO_FT2AC, tree_dia=NaN, tree_height=NaN, softwood_share=NaN, big_ba=0.0, mean_age=mean_age, bau_leading(G, T, Hh, 0.0)...)
+  isempty(T) && return (ba=ba * SC_M2HA_TO_FT2AC, tree_dia=NaN, tree_height=NaN, softwood_share=NaN, big_ba=0.0, mean_age=mean_age, bau_all_trees(A)..., bau_leading(G, T, Hh, 0.0)...)
   w = T .* D .^ 2; order = sortperm(Hh); cum = cumsum(T[order]) ./ sum(T)
   h80 = Hh[order[something(findfirst(>=(0.8 - 1e-12), cum), length(order))]]
   (ba=ba * SC_M2HA_TO_FT2AC, tree_dia=sqrt(sum(w) / sum(T)) / 2.54, tree_height=h80 * 3.280839895, softwood_share=sum(w[S]) / sum(w),
-   big_ba=sum(pi / 4 .* (D ./ 100) .^ 2 .* T) * SC_M2HA_TO_FT2AC, mean_age=mean_age, bau_leading(G, w, Hh .* 3.280839895, ba * SC_M2HA_TO_FT2AC)...)
+   big_ba=sum(pi / 4 .* (D ./ 100) .^ 2 .* T) * SC_M2HA_TO_FT2AC, mean_age=mean_age, bau_all_trees(A)..., bau_leading(G, w, Hh .* 3.280839895, ba * SC_M2HA_TO_FT2AC)...)
 end
 
 "The crew's record of the visit a unit's vegetation comes from: its largest forested condition (ties: the lowest CONDID). cn => (stand_age, planted, forest_type, cut_before, disturbed_before, owner, reserved)."
@@ -330,7 +345,9 @@ function bau_units(ps::ParamSet, act, umeta, plots, unit_state, warnings; seed::
   units
 end
 
-_bau_inputs(b::BauUnit, s) = Dict{String,Any}("ba" => s.ba, "tree_dia" => s.tree_dia, "tree_height" => s.tree_height, "softwood_share" => s.softwood_share,
+# which trees the model's three descriptors are of: the Georgia and Florida file (it has cutting tables) 1 inch and more, the eight States' 5 inches and more
+_bau_inputs(m::BauModel, b::BauUnit, s) = Dict{String,Any}("ba" => s.ba, "tree_dia" => isempty(m.takes) ? s.tree_dia : s.all_dia, "tree_height" => isempty(m.takes) ? s.tree_height : s.all_height,
+  "softwood_share" => isempty(m.takes) ? s.softwood_share : s.all_softwood,
   "site_class" => b.site_class, "forest_type" => b.forest_type, "planted" => b.planted, "cut_before" => b.cut_before, "disturbed_before" => b.disturbed_before,
   "owner" => b.owner, "reserved" => b.reserved, "lat" => b.lat, "lon" => b.lon,
   "leading" => s.leading, "leading_share" => s.leading_share, "leading_ba" => s.leading_ba, "leading_height" => s.leading_height)
@@ -361,7 +378,7 @@ function bau_cycle!(m::BauModel, ps::ParamSet, units::Vector{BauUnit}, state::Fu
   for (key, us) in groups
     ss = [state(u) for u in us]
     for (a, u) in enumerate(us)
-      b = units[u]; x = _bau_inputs(b, ss[a])
+      b = units[u]; x = _bau_inputs(m, b, ss[a])
       age = isnan(b.age) ? NaN : b.age + (t0 - b.since)
       Hs[u] = ntuple(NK) do j
         k = m.kinds[m.order[j]]; fixed = bau_static(k, x); h = 0.0

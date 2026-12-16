@@ -1,0 +1,59 @@
+{
+    "any cutting in five years: correlation": 0.992,
+    "of": 1200,
+    "rates, engine over inventory": {
+        "partial": 0.934,
+        "clearcut": 0.94,
+        "thinning": 0.965,
+        "other cut": 0.947
+    },
+    "visits": 722,
+    "any cutting in five years: engine mean over inventory mean": 0.96,
+    "stands without a tree of 5 in": {
+        "partial": 1.222,
+        "visits": 25,
+        "clearcut": 1.382,
+        "thinning": 1.266,
+        "other cut": 1.003
+    },
+    "the same leading group": 0.741,
+    "inputs": {
+        "leading_height": {
+            "correlation": 0.971,
+            "median difference": 0.252,
+            "visits": 722,
+            "engine mean over inventory mean": 0.991
+        },
+        "leading_share": {
+            "correlation": 0.833,
+            "median difference": 0,
+            "visits": 722,
+            "engine mean over inventory mean": 1.037
+        },
+        "ba": {
+            "correlation": 0.941,
+            "median difference": 0.007,
+            "visits": 722,
+            "engine mean over inventory mean": 0.9
+        },
+        "tree_height": {
+            "correlation": 0.984,
+            "median difference": 0.667,
+            "visits": 721,
+            "engine mean over inventory mean": 1.003
+        },
+        "tree_dia": {
+            "correlation": 0.869,
+            "median difference": 0,
+            "visits": 721,
+            "engine mean over inventory mean": 1.135
+        },
+        "softwood_share": {
+            "correlation": 0.984,
+            "median difference": 0,
+            "visits": 721,
+            "engine mean over inventory mean": 1.021
+        }
+    },
+    "met": true
+}
