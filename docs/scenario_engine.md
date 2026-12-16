@@ -254,16 +254,43 @@ inside a cycle (the cycle's growth is split there). The stand counts as planted 
 Two plan actions for scenarios of threat (a pest, a storm; development), HBAD4P only (the other engines leave them out and say so):
 ```json
 {"kind":"disturb","cycle":2,"repeat_every":0,"mortality_pct":40,
- "selection":{"species":"PITA,PIEL","dbh_lo":0,"dbh_hi":999,"age_lo":0,"age_hi":999},"stands":{"rank":"all|random|max_biomass|oldest","area_pct":100}}
+ "selection":{"species":"PITA,PIEL","dbh_lo":0,"dbh_hi":999,"age_lo":0,"age_hi":999},"stands":{"rank":"all|random|max_biomass|oldest","area_pct":100,"min_host_ba":0}}
 {"kind":"land_use_change","rate_pct_per_year":0.5}
 ```
 - `disturb`: that share of the selected trees dies in the chosen stands (the harvest's own selection of trees and of stands). Nothing is counted as
   removed for use; the stand grows on with the room the dead left. The row of the event's year is the state before it, as for a harvest.
+- Stand filters of `disturb` and of `harvest` alike (HBAD4P; after an adversarial reading, the same day):
+  `stands.min_host_ba`: only stands that hold NOW at least that basal area (ft²/ac) of the selected trees (the selection's species and diameter
+  range; `stands.host_species` names the host apart from the trees the action takes, e.g. a thinning of all species in stands heavy with pine).
+  The filter comes BEFORE the ranking: a stand cut earlier in the cycle takes no place. `stands.area_pct` is a share of ALL the area (a capacity:
+  the default), or with `stands.area_pct_of: "eligible"` a share of the stands that pass (a quarter of the susceptible stands). Stands that
+  left forest are never chosen. The random order is fixed by (seed, cycle, stand), the seed and the cycle hashed apart (before, `seed + cycle`
+  gave one replicate's cycle 3 the stands of another replicate's cycle 1; mended in the other engines' selection too).
+- `until_cycle` on any repeated action: the last cycle it runs at (default: the last row, where a cut is counted and nothing grows after).
 - `land_use_change`: at the start of every cycle each stand still forest leaves it with the chance of the cycle's years at the yearly rate
   (`1 − (1 − rate)^period`; the draw is fixed by the run's seed, the cycle and the stand). Its trees go with it and are not counted as a harvest;
   from then on the stand has no trees, no recruits, no cutting and no planting (the prescriptions list it with the reserved land; the survival
   model's draws may still name it, and nothing is cut there). Its result row says the year, and a warning gives the stands and acres lost.
 - Read per acre of the area at the start: a stand that left forest counts as zero.
-- Tests: `test/unit_scenario_hbad4p.jl`, set "threats" (12 checks): the host loses its trees and the other species none, no volume is removed,
+- Known, and said where the scenarios are described: the fitted harvest rules do not see a `disturb` as a recent disturbance nor a plan's
+  `harvest` as a recent cutting; carbon rows are tonnes of carbon per hectare.
+- Tests: `test/unit_scenario_hbad4p.jl`, set "threats" (21 checks; stands of two densities tell the host's own basal area, the size range, the
+  host named apart, the share of the eligible, the replicates' independence and `until_cycle`): the host loses its trees and the other species none, no volume is removed,
   a share of 0 changes nothing; land lost at 2 % a year over 20 years is 15 of 40 stands (a third expected), the same land for the same seed, the
   other stands as without it, no planting and no cutting on land that left.
+
+## 9c. HBAD4P: the site term and a density ceiling (2026-12-16)
+- **Site term.** The kernel is the calibration's (landis_hbad4 H32: growth x exp(βS q)); a stand's q is ln of its site class's middle over class
+  5's (`h4_site_q`, the numbers of landis_hbad4 `tools/hbad4/site_table.py`; 0 for class 5 and where no class is known). The class is the
+  caller's `site_class`, else the vote of the nearest FIA plots. A roster written before the term has no `βS` and runs without it.
+- **Density ceiling.** A roster may carry `density_ceiling: {sdi: 963.0}` (metric stand density index). The kernel's self-thinning then holds a
+  stand at min(sdimax, ceiling), the most suppressed trees going first; `sdimax` stays the scale the fitted terms read, so the fit is untouched
+  and a roster without the key runs as before. Decision, value and what it does and does not mend: landis_hbad4 `docs/hbad4p_decisions.md` H34.
+- Tests: sets "the site term" (5) and "a density ceiling" (5).
+
+## 9d. The four futures of the PERSEUS manuscript (tools/perseus_scenarios.jl, tools/perseus/scenarios.json)
+One runner, one definitions file (every number of a scenario is in the file, with what it stands for and its sources). It runs a sample of
+micro-stands drawn by area (standmap `scripts/g46_scenario_sample.py`: Georgia's family forest land, each stand with its ecoregion, site class,
+chance of being planted and stand age) through HBAD4P+S: `left alone`, `reference`, and the four futures (threat low / high x response low /
+high). Output: per scenario the rows by year (means per acre of the land forest at the start; low and high over the replicates), the roster's
+name and sha256, its site slope and ceiling. `--only <name>`, `--stands N`, `--out file`; env `PERSEUS_PARAMS` (the roster), `PERSEUS_SAMPLE`.

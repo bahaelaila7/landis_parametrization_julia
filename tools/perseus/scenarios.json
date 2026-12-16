@@ -1,0 +1,114 @@
+{
+ "about": "Scenario definitions for the four futures of the PERSEUS manuscript (Threat x Response, each split at its median), read as levers of the HBAD4P+S engine on Georgia's family-owned forest land. Every number below is an ASSUMPTION of a scenario, written here so it can be changed; none is a forecast. tools/perseus_scenarios.jl runs them.",
+ "horizon": {
+  "cycles": 10,
+  "period": 5
+ },
+ "replicates": 3,
+ "levers": {
+  "threat": {
+   "low": {
+    "climate": null,
+    "pest": null,
+    "land_use_change_pct_per_year": 0.1
+   },
+   "high": {
+    "climate": {
+     "baseline": {
+      "mode": "forecast",
+      "T": 30,
+      "K": 3
+     },
+     "co2": {
+      "mode": "ssp585"
+     },
+     "changes": [
+      {
+       "var": "tmean",
+       "kind": "add",
+       "value": 3.0,
+       "shape": "ramp",
+       "start_year": 2025,
+       "end_year": 2075
+      }
+     ]
+    },
+    "pest": {
+     "every_cycles": 2,
+     "first_cycle": 1,
+     "mortality_pct": 40,
+     "species": "PITA,PIEL,PIEC2,PIPA2",
+     "dbh_lo": 5,
+     "area_pct_of_susceptible": 25,
+     "min_host_ba": 120
+    },
+    "land_use_change_pct_per_year": 0.3
+   }
+  },
+  "response": {
+   "low": {
+    "share_planted_after_clearcut": 0.0,
+    "thinning": null
+   },
+   "high": {
+    "share_planted_after_clearcut": 1.0,
+    "thinning": {
+     "every_cycles": 1,
+     "first_cycle": 0,
+     "host_species": "PITA,PIEL,PIEC2,PIPA2",
+     "min_host_ba": 120,
+     "residual_ba": 80,
+     "area_pct": 10,
+     "rank": "max_biomass"
+    }
+   }
+  }
+ },
+ "what the levers stand for": {
+  "threat: climate": "low: the baseline climate (the observed record carried forward without a trend, CO2 held). high: a mean temperature 3 C above the baseline by 2075, reached in a straight line from 2025, CO2 on the SSP5-8.5 path; precipitation as the baseline (the projections for Georgia do not agree on less rain: the Fifth National Climate Assessment's models lean to more, in heavier events). The 3 C is an assumption of the scenario, not a reading of a projection.",
+  "threat: pest": "low: none beyond the mortality the model was fitted with. high: every 10 years an outbreak on pines of 5 in and more (a southern pine beetle's pattern): of the stands that hold 120 ft2/ac and more of those pines, a quarter (by area, drawn at random at each outbreak) lose 40 % of them (the Forest Service's guidance: stands above 120 ft2/ac are the ones to thin, to below 80; its risk map calls a loss of 25 % and more of the host's basal area high hazard). Dead trees are not harvested. The pines are loblolly, slash, shortleaf and longleaf (the model's own keys); the other pines sit in the model's pooled softwood group with cedar and cypress and are left out.",
+  "threat: land-use change": "the share of the forest land that leaves forest every year (development): 0.1 % low, 0.3 % high. The Southern Forest Futures Project gives 7 to 13 % of the South's forest lost from 1997 to 2060 (0.11 to 0.22 % a year), 21 % in the Piedmont under its highest forecast (0.37 % a year).",
+  "response: planting": "the share of clearcuts planted afterwards. Family owners on record (FIA, Georgia + Florida): 59 % after softwood, 19 % after hardwood stands; low: none (left to seed in); high: all.",
+  "response: thinning": "high: every 5 years, stands that hold 120 ft2/ac and more of pine are thinned from below (all species, the smallest trees first) to 80 ft2/ac of basal area, the heaviest stands first, up to a tenth of the family forest area each time (the guidance above; it takes the stand out of the pest's reach); low: none beyond the fitted rules. The fitted rules do not see this thinning as a recent cutting, nor the pest as a recent disturbance.",
+  "all four": "cutting follows the harvest prescriptions fitted to FIA remeasurements for family owners (CONV C35), at their fitted rates.",
+  "units": "per acre of the land that is forest at the start (a stand that left forest counts as zero): basal area ft2/ac, trees an acre, volume and cut ft3/ac (cut: per 5-year period in the rows), live above-ground carbon in tonnes of carbon per HECTARE (the engine's unit)."
+ },
+ "scenarios": {
+  "left alone": {
+   "threat": null,
+   "response": null,
+   "unmanaged": true,
+   "note": "no cutting, no planting, the baseline climate: what the engine does on its own (the long-run check of landis_hbad4 H34 is read on this run)"
+  },
+  "reference": {
+   "threat": null,
+   "response": null,
+   "note": "family owners as on record: the fitted rules and their planting shares, the baseline climate, no pest pulse, no land lost"
+  },
+  "Thriving Forests": {
+   "threat": "low",
+   "response": "high"
+  },
+  "Benign Neglect": {
+   "threat": "low",
+   "response": "low"
+  },
+  "Managed Adaptation": {
+   "threat": "high",
+   "response": "high"
+  },
+  "Forest Decline": {
+   "threat": "high",
+   "response": "low"
+  }
+ },
+ "sources": [
+  "https://research.fs.usda.gov/treesearch/44196",
+  "https://academic.oup.com/jof/article/118/1/28/5651349",
+  "https://academic.oup.com/jof/article/113/5/454/4599701",
+  "https://www.fs.usda.gov/foresthealth/technology/pdfs/spb_maps_AllCombined.pdf",
+  "https://tfsweb.tamu.edu/?p=26127",
+  "https://drawdownga.gatech.edu/?p=1140",
+  "https://toolkit.climate.gov/NCA5_Ch22_Southeast"
+ ]
+}

@@ -6,7 +6,11 @@
 #   Dq = QMD of the cell;  SDI = N (Dq/25.4)^1.605;  RD = ΣSDI / sdimax
 #   overtopping O_i = Σ_j SDI_j r(H_j − H_i) / sdimax, r(Δ) = clamp(½ + Δ / (2 δH), 0, 1) (δH = 1 m: continuous in the heights; δH → 0 gives HBAD3P's
 #       rule: taller cohorts count fully, equal heights and the own cohort half)
-#   realised relative growth (HBAD3P forms): L = f0 + (1 − f0) e^{−a O};  c = e^{gR RD} W^ω f_T e^{z σv};  g = L c
+#   realised relative growth (HBAD3P forms): L = f0 + (1 − f0) e^{−a O};  c = e^{gR RD} W^ω e^{βSm q} f_T e^{z σv};  g = L c
+#       site productivity (H32): q = the site's covariate (Sites4.Q: ln of FIA's site productivity over the reference class's; 0 = the reference or
+#       not known). The GROWTH is multiplied by f_S = e^{βS q}; of that slope the part βSm is also felt by the realised relative growth c (the
+#       carbon-balance stress of mortality and the self-thinning weight), the rest e^{(βS − βSm) q} multiplies the growth only, as CO2 does.
+#       βSm = 0: the site moves the potential, not the stress (H32 am. 1); βSm = βS: it acts as water and temperature do. Both 0, or q = 0: a factor of exactly 1
 #       f_T = exp(βT (T − Tref_k)): T = period mean annual temperature, Tref_k = the key's mean period temperature over its training intervals (f_T = 1 at
 #       the key's typical regional climate; βT global, either sign — the data decide whether warmer sites grow faster or slower)
 #       hyd = max(0, 1 − min(H / 1.1 Hmax, 1)^θ);  f_CO2 = 1 + βC ln(C / Cref) (βC fixed; the FACE constraint is on NPP, so CO2 acts on growth only — not on
@@ -23,6 +27,8 @@
 #       merge choice decided by rounding made the objective rough); atoms closer than 1e-6 cm (duplicates) always merge. Moving groups get the allometric
 #       height offset H*(D_group) − H*(D_cell), rescaled to conserve Σ N·H; the inflow carries its source cell's realised growth (the self-thinning weight).
 #   self-thinning after the step (≤ 6 passes while ΣSDI > sdimax): the excess SDI removed in proportion to SDI (1 − min(1, g)) (+1e−9 SDI)
+#       a site may carry a lower ceiling of its own (Sites4.cap, H34; Inf = none: the default, and the fits'): the passes then run while ΣSDI > min(sdimax, cap).
+#       sdimax stays the SCALE of RD and of the overtopping (the fitted terms read it); the ceiling only removes trees above it, the most suppressed first
 #   lane mixing: a fraction κΔ of each (k, j) is re-split over the lanes with the lane weights: lane v's atoms = its own atoms × (1 − κΔ + κΔ w_v) + the other
 #       lanes' atoms × κΔ w_v (audit r3 B1: the own lane's atoms are added ONCE)
 #   recruitment into class 1 at D0 = 2.54 cm, at the end of the year (no growth in it): rate = RSCALE e^{lnF_k − λ0 e^{λ1 (ST_k − 3)} RD} W^ωR
@@ -72,6 +78,8 @@ struct GlobP4
   κ::Float64         # lane mixing rate [1/yr] (0 = persistent lanes)
   λ0::Float64; λ1::Float64; ε0::Float64; ωR::Float64        # recruitment: light window, background seed rain, water
   sdM::Float64       # FIA DBH measurement error sd [cm] of the observation blur (fixed; 0 = none); likelihood only
+  βS::Float64        # site productivity response of growth (H32): f_S = exp(βS q), q = Sites4.Q (0 = none)
+  βSm::Float64       # the part of βS that the realised relative growth (mortality stress, thinning weight) feels too (0 = growth only)
 end
 const RSCALE = 185.2            # scale of e^{lnF} [trees / ha / yr]
 const DSEED = 12.7; const SEED_MIN = 1.0                          # seed trees: D ≥ 5 in; a CURRENT seed source needs ≥ 1 tree / forested ha
@@ -121,14 +129,42 @@ struct Sites4
   W::Vector{Float64}; Wn::Vector{Float64}; T::Vector{Float64}; C::Vector{Float64}   # water index, its normal, temperature, CO2
   seed0::BitMatrix                                        # nk × nsites: a tree of the key ≥ 12.7 cm on the plot at v1
   lz::NTuple{3,Float64}; lw::NTuple{3,Float64}             # lane nodes and weights the initial state was split with (simulate! uses the same)
+  # the v1 subplot trees (H29): V per cell = the share of the cell's trees that stood at ≥ 12.7 cm (classes ≥ 3) at v1 (working; 1 / 0 at v1 by the cell's
+  # class); per (site, key) [index (s − 1) nk + k]: S0 = their number at v1, PS = their survivors Σ N·V at v2 (written by finish_site!)
+  V::Vector{Float64}; S0::Vector{Float64}; PS::Vector{Float64}
+  vband::Vector{Int}                                      # the classes at v1 whose trees V follows: [3, NCLS] (all of 12.7 cm and more: what the likelihood reads); a diagnostic may narrow it (origin_band!)
+  # the same trees by the SIZE they had at v1 (H31): NVB bands of v1 classes (VB_LO / VB_HI: 5 to 7 in, 7 to 11 in, 11 in and more). VX per cell and
+  # band [index (i − 1) NVB + b] = the share of the cell's trees that stood in band b at v1, carried exactly as V (every place V is carried, VX is);
+  # per (site, key, band) [survbix]: S0X = their number at v1, PSX = their survivors at v2. The bands are fixed (origin_band! does not move them),
+  # they partition the classes 3 to NCLS, so with the default vband Σ_b VX = V, Σ_b S0X = S0, Σ_b PSX = PS.
+  VX::Vector{Float64}; S0X::Vector{Float64}; PSX::Vector{Float64}
+  Q::Vector{Float64}                                      # per site (H32): the site productivity covariate q of f_S = exp(βS q); finite, 0 = the reference class or not known
+  cap::Vector{Float64}                                    # per site (H34): a ceiling on ΣSDI for the self-thinning, below sdimax (Inf = none); > 0
 end
+const NVB = 3; const VB_LO = (3, 4, 6); const VB_HI = (3, 5, NCLS)
+"The size band (1 to NVB) of a v1 class of 12.7 cm and more; 0 for the sapling classes."
+vbandof(j::Integer) = j < 3 ? 0 : j == 3 ? 1 : j <= 5 ? 2 : 3
+survbix(S::Sites4, s, k, b) = ((s - 1) * S.nk + (k - 1)) * NVB + b
 cell(S::Sites4, s, k, j, v) = S.off[s] + ((k - 1) * NCLS + (j - 1)) * NL + (v - 1)
 nsites(S::Sites4) = length(S.off) - 1
+"""The v1 trees whose survival the next runs follow (PS, S0): those of the classes lo to hi at v1 in place of all of 12.7 cm and more
+(3 to NCLS: the default, and the only band the likelihood may be read with). For `tools/hbad4/diag_deaths4.jl` (H29: the deaths by the
+tree's size). S0 becomes their number; PS is NaN until a run writes it. The share V mixes linearly, so the survivors of the single
+classes add up to the survivors of all."""
+function origin_band!(S::Sites4, lo::Integer, hi::Integer)
+  3 <= lo <= hi <= NCLS || error("origin_band!: classes $lo to $hi are not within 3 to $NCLS")
+  S.vband[1] = lo; S.vband[2] = hi; fill!(S.S0, 0.0); fill!(S.PS, NaN); fill!(S.PSX, NaN)      # (PSX too: the bands do not move, but a store not run since scores no deaths in either form)
+  for s in 1:nsites(S), i in S.off[s]:S.off[s+1]-1; lo <= S.cl[i] <= hi && (S.S0[(s - 1) * S.nk + S.sp[i]] += S.N0[i]); end
+  S
+end
 obsix(S::Sites4, s, k, j) = ((s - 1) * S.nk + (k - 1)) * NCLS + j
+survix(S::Sites4, s, k) = (s - 1) * S.nk + k
 """Build a store from the initial atoms: `atoms0` = pairs (global cell index => [(N_m, D_m), …]) (≤ NATOM atoms each, any order of cells); H0 / A0 dense per
 cell. N0 / B0 are the atom totals."""
-function make_sites4(off, nk, sp, cl, ln, atoms0, H0, A0, nyr, frac, planted, W, Wn, T, C, seed0, lz, lw)
+function make_sites4(off, nk, sp, cl, ln, atoms0, H0, A0, nyr, frac, planted, W, Wn, T, C, seed0, lz, lw; Q=zeros(length(off) - 1), cap=fill(Inf, length(off) - 1))
   ns = length(off) - 1; nc = off[end] - 1
+  length(Q) == ns && all(isfinite, Q) || error("make_sites4: Q needs one finite value a site (0 = no site term there)")
+  length(cap) == ns && all(x -> x > 0, cap) || error("make_sites4: cap needs one value above 0 a site (Inf = no ceiling of its own)")
   cs = sort([(Int(i), a) for (i, a) in atoms0 if any(x -> x[1] > 0, a)]; by=first)
   q0 = zeros(Int, ns + 1); c0 = Int[]; a0 = [1]; AN0 = Float64[]; AD0 = Float64[]; N0 = zeros(nc); B0 = zeros(nc)
   for (i, a) in cs
@@ -139,8 +175,10 @@ function make_sites4(off, nk, sp, cl, ln, atoms0, H0, A0, nyr, frac, planted, W,
   end
   q0[1] = 1; for s in 1:ns; q0[s+1] += q0[s]; end
   no = ns * nk * NCLS
+  S0 = zeros(ns * nk); S0X = zeros(ns * nk * NVB)
+  for s in 1:ns, i in off[s]:off[s+1]-1; cl[i] >= 3 && (S0[(s - 1) * nk + sp[i]] += N0[i]; S0X[((s - 1) * nk + (sp[i] - 1)) * NVB + vbandof(cl[i])] += N0[i]); end
   Sites4(off, nk, sp, cl, ln, q0, c0, a0, AN0, AD0, N0, B0, H0, A0, copy(N0), copy(B0), copy(H0), copy(A0), zeros(no), zeros(no), zeros(no),
-         nyr, frac, planted, W, Wn, T, C, seed0, lz, lw)
+         nyr, frac, planted, W, Wn, T, C, seed0, lz, lw, Float64[c >= 3 ? 1.0 : 0.0 for c in cl], S0, fill(NaN, length(S0)), [3, NCLS], Float64[vbandof(cl[i]) == b ? 1.0 : 0.0 for i in 1:nc for b in 1:NVB], S0X, fill(NaN, length(S0X)), Vector{Float64}(Q), Vector{Float64}(cap))          # (PS: NaN until a run writes it: an unsimulated store scores no deaths, audit 2026-12-15)
 end
 "Initial atoms [(N_m, D_m), …] of global cell i (empty if the cell is not occupied at v1)."
 function atoms0(S::Sites4, i)
@@ -239,19 +277,21 @@ mutable struct Scratch
   nl::Vector{Int}; nn::Int; stamp::Vector{Int}; st::Int                          # cells touched in the current phase (list + stamp)
   sd::Vector{Float64}; O::Vector{Float64}; g::Vector{Float64}; dD::Vector{Float64}; dH::Vector{Float64}; sv::Vector{Float64}; ord::Vector{Int}; act::Vector{Int}
   adD::Vector{Float64}; asv::Vector{Float64}
-  inH::Vector{Float64}; inA::Vector{Float64}; inG::Vector{Float64}; ps::Vector{Float64}; ks::Vector{Float64}
+  inH::Vector{Float64}; inA::Vector{Float64}; inG::Vector{Float64}; inV::Vector{Float64}; ps::Vector{Float64}; ks::Vector{Float64}
   bn::Vector{Float64}; bd::Vector{Float64}; bc::Vector{Int}                    # inflow atoms per cell: CAPB slots, count
   gn::Vector{Float64}; gb::Vector{Float64}; gt::Vector{Int}                    # one cell's moving groups by target class (N, Σ N D², class)
   ws::MergeWS                                                                   # compact! workspace
+  inVX::Vector{Float64}                                                         # inflow of the banded origin shares (H31): NVB per cell, as inV
 end
 Scratch(n) = Scratch(zeros(n * NATOM), zeros(n * NATOM), zeros(Int, n), zeros(Int, n), 0, zeros(Int, n), 0, zeros(Int, n), 0,
                      zeros(n), zeros(n), ones(n), zeros(n), zeros(n), zeros(n), zeros(Int, n), zeros(Int, n), zeros(n * NATOM), zeros(n * NATOM),
-                     zeros(n), zeros(n), zeros(n), zeros(n + 1), zeros(n), zeros(n * CAPB), zeros(n * CAPB), zeros(Int, n), zeros(NCLS), zeros(NCLS), zeros(Int, NCLS), MergeWS(CAPB))
+                     zeros(n), zeros(n), zeros(n), zeros(n), zeros(n + 1), zeros(n), zeros(n * CAPB), zeros(n * CAPB), zeros(Int, n), zeros(NCLS), zeros(NCLS), zeros(Int, NCLS), MergeWS(CAPB), zeros(n * NVB))
 "Working atoms [(N_m, D_m), …] of global cell i of site s (the site loaded in X)."
 cell_atoms(X::Scratch, S::Sites4, s, i) = (li = i - S.off[s] + 1; [(X.an[(li-1)*NATOM+m], X.ad[(li-1)*NATOM+m]) for m in 1:X.ac[li]])
 @inline function touch!(X::Scratch, li)                          # first touch of a cell in this phase: empty inflow buffer and accumulators
   @inbounds if X.stamp[li] != X.st
-    X.stamp[li] = X.st; X.bc[li] = 0; X.inH[li] = 0.0; X.inA[li] = 0.0; X.inG[li] = 0.0; X.nn += 1; X.nl[X.nn] = li
+    X.stamp[li] = X.st; X.bc[li] = 0; X.inH[li] = 0.0; X.inA[li] = 0.0; X.inG[li] = 0.0; X.inV[li] = 0.0; X.nn += 1; X.nl[X.nn] = li
+    for b in 1:NVB; X.inVX[(li-1)*NVB+b] = 0.0; end
   end
   nothing
 end
@@ -262,7 +302,8 @@ end
 "Load site s's initial state: cell totals into S (working), the occupied cells' atoms into X."
 function load_site!(S::Sites4, X::Scratch, s::Int)
   lo = S.off[s]; hi = S.off[s+1] - 1
-  @inbounds for i in lo:hi; S.N[i] = S.N0[i]; S.B[i] = S.B0[i]; S.H[i] = S.H0[i]; S.A[i] = S.A0[i]; end
+  @inbounds for i in lo:hi; S.N[i] = S.N0[i]; S.B[i] = S.B0[i]; S.H[i] = S.H0[i]; S.A[i] = S.A0[i]; S.V[i] = S.vband[1] <= S.cl[i] <= S.vband[2] ? 1.0 : 0.0; end
+  @inbounds for i in lo:hi, b in 1:NVB; S.VX[(i-1)*NVB+b] = vbandof(S.cl[i]) == b ? 1.0 : 0.0; end
   @inbounds for q in 1:X.no; X.ac[X.occ[q]] = 0; end
   X.no = 0
   @inbounds for q in S.q0[s]:S.q0[s+1]-1
@@ -310,12 +351,12 @@ end
 end
 
 @inline function step_site!(S::Sites4, P::AbstractVector{SpP4}, G::GlobP4, X::Scratch, s::Int, Δ::Float64, T_::Tabs)
-  lo = S.off[s]; N, B, H, A = S.N, S.B, S.H, S.A; lz, lw = S.lz, S.lw; an, ad, ac = X.an, X.ad, X.ac
+  lo = S.off[s]; N, B, H, A, V = S.N, S.B, S.H, S.A, S.V; lz, lw = S.lz, S.lw; an, ad, ac = X.an, X.ad, X.ac; VX = S.VX; inVX = X.inVX
   na, RD = competition!(S, G, X, s, T_)
   pl = S.planted[s]; W = S.W[s]; Wn = S.Wn[s]; T = S.T[s]
   fH = pl ? exp(G.pH) : 1.0; fD = pl ? exp(G.pD) : 1.0
   fM = (pl ? exp(G.pM) : 1.0) * exp(G.mW * (Wn - W) / 0.1)
-  wω = W^G.ω; cr = exp(G.gR * RD); fC = 1 + G.βC * log(S.C[s] / CREF)
+  wω = W^G.ω; cr = exp(G.gR * RD); fC = 1 + G.βC * log(S.C[s] / CREF); fS = exp(G.βSm * S.Q[s]); fSg = exp((G.βS - G.βSm) * S.Q[s])
   # inflow buffers: an occupied but inactive cell (≤ 1e-9 trees) keeps its atoms (they are added to, not overwritten)
   X.st += 1; X.nn = 0
   @inbounds for q in 1:X.no
@@ -323,16 +364,17 @@ end
     N[i] <= 1e-9 || continue
     touch!(X, li); c = 0; base = (li - 1) * CAPB
     for m in 1:ac[li]; k = (li - 1) * NATOM + m; c = buf_add!(X.bn, X.bd, base, c, CAPB, an[k], ad[k]); end
-    X.bc[li] = c; X.inH[li] = N[i] * H[i]; X.inA[li] = N[i] * A[i]; X.inG[li] = N[i]
+    X.bc[li] = c; X.inH[li] = N[i] * H[i]; X.inA[li] = N[i] * A[i]; X.inG[li] = N[i]; X.inV[li] = N[i] * V[i]
+    for b in 1:NVB; inVX[(li-1)*NVB+b] = N[i] * VX[(i-1)*NVB+b]; end
   end
   # rates from the start-of-step state: per cell (light, climate, vigour, height) and per atom (growth, survival)
   @inbounds for q in 1:na
     i = X.act[q]; li = i - lo + 1; k = S.sp[i]; p = P[k]; Hi = H[i]; O = X.O[li]
-    c_ = cr * wω * fT_rel(p, G, T) * exp(G.σv * lz[S.ln[i]])
+    c_ = cr * wω * fS * fT_rel(p, G, T) * exp(G.σv * lz[S.ln[i]])
     g = (G.f0 + (1 - G.f0) * exp(-G.a * O)) * c_; X.g[li] = min(g, 1.0)
     gm = exp(-G.am * O) * c_
     hyd = max(0.0, 1 - hyd_t(T_, G, min(Hi / (1.1 * p.Hmax), 1.0)))
-    gr = exp(p.lnε) * 122.98 * g * fC * hyd * fD; hm = 2 * max(Hi, 1.37)
+    gr = exp(p.lnε) * 122.98 * g * fC * hyd * fD * fSg; hm = 2 * max(Hi, 1.37)
     h0 = fM * G.m0 / p.longevity + exp(G.mA * (A[i] / p.longevity - 1)); hs_ = fM * G.ms * exp(G.σST * (p.ST - 3)) * exp(-G.β * gm)
     n_ = 0.0; d2 = 0.0; g2 = 0.0; sv_ = 0.0
     for m in 1:ac[li]
@@ -347,7 +389,7 @@ end
   end
   # apply: survival, growth, upgrowth of the atoms into the inflow buffers (no cell is grown or moved twice in one step)
   @inbounds for q in 1:na
-    i = X.act[q]; li = i - lo + 1; k = S.sp[i]; p = P[k]; j = Int(S.cl[i]); Hn = H[i] + X.dH[li]; Ai = A[i]; gi = X.g[li]
+    i = X.act[q]; li = i - lo + 1; k = S.sp[i]; p = P[k]; j = Int(S.cl[i]); Hn = H[i] + X.dH[li]; Ai = A[i]; gi = X.g[li]; Vi = V[i]
     ng = 0; nt = 0.0; b2 = 0.0                                          # groups of this cell by target class
     for m in 1:ac[li]
       kk = (li - 1) * NATOM + m; n = an[kk] * X.asv[kk]; n > 0 || continue
@@ -363,7 +405,8 @@ end
     f = sh > 0 ? nt * Hn / sh : 1.0                                     # conserve Σ N·H over the groups
     for u in 1:ng
       lc = li + (X.gt[u] - j) * NL; n = X.gn[u]
-      X.inH[lc] += n * (Hn + ht(T_, p, G, k, sqrt(X.gb[u] / n)) - hD) * f; X.inA[lc] += n * Ai; X.inG[lc] += n * gi
+      X.inH[lc] += n * (Hn + ht(T_, p, G, k, sqrt(X.gb[u] / n)) - hD) * f; X.inA[lc] += n * Ai; X.inG[lc] += n * gi; X.inV[lc] += n * Vi
+      for b in 1:NVB; inVX[(lc-1)*NVB+b] += n * VX[(i-1)*NVB+b]; end                # (VX of the source cell: no VX is written before every cell is applied)
     end
   end
   # the touched cells take their inflow; occupied cells that received nothing are emptied; the new occupied list (ascending)
@@ -384,6 +427,8 @@ end
     for m in 1:c; kk = (li - 1) * NATOM + m; an[kk] = X.bn[base+m]; ad[kk] = X.bd[base+m]; n += an[kk]; b += ba(an[kk], ad[kk]); end
     ac[li] = c; N[i] = n; B[i] = b; no += 1; X.occ[no] = li
     H[i] = X.inH[li] / n; A[i] = X.inA[li] / n; X.g[li] = X.inG[li] / n            # the self-thinning weight of the trees now in the cell
+    V[i] = X.inV[li] / n                                                              # the share of v1 subplot trees among them (H29)
+    for b in 1:NVB; VX[(i-1)*NVB+b] = inVX[(li-1)*NVB+b] / n; end                     # and by their v1 size band (H31)
   end
   X.no = no
   # self-thinning
@@ -392,8 +437,8 @@ end
     @inbounds for q in 1:X.no
       li = X.occ[q]; i = li + lo - 1; X.sd[li] = N[i] > 1e-12 ? sdi_t(T_, N[i], qmd(N[i], B[i])) : 0.0; tot += X.sd[li]; ws += X.sd[li] * (1 - X.g[li]) + 1e-9 * X.sd[li]
     end
-    ex = tot - G.sdimax
-    ex <= 1e-6 * G.sdimax && break
+    lim = min(G.sdimax, S.cap[s]); ex = tot - lim
+    ex <= 1e-6 * lim && break
     @inbounds for q in 1:X.no
       li = X.occ[q]; i = li + lo - 1; sd_ = X.sd[li]
       sd_ > 0 || continue
@@ -410,7 +455,7 @@ end
       X.stamp[l0] = X.st; i = l0 + lo - 1
       tn = N[i] + N[i+1] + N[i+2]
       if tn > 0
-        th = N[i] * H[i] + N[i+1] * H[i+1] + N[i+2] * H[i+2]; ta = N[i] * A[i] + N[i+1] * A[i+1] + N[i+2] * A[i+2]
+        th = N[i] * H[i] + N[i+1] * H[i+1] + N[i+2] * H[i+2]; ta = N[i] * A[i] + N[i+1] * A[i+1] + N[i+2] * A[i+2]; tv = N[i] * V[i] + N[i+1] * V[i+1] + N[i+2] * V[i+2]
         for v in 0:2                                                    # build the three new lane buffers (inflow slots of the three cells): a 3-way merge of
           base = (l0 + v - 1) * CAPB; c = 0                             # the lanes' sorted atoms (ties: the lower lane first = a stable sort of lane 1, 2, 3)
           w0 = k_ * lw[v+1] + (v == 0 ? 1 - k_ : 0.0); w1 = k_ * lw[v+1] + (v == 1 ? 1 - k_ : 0.0); w2 = k_ * lw[v+1] + (v == 2 ? 1 - k_ : 0.0)
@@ -427,13 +472,19 @@ end
           end
           X.bc[l0+v] = c
         end
-        Hs = (H[i], H[i+1], H[i+2]); As = (A[i], A[i+1], A[i+2]); Ns = (N[i], N[i+1], N[i+2])
+        Hs = (H[i], H[i+1], H[i+2]); As = (A[i], A[i+1], A[i+2]); Ns = (N[i], N[i+1], N[i+2]); Vs = (V[i], V[i+1], V[i+2])
+        for b in 1:NVB, v in 0:2; inVX[(l0+v-1)*NVB+b] = VX[(i+v-1)*NVB+b]; end                # VX of the three lanes before the mixing (the inflow slots are free in this phase)
         for v in 0:2
           t = i + v; lt = l0 + v; base = (lt - 1) * CAPB; c = compact!(X.bn, X.bd, base, X.bc[lt]; ws=X.ws); n = 0.0; b = 0.0
           for m in 1:c; kk = (lt - 1) * NATOM + m; an[kk] = X.bn[base+m]; ad[kk] = X.bd[base+m]; n += an[kk]; b += ba(an[kk], ad[kk]); end
           ac[lt] = c; N[t] = n; B[t] = b
           n > 0 || continue
           H[t] = ((1 - k_) * Ns[v+1] * Hs[v+1] + k_ * lw[v+1] * th) / n; A[t] = ((1 - k_) * Ns[v+1] * As[v+1] + k_ * lw[v+1] * ta) / n
+          V[t] = ((1 - k_) * Ns[v+1] * Vs[v+1] + k_ * lw[v+1] * tv) / n
+          for b in 1:NVB
+            x0 = inVX[(l0-1)*NVB+b]; x1 = inVX[l0*NVB+b]; x2 = inVX[(l0+1)*NVB+b]              # (the same arithmetic in the same order as V's: a band's VX is bit for bit the V of origin_band! on that band)
+            VX[(t-1)*NVB+b] = ((1 - k_) * Ns[v+1] * (v == 0 ? x0 : v == 1 ? x1 : x2) + k_ * lw[v+1] * (Ns[1] * x0 + Ns[2] * x1 + Ns[3] * x2)) / n
+          end
         end
       end
       for v in 0:2; ac[l0+v] > 0 && (no += 1; X.nl[no] = l0 + v); end
@@ -456,6 +507,8 @@ end
       c = buf_add!(X.bn, X.bd, base, c, CAPB, add, D_REC); c = compact!(X.bn, X.bd, base, c; ws=X.ws)
       for m in 1:c; kk = (lt - 1) * NATOM + m; an[kk] = X.bn[base+m]; ad[kk] = X.bd[base+m]; end; ac[lt] = c
       H[t] = (n0 * H[t] + add * h0) / nt; A[t] = (n0 * A[t] + add * (A_REC - Δ)) / nt; N[t] = nt; B[t] += ba(add, D_REC)   # (A_REC − Δ: aged A_REC after A += Δ)
+      V[t] = n0 > 0 ? n0 * V[t] / nt : 0.0                                # (recruits are no v1 subplot trees)
+      for b in 1:NVB; VX[(t-1)*NVB+b] = n0 > 0 ? n0 * VX[(t-1)*NVB+b] / nt : 0.0; end
     end
   end
   X.no > nold && sortints!(X.occ, X.no)
@@ -463,7 +516,7 @@ end
   nothing
 end
 
-"""Observation-space prediction of site s (X loaded): PN / PB / PH per (key, class) = Σ over the key's atoms of p N, p N π/4 D², p N H_m, with p the probability
+"""Observation-space prediction of site s (X loaded): PS per key = Σ N·V, the survivors of the v1 subplot trees (H29); PN / PB / PH per (key, class) = Σ over the key's atoms of p N, p N π/4 D², p N H_m, with p the probability
 that the atom is tallied in that class under the DBH measurement error N(0, sdM²) (lb of class 1 = −∞, ub of class 16 = ∞; classes beyond the neighbours of
 the atom's own class are > 25 sd away and get nothing) and H_m = H + H*(D_m) − mean_N H*(D) the atom's allometric height around its cell's mean height,
 CENTRED so that Σ N H_m = Σ N H (audit r5 I-2, H17: the offset H*(Dq) at the QMD biased class 1 by −2.2 %; the upgrowth conserves Σ N·H the same way, §2.4).
@@ -472,11 +525,15 @@ atom crossing a class bound took its new cell's height into the blurred tail of 
 function finish_site!(S::Sites4, P::AbstractVector{SpP4}, G::GlobP4, X::Scratch, s::Int, T_::Tabs)
   lo = S.off[s]; nk = S.nk; b0 = (s - 1) * nk * NCLS; sd = G.sdM
   @inbounds for x in b0+1:b0+nk*NCLS; S.PN[x] = 0.0; S.PB[x] = 0.0; S.PH[x] = 0.0; end
+  @inbounds for k in 1:nk; S.PS[(s - 1) * nk + k] = 0.0; end
+  @inbounds for y in (s-1)*nk*NVB+1:s*nk*NVB; S.PSX[y] = 0.0; end
   @inbounds for q in 1:X.no
     li = X.occ[q]; i = li + lo - 1; j = Int(S.cl[i]); k = Int(S.sp[i]); kb = b0 + (k - 1) * NCLS; Hc = S.H[i]; p = P[k]
     n_ = 0.0; hs_ = 0.0
     for m in 1:X.ac[li]; kk = (li - 1) * NATOM + m; X.adD[kk] = ht(T_, p, G, k, X.ad[kk]); n_ += X.an[kk]; hs_ += X.an[kk] * X.adD[kk]; end
     n_ > 0 || continue
+    S.PS[(s - 1) * nk + k] += n_ * S.V[i]                                # survivors of the key's v1 subplot trees (H29)
+    for b in 1:NVB; S.PSX[((s - 1) * nk + (k - 1)) * NVB + b] += n_ * S.VX[(i-1)*NVB+b]; end        # by their v1 size band (H31)
     hbar = hs_ / n_; lowest = Inf
     for m in 1:X.ac[li]; kk = (li - 1) * NATOM + m; X.an[kk] > 0 && (lowest = min(lowest, Hc + X.adD[kk] - hbar)); end
     fsc = 1.0
@@ -500,8 +557,10 @@ function finish_site!(S::Sites4, P::AbstractVector{SpP4}, G::GlobP4, X::Scratch,
   end
   nothing
 end
-"Observation-space values from the CELL TOTALS (N, B, N·H summed over the lanes; no blur) — for states without atoms (the persistence / transition-matrix nulls)."
+"""Observation-space values from the CELL TOTALS (N, B, N·H summed over the lanes; no blur) — for states without atoms (the persistence / transition-matrix nulls).
+The nulls say nothing on the survival of the v1 trees: PS = NaN (the deaths term of the likelihood is then not scored, H29)."""
 function obs_cells!(S::Sites4)
+  fill!(S.PS, NaN); fill!(S.PSX, NaN)
   for s in 1:nsites(S), k in 1:S.nk, j in 1:NCLS
     x = obsix(S, s, k, j); i = cell(S, s, k, j, 1); S.PN[x] = 0.0; S.PB[x] = 0.0; S.PH[x] = 0.0
     for v in 0:NL-1; S.PN[x] += S.N[i+v]; S.PB[x] += S.B[i+v]; S.PH[x] += S.N[i+v] * S.H[i+v]; end

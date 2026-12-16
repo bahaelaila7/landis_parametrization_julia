@@ -156,6 +156,27 @@ else
     println("hbad4p harvest generators: prescriptions' state ", (ba=round(rxs.ba; digits=1), qmd=round(rxs.qmd; digits=2), height=round(rxs.height; digits=1), softwood=round(rxs.softwood_share; digits=3)),
             " | survival model at 40 times its rates: ", [(e["cycle"], e["kind"]) for e in lb["events"]])
   end
+  @testset "the site term (H32): a stand's site class moves its growth" begin
+    @test set.G.βS == 0.0 && set.G.βSm == 0.0                                                                          # the roster of record was written before the term: it runs without it
+    with = P.load_paramset(replace(read(ROSTER, String), r"^(  \"κ\":.*)$"m => s"\1\n  \"βS\": 0.26\n  \"βSm\": 0.0"), SCEN); @test with.params.h4.G.βS == 0.26
+    grown(q, class) = P.run_scenario(q, [merge(plots[1], (site_class=class,))], Dict("cycles" => 2, "period" => 5, "actions" => Any[]); seed=1)[1]["gen:1"].metrics[end].ba
+    @test grown(with, 3) > grown(with, 5) > grown(with, 6)                                                              # a better site grows more
+    @test grown(with, 5) == grown(ps, 5) == grown(ps, 3) == grown(ps, 6)                                                # class 5 is the reference (factor 1); without the term the class is not read
+    @test isapprox(P.h4_site_q(4), log(102 / 67)) && P.h4_site_q(5) == 0.0 && P.h4_site_q(0) == 0.0 && P.h4_site_q(1) > P.h4_site_q(2) > 0 > P.h4_site_q(6) > P.h4_site_q(7)
+    println("hbad4p site term at 0.26: basal area at 10 years, site class 3 / 5 / 6: ", round(grown(with, 3); digits=1), " / ", round(grown(with, 5); digits=1), " / ", round(grown(with, 6); digits=1), " ft2/ac")
+  end
+  @testset "a density ceiling (H34): stands stop at it, and nothing changes without it" begin
+    @test set.ceiling == Inf                                                                                           # the roster of record has none
+    capped = P.load_paramset(read(ROSTER, String) * "\ndensity_ceiling:\n  sdi: 700.0\n", SCEN); @test capped.params.h4.ceiling == 700.0
+    long = Dict("cycles" => 6, "period" => 5, "actions" => Any[])
+    sdi(m) = m.tpa * 2.4710538 * (m.qmd * 2.54 / 25.4)^1.605                                                           # the stand's index from its mean tree (at or above the kernel's sum over cells)
+    a = P.run_scenario(ps, plots[1:1], long; seed=1)[1]["gen:1"].metrics; b = P.run_scenario(capped, plots[1:1], long; seed=1)[1]["gen:1"].metrics
+    @test a[end].ba > b[end].ba                                                                                        # the ceiling holds the stand down
+    @test all(m -> m.ba <= a[end].ba, b)
+    lowstart = findfirst(m -> m.ba < 0.5 * b[end].ba, a); lowstart === nothing || @test a[lowstart].ba == b[lowstart].ba       # far below the ceiling the two runs are one
+    println("hbad4p density ceiling at SDI 700: basal area at 30 years ", round(b[end].ba; digits=1), " ft2/ac against ", round(a[end].ba; digits=1), " without; the capped stand's index from its mean tree ", round(sdi(b[end]); digits=0))
+    @test_throws ErrorException P.load_paramset(read(ROSTER, String) * "\ndensity_ceiling:\n  sdi: 0\n", SCEN)
+  end
   @testset "threats: a mortality that is no cutting, and forest land lost" begin
     many = [(cn="gen:$i", acres=10.0, l4="8.5.3.75e", cohorts=coh, lon=-82.31 + 0.001i, lat=30.34) for i in 1:40]
     run(actions; seed=3) = P.run_scenario(ps, many, Dict("cycles" => 4, "period" => 5, "actions" => actions); seed=seed)
@@ -167,6 +188,30 @@ else
     quni = Int16(ps.spcd["QUNI"]); @test of(p1, y[3], quni) >= of(b1, y[3], quni)                                         # the other species lost none (and have more room)
     all_, _ = run(Any[Dict("kind" => "disturb", "cycle" => 1, "mortality_pct" => 0)]); @test [m.ba for m in all_["gen:1"].metrics] == [m.ba for m in b1.metrics]      # a mortality of 0 changes nothing
     @test_throws ErrorException run(Any[Dict("kind" => "disturb", "cycle" => 1)])                                         # no share given
+    dense, _ = run(Any[Dict("kind" => "disturb", "cycle" => 1, "mortality_pct" => 60, "selection" => Dict("species" => "PITA"), "stands" => Dict("min_host_ba" => 5000.0))])
+    open_, _ = run(Any[Dict("kind" => "disturb", "cycle" => 1, "mortality_pct" => 60, "selection" => Dict("species" => "PITA"), "stands" => Dict("min_host_ba" => 20.0))])
+    @test [m.ba for m in dense["gen:1"].metrics] == [m.ba for m in b1.metrics] && [m.ba for m in open_["gen:1"].metrics] == [m.ba for m in p1.metrics]      # only stands with that much of the host are hit
+    # stands of two kinds: the odd ones hold a fifth of the trees (host basal area a fifth): a floor between the two reaches the full ones only
+    sparse = [merge(Dict{String,Any}(r), Dict{String,Any}("tph" => r["tph"] / 5)) for r in coh]
+    mixed = [(cn="gen:$i", acres=10.0, l4="8.5.3.75e", cohorts=(isodd(i) ? sparse : coh), lon=-82.31 + 0.001i, lat=30.34) for i in 1:40]
+    runm(actions; seed=3) = P.run_scenario(ps, mixed, Dict("cycles" => 4, "period" => 5, "actions" => actions); seed=seed)[1]
+    bm = runm(Any[]); hostba(r, sp) = of(r, y[2], sp); full_ba, thin_ba = hostba(bm["gen:2"], pita), hostba(bm["gen:1"], pita); @test thin_ba < 0.5 * full_ba
+    line = (full_ba + thin_ba) / 2; hitm(r, cn) = of(r[cn], y[3], pita) < 0.9 * of(bm[cn], y[3], pita)
+    pm = runm(Any[Dict("kind" => "disturb", "cycle" => 1, "mortality_pct" => 60, "selection" => Dict("species" => "PITA"), "stands" => Dict("min_host_ba" => line))])
+    @test all(hitm(pm, "gen:$i") == iseven(i) for i in 1:40)                                                              # the floor reads each stand's own host
+    big = runm(Any[Dict("kind" => "disturb", "cycle" => 1, "mortality_pct" => 60, "selection" => Dict("species" => "PITA", "dbh_lo" => 40.0), "stands" => Dict("min_host_ba" => 1.0))])
+    @test !any(hitm(big, "gen:$i") for i in 1:40)                                                                         # the host is the selected SIZES too: no loblolly of 40 in and more, no stand reached
+    oak = runm(Any[Dict("kind" => "disturb", "cycle" => 1, "mortality_pct" => 60, "selection" => Dict("species" => "PITA"), "stands" => Dict("min_host_ba" => 5000.0, "host_species" => "QUNI"))])
+    @test !any(hitm(oak, "gen:$i") for i in 1:40)                                                                         # the host named apart from the trees taken
+    half = runm(Any[Dict("kind" => "disturb", "cycle" => 1, "mortality_pct" => 60, "selection" => Dict("species" => "PITA"), "stands" => Dict("min_host_ba" => line, "rank" => "random", "area_pct" => 50.0, "area_pct_of" => "eligible"))])
+    @test count(hitm(half, "gen:$i") for i in 1:40) == 10 && !any(hitm(half, "gen:$i") for i in 1:2:40)                  # half of the 20 stands that pass, none of the others
+    wide = runm(Any[Dict("kind" => "disturb", "cycle" => 1, "mortality_pct" => 60, "selection" => Dict("species" => "PITA"), "stands" => Dict("min_host_ba" => line, "rank" => "random", "area_pct" => 25.0))])
+    @test count(hitm(wide, "gen:$i") for i in 1:40) == 10                                                                 # of ALL the area (the default): a quarter of 40 stands, taken among those that pass
+    hits(seed, cyc) = (r = runm(Any[Dict("kind" => "disturb", "cycle" => cyc, "mortality_pct" => 60, "selection" => Dict("species" => "PITA"), "stands" => Dict("rank" => "random", "area_pct" => 50.0))]; seed=seed);
+                       b = runm(Any[]; seed=seed); sort([i for i in 1:40 if of(r["gen:$i"], y[cyc+2], pita) < 0.9 * of(b["gen:$i"], y[cyc+2], pita)]))
+    @test hits(1, 2) != hits(2, 1) && hits(1, 1) != hits(1, 2) && hits(1, 1) == hits(1, 1)                                # a replicate's cycle does not repeat another replicate's (the seed and the cycle are hashed apart)
+    rep4 = runm(Any[Dict("kind" => "harvest", "cycle" => 0, "repeat_every" => 1, "until_cycle" => 3, "removal" => Dict("type" => "percent_biomass", "value" => 10.0))])
+    @test rep4["gen:2"].metrics[end].rem_tcuft == 0 && rep4["gen:2"].metrics[end-1].rem_tcuft > 0                         # a repeated action stops at until_cycle: nothing is cut at the last row
     luc, wl = run(Any[Dict("kind" => "land_use_change", "rate_pct_per_year" => 2.0)])
     lost = [cn for (cn, r) in luc if occursin("left forest", r.message)]; kept = [cn for (cn, r) in luc if !occursin("left forest", r.message)]
     @test 4 <= length(lost) <= 24 && any(occursin("land-use change: $(length(lost)) of 40 stands", x) for x in wl)        # 2 % a year over 20 years: a third expected of 40 stands
@@ -179,7 +224,7 @@ else
     both, _ = run(Any[Dict("kind" => "land_use_change", "rate_pct_per_year" => 2.0), Dict("kind" => "plant", "cycle" => 3, "species" => "PITA", "lag" => 0),
                       Dict("kind" => "harvest", "cycle" => 3, "removal" => Dict("type" => "clearcut"))])
     gone3 = [cn for (cn, r) in both if occursin("left forest", r.message) && r.metrics[4].ba == 0]
-    @test !isempty(gone3) && all(both[cn].metrics[end].tpa == 0 && both[cn].metrics[4].rem_tcuft == 0 for cn in gone3)                      # no planting and no cutting on land that left forest
+    @test !isempty(gone3) && all(both[cn].metrics[end].tpa == 0 && both[cn].metrics[4].rem_tcuft == 0 for cn in gone3)                      # land that left forest holds no trees and gives no wood afterwards (this cannot tell the guards on planting and cutting from the emptying after each growth step)
     println("hbad4p threats: a pest that kills 60 % of the loblolly at year 5: loblolly BA at year 10 ", round(of(p1, y[3], pita); digits=1), " against ", round(of(b1, y[3], pita); digits=1),
             " ft2/ac; forest land lost at 2 % a year: ", length(lost), " of 40 stands in 20 years")
   end
