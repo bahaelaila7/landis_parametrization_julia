@@ -1,8 +1,11 @@
 # "Business as usual" harvest: stands are cut at the yearly rates of CONV's survival model.
 #
-# The model comes as one file (conv/results/survival_sim_r4.json, written by conv/tools/export_survival.py; conv/DECISIONS.md, C18;
-# a copy is kept in data/bau_harvest_r4.json, `PAN_BAU_MODEL` names another). For each of three kinds of cutting (clearcut,
-# thinning, other cutting) it gives the log yearly rate of a stand as a sum of tables:
+# The model comes as one file. Georgia and Florida (conv/DECISIONS.md, C42): data/bau_harvest_gafl.json, a copy of conv/results/survival_sim_gafl.json
+# (tools/export_survival_joint.py): four kinds of cutting (clearcut, thinning, partial, other cut) fitted together, the leading species group among
+# the inputs; which trees a cutting takes is the prescriptions' table of the stand's owner class (as scenario_rx.jl), how much one of ten equally
+# likely shares. A run with a stand outside those two States takes the former file of the eight States, data/bau_harvest_r4.json (C18; three kinds;
+# thinning from below, other cutting from above). `PAN_BAU_MODEL` names another file for every run.
+# For each kind of cutting a file gives the log yearly rate of a stand as a sum of tables:
 #     level + age(stand age) + curves(basal area, the trees' diameter, height, softwood share) + lines(site class)
 #           + classes(forest type group, planted, cut before, disturbed before, owner, reserved) + field(place) + year
 # and, from the same inventory intervals, how much a cutting removes (deciles of the share of the basal area of the trees of
@@ -11,12 +14,13 @@
 # Plan action (docs/scenario_engine.md §3b):
 #   {"kind":"bau_harvest", "owner":"private|national forest|other federal|state and local|recorded|map" (map: each plot's own `owner`, given by the caller from an ownership map; "federal_class" names its federal land), "reserved":false|true|"recorded",
 #    "level":"recent|long_run", "multiplier":1.0, "year_effects":"level|calendar", "replicates":1, "diagnostics":false}
-# At the start of every cycle each unit is cut with probability 1 - exp(-H), H = the three kinds' yearly rates summed over the
+# At the start of every cycle each unit is cut with probability 1 - exp(-H), H = the kinds' yearly rates summed over the
 # cycle's years (age moving on, the rest as at the start); the kind is drawn in proportion to its share of H.
 
 import JSON3
 
-const BAU_KINDS = ("clearcut", "thinning", "other cutting")
+const BAU_KINDS = ("clearcut", "thinning", "other cutting")                 # the eight States' file
+const BAU_KINDS2 = ("clearcut", "thinning", "partial", "other cut")        # Georgia and Florida: the prescriptions' kinds
 const BAU_OWNERS = ("private", "national forest", "other federal", "state and local")
 
 struct BauCurve
@@ -33,8 +37,15 @@ struct BauKind
   year_first::Int; year_effect::Vector{Float64}; year_recent::Float64; year_long_run::Float64
 end
 
+struct BauTake                                   # how a kind of cutting is done by one owner class: ten equally likely shares of the basal area (trees of 5 in and more), and the table of which trees
+  shares::Vector{Float64}; take::Matrix{Float64}
+end
+
 struct BauModel
+  order::Vector{String}                          # the kinds, in the order of the draw; the first is the clearcut
   kinds::Dict{String,BauKind}
+  takes::Dict{String,Dict{String,BauTake}}       # owner class => kind => how (empty: the eight States' file); "unknown": every owner together
+  edges::Vector{Float64}                         # the tables' size classes, lower edges, in
   removal::Dict{String,Vector{Float64}}          # per kind: ten shares of the basal area (trees of 5 in and more) a cutting removes
   planted_share::Dict{String,Float64}            # "private|public, softwood|hardwood" -> share of clearcut stands planted
   species_by_cell::Dict{String,String}           # "floor(lat),floor(lon)" -> the species planted there
@@ -50,7 +61,8 @@ _bau_curve(t) = BauCurve(Float64.(collect(t["x"])), Float64.(collect(t["y"])), F
 function load_bau_model(path::AbstractString)
   isfile(path) || error("the business-as-usual harvest model is not at $path (PAN_BAU_MODEL; made by conv/tools/export_survival.py)")
   j = JSON3.read(read(path, String))
-  String(j["format"]) == "conv-survival-sim/1" || error("$path: format $(j["format"]) is not conv-survival-sim/1")
+  fmt = String(j["format"]); fmt in ("conv-survival-sim/1", "conv-survival-sim/2") || error("$path: format $fmt is not conv-survival-sim/1 or /2")
+  order = String[(fmt == "conv-survival-sim/1" ? BAU_KINDS : BAU_KINDS2)...]
   kinds = Dict{String,BauKind}()
   for (name, t) in pairs(j["kinds"])
     f = t["field"]; n = length(f["weight"])
@@ -63,22 +75,61 @@ function load_bau_model(path::AbstractString)
       Dict(String(c) => Dict(String(l) => Float64(x) for (l, x) in pairs(v)) for (c, v) in pairs(t["classes"])),
       Float64(f["lat0"]), Float64(f["lon0"]), Float64(f["half_x"]), Float64(f["half_y"]), weight, Int(y["first"]), Float64.(collect(y["effect"])), Float64(y["recent"]), Float64(y["long_run"]))
   end
-  all(k -> haskey(kinds, k), BAU_KINDS) || error("$path: the kinds $(collect(keys(kinds))) are not $(BAU_KINDS)")
+  Set(keys(kinds)) == Set(order) || error("$path: the kinds $(collect(keys(kinds))) are not $(order)")
+  takes = Dict{String,Dict{String,BauTake}}(); edges = Float64[]; deciles = Dict{String,Vector{Float64}}()
+  if fmt == "conv-survival-sim/1"
+    deciles = Dict(String(k) => Float64.(collect(v["deciles"])) for (k, v) in pairs(j["removal"]))
+  else
+    edges = Float64.(collect(j["removal"]["lower_edges_in"])); g = j["leading_groups"]
+    (Tuple(String.(collect(g["order"]))) == BAU_GROUPS && Dict(parse(Int, String(k)) => String(v) for (k, v) in pairs(g["codes"])) == BAU_GROUP_OF && Int.(collect(g["oaks"])) == [BAU_OAKS[1], BAU_OAKS[2]] && String(g["none"]) == "none") ||
+      error("$path: the species groups are not the engine's")
+    for (o, ks) in pairs(j["removal"]["classes"])
+      takes[String(o)] = Dict(String(k) => (sh = Float64.(collect(v["shares"])); all(x -> 0 <= x <= 1, sh) && !isempty(sh) || error("$path: $o, $k: a share taken is not between 0 and 1");
+                                            BauTake(sh, _rx_take(Dict{String,Any}("take" => Dict{String,Any}(String(p) => collect(w) for (p, w) in pairs(v["take"]))), "$path: $o, $k", length(edges)))) for (k, v) in pairs(ks))
+    end
+    all(k -> haskey(get(takes, "unknown", Dict{String,BauTake}()), k), order[2:end]) || error("$path: no shares and tables for every owner together")
+  end
   ac = j["after_clearcut"]
-  BauModel(kinds,
-    Dict(String(k) => Float64.(collect(v["deciles"])) for (k, v) in pairs(j["removal"])),
+  BauModel(order, kinds, takes, edges, deciles,
     Dict(String(k) => Float64(v["share"]) for (k, v) in pairs(ac["planted_share"])),
     Dict(String(k) => String(v) for (k, v) in pairs(ac["species_by_cell"])), String(ac["species_region"]),
     Dict(String(k) => String(v) for (k, v) in pairs(ac["forest_type_of_planted"])),
     Float64(ac["trees_per_acre"]), Float64(ac["survival_percent"]),
     Dict{String,Any}("made" => String(j["made"]), "records" => String(j["records"]), "plots" => String(j["plots"]),
                      "intervals" => Int(j["fitted_on"]["intervals"]), "states" => String.(collect(j["fitted_on"]["states"])),
-                     "bars" => Dict(String(k) => Bool(v) for (k, v) in pairs(j["bars"]))),
+                     "bars" => Dict(String(k) => Bool(v) for (k, v) in pairs(j["bars"])), "kinds" => order,
+                     "held_out" => Dict{String,Float64}(String(k) => Float64(v) for (k, v) in pairs(get(j, "held_out_expected_over_recorded", Dict{String,Float64}())))),
     collect(j["tests"]))
 end
 
-bau_model_path() = get(ENV, "PAN_BAU_MODEL", normpath(joinpath(@__DIR__, "..", "data", "bau_harvest_r4.json")))
-bau_model(scen::ScenarioConfig) = get_cached!(scen.cache, :bau_model) do; load_bau_model(bau_model_path()); end
+const BAU_R4 = normpath(joinpath(@__DIR__, "..", "data", "bau_harvest_r4.json"))
+const BAU_GAFL = normpath(joinpath(@__DIR__, "..", "data", "bau_harvest_gafl.json"))
+const BAU_COVERS = ((24.4, 31.0, -87.64, -79.97), (30.3, 35.01, -85.61, -80.84))      # Florida, Georgia: lat from, to, lon from, to (boxes; the file's `covers`)
+bau_covered(lat, lon) = isnan(lat) || isnan(lon) || any(b -> b[1] <= lat <= b[2] && b[3] <= lon <= b[4], BAU_COVERS)
+
+"The model file of a run: the one named by PAN_BAU_MODEL; else Georgia and Florida's where every unit lies there (a unit without a place counts as there), else the eight States'."
+function bau_model_path(units=nothing)
+  haskey(ENV, "PAN_BAU_MODEL") && return ENV["PAN_BAU_MODEL"]
+  (isfile(BAU_GAFL) && (units === nothing || all(b -> bau_covered(b.lat, b.lon), units))) ? BAU_GAFL : BAU_R4
+end
+function bau_model(scen::ScenarioConfig, units=nothing)
+  p = bau_model_path(units); isfile(p) || load_bau_model(p); stamp = (p, mtime(p), filesize(p))
+  lock(scen.cache.lock) do
+    d = scen.cache.bau_model; d === nothing && (d = scen.cache.bau_model = Dict{Any,BauModel}())
+    get!(() -> load_bau_model(p), d, stamp)
+  end
+end
+
+"What a run says of the model it used."
+function bau_said(m::BauModel)
+  base = "business-as-usual harvest is experimental: stands are cut at random at the rates of a survival model fitted to FIA remeasurements ($(m.about["intervals"]) intervals, $(join(m.about["states"], " ")))"
+  if isempty(m.takes)
+    v = bau_verified(m)
+    return base * "; the model of the eight States, as a stand of this run lies outside Georgia and Florida or the run names it" * (isempty(v) ? "" : "; " * v)
+  end
+  h = m.about["held_out"]; r(k) = haskey(h, k) ? string(round(h[k]; digits=2)) : "?"
+  base * "; on held-out plots it expects $(r("any cutting, shared held-out plots")) cuttings for each one recorded, on the years after 2017 $(r("any cutting, forward in time"))"
+end
 
 "What tools/bau_verify.jl found for this model file (results/bau_verify.json), in a few words; \"\" when it was not run for this file."
 function bau_verified(m::BauModel)
@@ -147,7 +198,7 @@ function bau_selftest(m::BauModel)
       x[c] = v === nothing ? NaN : v isa Bool ? v : v isa Number ? Float64(v) : String(v)
     end
     age = t["age"] === nothing ? NaN : Float64(t["age"])
-    for kind in BAU_KINDS
+    for kind in m.order
       worst = max(worst, abs(bau_log_rate(m.kinds[kind], x, age, Int(t["year"])) - Float64(t["log_rate"][kind])))
     end
   end
@@ -156,27 +207,40 @@ end
 
 # ---- what the simulator knows of a unit
 
+const BAU_GROUPS = ("loblolly pine", "slash pine", "longleaf pine", "other softwood", "oak", "sweetgum", "other hardwood")      # as conv/python/harvest_rx.py GROUPS; a tie goes to the first
+const BAU_GROUP_OF = Dict(131 => "loblolly pine", 111 => "slash pine", 121 => "longleaf pine", 611 => "sweetgum")
+const BAU_OAKS = (800, 899)
+"A species' group: `code` its FIA code (0 or less: a lump of species, known only as softwood or hardwood)."
+bau_group(code::Integer, soft::Bool) = haskey(BAU_GROUP_OF, code) ? BAU_GROUP_OF[code] : soft ? "other softwood" : BAU_OAKS[1] <= code <= BAU_OAKS[2] ? "oak" : "other hardwood"
+
+"The leading species group of the trees of 5 in and more: `w` their basal area (any one unit), `h` heights [ft], `ba` the stand's basal area [ft2/ac]. -> its name, its share of `w`, that share of `ba`, its height weighted by `w`; no such tree: \"none\" and zeros."
+function bau_leading(groups::Vector{String}, w::Vector{Float64}, h::Vector{Float64}, ba::Float64)
+  tot = sum(w; init=0.0); tot > 0 || return (leading="none", leading_share=0.0, leading_ba=0.0, leading_height=0.0)
+  by = [sum(w[k] for k in eachindex(w) if groups[k] == g; init=0.0) for g in BAU_GROUPS]; a = argmax(round.(by ./ tot; digits=12)); s = by[a] / tot
+  (leading=BAU_GROUPS[a], leading_share=s, leading_ba=s * ba, leading_height=sum(w[k] * h[k] for k in eachindex(w) if groups[k] == BAU_GROUPS[a]) / by[a])
+end
+
 _bau_soft(ps::ParamSet, sym::AbstractString) =
   startswith(sym, "_GRP_") ? (something(tryparse(Int, split(sym, '_')[3]), 99) <= 24) : _gen_grp(ps.scen, sym) == "S"
 
 "From a unit's cohorts, with the inventory's definitions: basal area (ft²/ac, all trees); of the trees of 5 inches and more the quadratic mean diameter (in), the height 80 % of them are below (ft), the softwoods' share of basal area; and the basal-area-weighted mean age of all cohorts."
 function _bau_state(ps::ParamSet, sites)
   ns = length(sites); ba = 0.0; aw = 0.0
-  T = Float64[]; D = Float64[]; Hh = Float64[]; S = Bool[]
+  T = Float64[]; D = Float64[]; Hh = Float64[]; S = Bool[]; G = String[]
   for s in sites, k in 1:Int(s.live)
     t, dq, h = _cohort_struct(ps, s, k); t > 0 || continue
     b = pi / 4 * (dq / 100)^2 * t / ns; ba += b; aw += b * Float64(s.c_age[k])
     if dq >= 12.7
       push!(T, t / ns); push!(D, dq); push!(Hh, h)
-      push!(S, _bau_soft(ps, String(ps.params.SPECIES_LIST[_gsp(ps, s.eco_id, s.c_species[k])])))
+      sym = String(ps.params.SPECIES_LIST[_gsp(ps, s.eco_id, s.c_species[k])]); push!(S, _bau_soft(ps, sym)); push!(G, bau_group(get(ps.spcd, sym, 0), S[end]))
     end
   end
   mean_age = ba > 0 ? aw / ba : NaN
-  isempty(T) && return (ba=ba * SC_M2HA_TO_FT2AC, tree_dia=NaN, tree_height=NaN, softwood_share=NaN, big_ba=0.0, mean_age=mean_age)
+  isempty(T) && return (ba=ba * SC_M2HA_TO_FT2AC, tree_dia=NaN, tree_height=NaN, softwood_share=NaN, big_ba=0.0, mean_age=mean_age, bau_leading(G, T, Hh, 0.0)...)
   w = T .* D .^ 2; order = sortperm(Hh); cum = cumsum(T[order]) ./ sum(T)
   h80 = Hh[order[something(findfirst(>=(0.8 - 1e-12), cum), length(order))]]
   (ba=ba * SC_M2HA_TO_FT2AC, tree_dia=sqrt(sum(w) / sum(T)) / 2.54, tree_height=h80 * 3.280839895, softwood_share=sum(w[S]) / sum(w),
-   big_ba=sum(pi / 4 .* (D ./ 100) .^ 2 .* T) * SC_M2HA_TO_FT2AC, mean_age=mean_age)
+   big_ba=sum(pi / 4 .* (D ./ 100) .^ 2 .* T) * SC_M2HA_TO_FT2AC, mean_age=mean_age, bau_leading(G, w, Hh .* 3.280839895, ba * SC_M2HA_TO_FT2AC)...)
 end
 
 "The crew's record of the visit a unit's vegetation comes from: its largest forested condition (ties: the lowest CONDID). cn => (stand_age, planted, forest_type, cut_before, disturbed_before, owner, reserved)."
@@ -216,6 +280,7 @@ mutable struct BauUnit
   planted::Bool; forest_type::String; cut_before::Bool; disturbed_before::Bool
   owner::String; reserved::Bool
   site_class::Float64; lat::Float64; lon::Float64
+  taker::String           # the owner class whose way of cutting it takes (the model's `takes`): the map's own class, where `owner` knows private land as one
 end
 
 """A unit's origin (planted or not) at the start of a run: the caller's own word (`planted`); else a draw from the caller's chance
@@ -249,12 +314,12 @@ function bau_units(ps::ParamSet, act, umeta, plots, unit_state, warnings; seed::
     x = get(given, m.cn, nothing); _drawn_origin(x) && (drawn += 1)
     own = x !== nothing && get(x, :owner, nothing) !== nothing ? String(x.owner) : owner == "recorded" ? (r === nothing ? "unknown" : r.owner) :
           owner == "map" ? "unknown" : owner                               # "map": the caller gives each plot its owner class (read from an ownership map)
-    own in ("family", "corporate", "timber investment") && (own = "private"); own == "federal" && (own = fclass)      # the map's classes as this model's (it has one private class)
+    own == "federal" && (own = fclass); taker = own; own in ("family", "corporate", "timber investment") && (own = "private")      # the map's classes as this model's (it has one private class)
     rsv = x !== nothing && get(x, :reserved, nothing) !== nothing ? Bool(x.reserved) : res == "recorded" ? (r !== nothing && r.reserved) : Bool(res)
     push!(units, BauUnit(x !== nothing && get(x, :stand_age, nothing) !== nothing ? Float64(x.stand_age) : r === nothing ? unit_state[u].mean_age : r.stand_age, 0, _unit_planted(x, r, seed), r === nothing ? "unknown" : r.forest_type,
                          r !== nothing && r.cut_before, r !== nothing && r.disturbed_before, own, rsv,
                          Float64(get(m, :siteclcd, 0)) > 0 ? Float64(m.siteclcd) : NaN,
-                         (isnan(Float64(m.lon)) && r !== nothing) ? r.lat : Float64(m.lat), (isnan(Float64(m.lon)) && r !== nothing) ? r.lon : Float64(m.lon)))    # no place given: the plot's own
+                         (isnan(Float64(m.lon)) && r !== nothing) ? r.lat : Float64(m.lat), (isnan(Float64(m.lon)) && r !== nothing) ? r.lon : Float64(m.lon), taker))    # no place given: the plot's own
   end
   none > 0 && push!(warnings, "business-as-usual harvest: $none of $(length(umeta)) units have no inventory record of their stand (age, origin, forest type); " *
                               "their age is the mean age of their trees and their forest type is unknown to the model")
@@ -267,7 +332,8 @@ end
 
 _bau_inputs(b::BauUnit, s) = Dict{String,Any}("ba" => s.ba, "tree_dia" => s.tree_dia, "tree_height" => s.tree_height, "softwood_share" => s.softwood_share,
   "site_class" => b.site_class, "forest_type" => b.forest_type, "planted" => b.planted, "cut_before" => b.cut_before, "disturbed_before" => b.disturbed_before,
-  "owner" => b.owner, "reserved" => b.reserved, "lat" => b.lat, "lon" => b.lon)
+  "owner" => b.owner, "reserved" => b.reserved, "lat" => b.lat, "lon" => b.lon,
+  "leading" => s.leading, "leading_share" => s.leading_share, "leading_ba" => s.leading_ba, "leading_height" => s.leading_height)
 
 "Units decided together: the plots of a request that carry the same `stand` are one stand (one draw); a plot without one stands alone. -> [(key of the draw, its units)]"
 function bau_groups(plots, umeta)
@@ -291,14 +357,14 @@ function bau_cycle!(m::BauModel, ps::ParamSet, units::Vector{BauUnit}, state::Fu
   level = String(get(act, "level", "recent")); level in ("recent", "long_run") || error("bau_harvest: level '$level' is not recent or long_run")
   mult = Float64(get(act, "multiplier", 1.0)); mult > 0 || error("bau_harvest: multiplier must be above 0")
   logmult = log(mult); calendar = String(get(act, "year_effects", "level")) == "calendar"
-  t0 = c * period; events = Vector{Any}(nothing, length(units)); Hs = Vector{NTuple{3,Float64}}(undef, length(units))
+  t0 = c * period; events = Vector{Any}(nothing, length(units)); NK = length(m.order); Hs = Vector{NTuple{NK,Float64}}(undef, length(units))
   for (key, us) in groups
     ss = [state(u) for u in us]
     for (a, u) in enumerate(us)
       b = units[u]; x = _bau_inputs(b, ss[a])
       age = isnan(b.age) ? NaN : b.age + (t0 - b.since)
-      Hs[u] = ntuple(3) do j
-        k = m.kinds[BAU_KINDS[j]]; fixed = bau_static(k, x); h = 0.0
+      Hs[u] = ntuple(NK) do j
+        k = m.kinds[m.order[j]]; fixed = bau_static(k, x); h = 0.0
         for yy in 0:(period - 1)
           h += exp(fixed + _bau_along(k.age, age + yy + 0.5) + bau_year(k, calendar ? year0[u] + t0 + yy : nothing, level, logmult))
         end
@@ -308,11 +374,11 @@ function bau_cycle!(m::BauModel, ps::ParamSet, units::Vector{BauUnit}, state::Fu
       b.disturbed_before = false                          # no disturbance is simulated
     end
     w = [acr[u] for u in us]; sum(w) > 0 || (w = ones(length(us)))
-    H = ntuple(j -> sum(w[a] * Hs[u][j] for (a, u) in enumerate(us)) / sum(w), 3)
+    H = ntuple(j -> sum(w[a] * Hs[u][j] for (a, u) in enumerate(us)) / sum(w), NK)
     rng = RNGType(hash((Int(seed), c, key)) % UInt32)
     total = sum(H)
     rand(rng) < -expm1(-total) || continue
-    z = rand(rng) * total; j = z < H[1] ? 1 : z < H[1] + H[2] ? 2 : 3; kind = BAU_KINDS[j]
+    z = rand(rng) * total; j = something(findfirst(>(z), cumsum(collect(H))), NK); kind = m.order[j]
     if j == 1
       soft = sum(w[a] * (isnan(ss[a].softwood_share) ? 0.0 : ss[a].softwood_share) for a in eachindex(us)) / sum(w) >= 0.5
       b1 = units[us[1]]; sym = ""
@@ -330,10 +396,14 @@ function bau_cycle!(m::BauModel, ps::ParamSet, units::Vector{BauUnit}, state::Fu
         events[u] = (kind=kind, share=1.0, planted=sym)
       end
     else
-      share = m.removal[kind][rand(rng, 1:length(m.removal[kind]))]
+      tenth = rand(rng, 1:10)                             # one draw for the stand: how heavy the cutting is, among those of the kind (and the owner class)
       for (a, u) in enumerate(us)
-        s = ss[a]
-        if s.big_ba > 0 && share > 0                      # of the trees of 5 inches and more: thinning from below, other cutting from above
+        s = ss[a]; way = isempty(m.takes) ? nothing : get(get(m.takes, units[u].taker, m.takes["unknown"]), kind, m.takes["unknown"][kind])
+        shares = way === nothing ? m.removal[kind] : way.shares; share = shares[tenth]
+        if s.big_ba > 0 && share > 0 && way !== nothing   # which trees: the prescriptions' table of the owner class and the kind (CONV C39, C42)
+          apply!(u, Dict{String,Any}("selection" => Dict{String,Any}("dbh_lo" => 5.0),
+            "removal" => Dict{String,Any}("type" => "residual_ba", "value" => s.ba - share * s.big_ba, "direction" => "table", "table" => Dict{String,Any}("edges" => m.edges, "take" => way.take))))
+        elseif s.big_ba > 0 && share > 0                      # of the trees of 5 inches and more: thinning from below, other cutting from above
           apply!(u, Dict{String,Any}("selection" => Dict{String,Any}("dbh_lo" => 5.0),
             "removal" => Dict{String,Any}("type" => "residual_ba", "value" => s.ba - share * s.big_ba, "direction" => j == 2 ? "below" : "above")))
         end
@@ -357,7 +427,7 @@ end
 function _bau_log(m::BauModel, act, log, cns, acr, period::Int, start)
   cycles = Any[]; events = Any[]
   for l in log
-    acres = Dict(k => 0.0 for k in BAU_KINDS); units = Dict(k => 0 for k in BAU_KINDS)
+    acres = Dict(k => 0.0 for k in m.order); units = Dict(k => 0 for k in m.order)
     for (u, e) in enumerate(l.events)
       e === nothing && continue
       acres[e.kind] += acr[u]; units[e.kind] += 1
@@ -366,7 +436,7 @@ function _bau_log(m::BauModel, act, log, cns, acr, period::Int, start)
     push!(cycles, Dict{String,Any}("cycle" => l.cycle, "acres" => acres, "acres_min" => copy(acres), "acres_max" => copy(acres),
                                    "acres_runs" => Dict(k => [v] for (k, v) in acres), "units" => units))       # one run: the same shape as several (_bau_summary)
   end
-  out = Dict{String,Any}("generator" => "survival model", "kinds" => collect(BAU_KINDS), "model" => m.about, "replicates" => 1, "period" => period, "area_acres" => sum(values(acr); init=0.0), "units" => length(cns), "cycles" => cycles,
+  out = Dict{String,Any}("generator" => "survival model", "kinds" => copy(m.order), "model" => m.about, "replicates" => 1, "period" => period, "area_acres" => sum(values(acr); init=0.0), "units" => length(cns), "cycles" => cycles,
     "settings" => Dict{String,Any}(k => get(act, k, d) for (k, d) in (("owner", "private"), ("reserved", false), ("level", "recent"), ("multiplier", 1.0), ("year_effects", "level"))))
   if Bool(get(act, "diagnostics", false))
     out["events"] = events
