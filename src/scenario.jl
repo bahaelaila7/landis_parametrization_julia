@@ -422,6 +422,10 @@ function _apply_removal!(ps::ParamSet, pc, sites::AbstractVector, act, sym_ok::F
     if excess > 0
       if dir == "proportional"
         s = sum(metric(k) for k in sel) * w; f[sel] .= s > 0 ? clamp(excess / s, 0.0, 1.0) : 0.0
+      elseif dir == "table"                                # which trees, by a table (the harvest prescriptions, CONV C39): the tree's part in the stand x its size class
+        tb = get(rm, "table", nothing); tb === nothing && error("a removal by a table (direction \"table\") gives no table (edges, take)"); mt = [metric(k) * w for k in sel]; names = [String(ps.params.SPECIES_LIST[gs[k]]) for k in sel]
+        wt = rx_table_weights(names, Bool[_bau_soft(ps, x) for x in names], [st[k][2] / 2.54 for k in sel], mt, tb["edges"], tb["take"])
+        f[sel] .= rx_fill(mt, wt, excess)
       else
         order = sort(sel; by=k -> st[k][2], rev=(dir == "above"))
         for k in order

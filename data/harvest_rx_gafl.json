@@ -1,7 +1,7 @@
 {
- "format": "conv-harvest-rx/3",
+ "format": "conv-harvest-rx/4",
  "region": "GAFL",
- "made_by": "conv/python/harvest_rx.py prescribe (C34, C35, C38)",
+ "made_by": "conv/python/harvest_rx.py prescribe (C34, C35, C38, C39)",
  "events_from": {
   "cuttings": "the record's treatments; where the record has none and trees of 5 in and more were cut: a clearcut if they hold 0.83 or more of the basal area, else a thinning",
   "beyond the record": {
@@ -25,7 +25,7 @@
    "other cut"
   ]
  },
- "reading": "Per owner class two ordered lists of rules: harvest (a clearcut) and thinning (thinning, partial and other cuts). A stand takes the FIRST rule it meets in EACH list; the last rule of a list has no conditions. cut_a_year_pct: the yearly chance of a cutting, by kind, in per cent, times the list's factor of the stand's level IV ecoregion and times its factor of the stand's site class (areas; an area not in the table, or not known: 1). Such a stand is cut within t years with probability 1 - exp(-(the sum over the kinds of both lists) x t / 100), the kind in proportion to the chances, which is how a simulation draws it (one cutting at most in a step). removal: what a cutting of the kind takes (share_of_basal_area: the median, used by the simulation; mean_share: of all the basal area of such cuttings; a clearcut clears the stand). A number that differs from the rule's `fitted` copy is an edit. planting: what follows a clearcut.",
+ "reading": "Per owner class two ordered lists of rules: harvest (a clearcut) and thinning (thinning, partial and other cuts). A stand takes the FIRST rule it meets in EACH list; the last rule of a list has no conditions. cut_a_year_pct: the yearly chance of a cutting, by kind, in per cent, times the list's factor of the stand's level IV ecoregion and times its factor of the stand's site class (areas; an area not in the table, or not known: 1). Such a stand is cut within t years with probability 1 - exp(-(the sum over the kinds of both lists) x t / 100), the kind in proportion to the chances, which is how a simulation draws it (one cutting at most in a step). removal: what a cutting of the kind takes (share_of_basal_area: the median, used by the simulation; mean_share: of all the basal area of such cuttings; a clearcut clears the stand). take: WHICH trees of 5 in and more it takes, by the tree's part in the stand (removal_parts) and its diameter class (removal_sizes): how much more or less than the stand at large such trees go (1: as the stand; 2: twice as much; read within stands on record, a cell with few trees leaning on its part). A tree is cut in proportion to its cell's number, all cells scaled by one factor so that the cutting takes its share of the basal area (a cell cannot give more than it has): only the numbers' ratios act. Without `take`, `from` says it by size alone. A number that differs from the rule's `fitted` copy is an edit. planting: what follows a clearcut.",
  "columns": {
   "stand_age": {
    "label": "stand age",
@@ -94,6 +94,29 @@
   "below": "the smallest trees first",
   "across": "every size alike",
   "above": "the largest trees first"
+ },
+ "removal_parts": {
+  "leading species": "the species with most of the stand's basal area (trees of 5 in and more)",
+  "other softwoods": "every other softwood",
+  "other hardwoods": "every other hardwood"
+ },
+ "removal_sizes": {
+  "lower_edges_in": [
+   5,
+   7,
+   9,
+   11,
+   15
+  ],
+  "names": [
+   "5 to 7 in",
+   "7 to 9 in",
+   "9 to 11 in",
+   "11 to 15 in",
+   "15 in and more"
+  ],
+  "prior_trees": 20.0,
+  "largest": 20.0
  },
  "owner_raster": "2022",
  "years_on_record_without_a_year": {
@@ -164,7 +187,30 @@
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
-        "softwood_share_of_cut": 0.952
+        "softwood_share_of_cut": 0.952,
+        "take": {
+         "leading species": [
+          1.082,
+          1.123,
+          1.144,
+          1.054,
+          0.903
+         ],
+         "other softwoods": [
+          0.943,
+          0.965,
+          0.959,
+          1.006,
+          0.94
+         ],
+         "other hardwoods": [
+          0.629,
+          0.692,
+          0.772,
+          0.755,
+          0.638
+         ]
+        }
        },
        "thinning": null,
        "partial": null,
@@ -358,6 +404,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.035,
+           1.045,
+           1.095,
+           1.003,
+           1.081
+          ],
+          "other softwoods": [
+           0.614,
+           0.659,
+           0.638,
+           0.605,
+           0.562
+          ],
+          "other hardwoods": [
+           0.26,
+           0.229,
+           0.248,
+           0.194,
+           0.154
+          ]
+         },
          "basis": "rule"
         },
         "thinning": null,
@@ -393,6 +462,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.035,
+            1.045,
+            1.095,
+            1.003,
+            1.081
+           ],
+           "other softwoods": [
+            0.614,
+            0.659,
+            0.638,
+            0.605,
+            0.562
+           ],
+           "other hardwoods": [
+            0.26,
+            0.229,
+            0.248,
+            0.194,
+            0.154
+           ]
+          },
           "basis": "rule"
          },
          "thinning": null,
@@ -457,6 +549,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 0.902,
+         "take": {
+          "leading species": [
+           1.082,
+           1.111,
+           1.092,
+           1.088,
+           1.032
+          ],
+          "other softwoods": [
+           0.982,
+           1.022,
+           1.021,
+           1.061,
+           1.058
+          ],
+          "other hardwoods": [
+           0.629,
+           0.717,
+           0.728,
+           0.733,
+           0.633
+          ]
+         },
          "basis": "rule"
         },
         "thinning": null,
@@ -492,6 +607,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 0.902,
+          "take": {
+           "leading species": [
+            1.082,
+            1.111,
+            1.092,
+            1.088,
+            1.032
+           ],
+           "other softwoods": [
+            0.982,
+            1.022,
+            1.021,
+            1.061,
+            1.058
+           ],
+           "other hardwoods": [
+            0.629,
+            0.717,
+            0.728,
+            0.733,
+            0.633
+           ]
+          },
           "basis": "rule"
          },
          "thinning": null,
@@ -555,6 +693,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.05,
+           0.991,
+           0.976,
+           0.988,
+           0.957
+          ],
+          "other softwoods": [
+           0.718,
+           0.682,
+           0.699,
+           0.699,
+           0.699
+          ],
+          "other hardwoods": [
+           0.501,
+           0.558,
+           0.524,
+           0.529,
+           0.556
+          ]
+         },
          "basis": "rule"
         },
         "thinning": null,
@@ -590,6 +751,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.05,
+            0.991,
+            0.976,
+            0.988,
+            0.957
+           ],
+           "other softwoods": [
+            0.718,
+            0.682,
+            0.699,
+            0.699,
+            0.699
+           ],
+           "other hardwoods": [
+            0.501,
+            0.558,
+            0.524,
+            0.529,
+            0.556
+           ]
+          },
           "basis": "rule"
          },
          "thinning": null,
@@ -652,6 +836,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 0.0,
+         "take": {
+          "leading species": [
+           0.954,
+           1.082,
+           1.097,
+           1.085,
+           0.974
+          ],
+          "other softwoods": [
+           1.077,
+           1.057,
+           1.015,
+           1.157,
+           1.064
+          ],
+          "other hardwoods": [
+           0.879,
+           0.932,
+           1.016,
+           1.004,
+           0.919
+          ]
+         },
          "basis": "rule"
         },
         "thinning": null,
@@ -687,6 +894,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 0.0,
+          "take": {
+           "leading species": [
+            0.954,
+            1.082,
+            1.097,
+            1.085,
+            0.974
+           ],
+           "other softwoods": [
+            1.077,
+            1.057,
+            1.015,
+            1.157,
+            1.064
+           ],
+           "other hardwoods": [
+            0.879,
+            0.932,
+            1.016,
+            1.004,
+            0.919
+           ]
+          },
           "basis": "rule"
          },
          "thinning": null,
@@ -742,6 +972,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 0.952,
+         "take": {
+          "leading species": [
+           1.082,
+           1.123,
+           1.144,
+           1.054,
+           0.903
+          ],
+          "other softwoods": [
+           0.943,
+           0.965,
+           0.959,
+           1.006,
+           0.94
+          ],
+          "other hardwoods": [
+           0.629,
+           0.692,
+           0.772,
+           0.755,
+           0.638
+          ]
+         },
          "basis": "class"
         },
         "thinning": null,
@@ -777,6 +1030,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 0.952,
+          "take": {
+           "leading species": [
+            1.082,
+            1.123,
+            1.144,
+            1.054,
+            0.903
+           ],
+           "other softwoods": [
+            0.943,
+            0.965,
+            0.959,
+            1.006,
+            0.94
+           ],
+           "other hardwoods": [
+            0.629,
+            0.692,
+            0.772,
+            0.755,
+            0.638
+           ]
+          },
           "basis": "class"
          },
          "thinning": null,
@@ -887,7 +1163,30 @@
         ],
         "cut_over_stand_diameter": 0.961,
         "from": "across",
-        "softwood_share_of_cut": 1.0
+        "softwood_share_of_cut": 1.0,
+        "take": {
+         "leading species": [
+          1.515,
+          1.181,
+          0.879,
+          0.662,
+          0.554
+         ],
+         "other softwoods": [
+          1.536,
+          0.987,
+          1.029,
+          0.94,
+          1.073
+         ],
+         "other hardwoods": [
+          0.779,
+          0.619,
+          0.578,
+          0.467,
+          0.37
+         ]
+        }
        },
        "partial": {
         "events": 314.2,
@@ -899,7 +1198,30 @@
         ],
         "cut_over_stand_diameter": 1.003,
         "from": "across",
-        "softwood_share_of_cut": 0.92
+        "softwood_share_of_cut": 0.92,
+        "take": {
+         "leading species": [
+          1.098,
+          1.08,
+          1.025,
+          1.026,
+          1.012
+         ],
+         "other softwoods": [
+          1.236,
+          1.273,
+          1.518,
+          1.511,
+          2.625
+         ],
+         "other hardwoods": [
+          0.601,
+          0.543,
+          0.557,
+          0.594,
+          0.784
+         ]
+        }
        },
        "other cut": {
         "events": 71.8,
@@ -911,7 +1233,30 @@
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
-        "softwood_share_of_cut": 1.0
+        "softwood_share_of_cut": 1.0,
+        "take": {
+         "leading species": [
+          1.231,
+          1.083,
+          1.161,
+          1.026,
+          0.88
+         ],
+         "other softwoods": [
+          0.746,
+          0.814,
+          0.691,
+          0.776,
+          0.846
+         ],
+         "other hardwoods": [
+          0.8,
+          0.963,
+          0.607,
+          0.582,
+          0.524
+         ]
+        }
        }
       },
       "min_leaf": 79,
@@ -1103,6 +1448,29 @@
          "cut_over_stand_diameter": 0.968,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.283,
+           0.987,
+           0.755,
+           0.542,
+           0.42
+          ],
+          "other softwoods": [
+           1.31,
+           0.724,
+           0.634,
+           0.565,
+           0.592
+          ],
+          "other hardwoods": [
+           0.614,
+           0.302,
+           0.279,
+           0.216,
+           0.187
+          ]
+         },
          "basis": "rule"
         },
         "partial": {
@@ -1116,6 +1484,29 @@
          "cut_over_stand_diameter": 0.989,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.191,
+           1.082,
+           0.961,
+           0.835,
+           1.073
+          ],
+          "other softwoods": [
+           0.655,
+           0.568,
+           0.719,
+           0.701,
+           0.631
+          ],
+          "other hardwoods": [
+           0.302,
+           0.278,
+           0.283,
+           0.306,
+           0.305
+          ]
+         },
          "basis": "rule"
         },
         "other cut": {
@@ -1129,6 +1520,29 @@
          "cut_over_stand_diameter": 0.992,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.235,
+           0.958,
+           0.954,
+           0.864,
+           0.54
+          ],
+          "other softwoods": [
+           0.757,
+           0.721,
+           0.661,
+           0.902,
+           0.757
+          ],
+          "other hardwoods": [
+           0.795,
+           0.778,
+           0.783,
+           0.951,
+           0.718
+          ]
+         },
          "basis": "rule"
         }
        },
@@ -1162,6 +1576,29 @@
           "cut_over_stand_diameter": 0.968,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.283,
+            0.987,
+            0.755,
+            0.542,
+            0.42
+           ],
+           "other softwoods": [
+            1.31,
+            0.724,
+            0.634,
+            0.565,
+            0.592
+           ],
+           "other hardwoods": [
+            0.614,
+            0.302,
+            0.279,
+            0.216,
+            0.187
+           ]
+          },
           "basis": "rule"
          },
          "partial": {
@@ -1175,6 +1612,29 @@
           "cut_over_stand_diameter": 0.989,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.191,
+            1.082,
+            0.961,
+            0.835,
+            1.073
+           ],
+           "other softwoods": [
+            0.655,
+            0.568,
+            0.719,
+            0.701,
+            0.631
+           ],
+           "other hardwoods": [
+            0.302,
+            0.278,
+            0.283,
+            0.306,
+            0.305
+           ]
+          },
           "basis": "rule"
          },
          "other cut": {
@@ -1188,6 +1648,29 @@
           "cut_over_stand_diameter": 0.992,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.235,
+            0.958,
+            0.954,
+            0.864,
+            0.54
+           ],
+           "other softwoods": [
+            0.757,
+            0.721,
+            0.661,
+            0.902,
+            0.757
+           ],
+           "other hardwoods": [
+            0.795,
+            0.778,
+            0.783,
+            0.951,
+            0.718
+           ]
+          },
           "basis": "rule"
          }
         },
@@ -1250,6 +1733,29 @@
          "cut_over_stand_diameter": 0.957,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.835,
+           1.775,
+           1.034,
+           0.746,
+           0.758
+          ],
+          "other softwoods": [
+           1.191,
+           1.231,
+           1.112,
+           0.962,
+           0.998
+          ],
+          "other hardwoods": [
+           0.44,
+           0.315,
+           0.292,
+           0.276,
+           0.3
+          ]
+         },
          "basis": "rule"
         },
         "partial": {
@@ -1263,6 +1769,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.171,
+           1.125,
+           1.003,
+           0.99,
+           1.064
+          ],
+          "other softwoods": [
+           0.747,
+           0.761,
+           0.727,
+           0.734,
+           0.762
+          ],
+          "other hardwoods": [
+           0.563,
+           0.539,
+           0.602,
+           0.605,
+           0.607
+          ]
+         },
          "basis": "rule"
         },
         "other cut": {
@@ -1276,6 +1805,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.231,
+           1.083,
+           1.161,
+           1.026,
+           0.88
+          ],
+          "other softwoods": [
+           0.746,
+           0.814,
+           0.691,
+           0.776,
+           0.846
+          ],
+          "other hardwoods": [
+           0.8,
+           0.963,
+           0.607,
+           0.582,
+           0.524
+          ]
+         },
          "basis": "class"
         }
        },
@@ -1309,6 +1861,29 @@
           "cut_over_stand_diameter": 0.957,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.835,
+            1.775,
+            1.034,
+            0.746,
+            0.758
+           ],
+           "other softwoods": [
+            1.191,
+            1.231,
+            1.112,
+            0.962,
+            0.998
+           ],
+           "other hardwoods": [
+            0.44,
+            0.315,
+            0.292,
+            0.276,
+            0.3
+           ]
+          },
           "basis": "rule"
          },
          "partial": {
@@ -1322,6 +1897,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.171,
+            1.125,
+            1.003,
+            0.99,
+            1.064
+           ],
+           "other softwoods": [
+            0.747,
+            0.761,
+            0.727,
+            0.734,
+            0.762
+           ],
+           "other hardwoods": [
+            0.563,
+            0.539,
+            0.602,
+            0.605,
+            0.607
+           ]
+          },
           "basis": "rule"
          },
          "other cut": {
@@ -1335,6 +1933,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.231,
+            1.083,
+            1.161,
+            1.026,
+            0.88
+           ],
+           "other softwoods": [
+            0.746,
+            0.814,
+            0.691,
+            0.776,
+            0.846
+           ],
+           "other hardwoods": [
+            0.8,
+            0.963,
+            0.607,
+            0.582,
+            0.524
+           ]
+          },
           "basis": "class"
          }
         },
@@ -1397,6 +2018,29 @@
          "cut_over_stand_diameter": 0.977,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.438,
+           1.066,
+           0.761,
+           0.469,
+           0.818
+          ],
+          "other softwoods": [
+           1.0,
+           0.634,
+           0.517,
+           0.472,
+           0.51
+          ],
+          "other hardwoods": [
+           0.443,
+           0.319,
+           0.263,
+           0.337,
+           0.344
+          ]
+         },
          "basis": "rule"
         },
         "partial": {
@@ -1410,6 +2054,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.041,
+           1.006,
+           0.848,
+           0.965,
+           0.961
+          ],
+          "other softwoods": [
+           1.08,
+           1.184,
+           1.023,
+           1.057,
+           1.057
+          ],
+          "other hardwoods": [
+           0.814,
+           0.748,
+           0.836,
+           0.861,
+           0.836
+          ]
+         },
          "basis": "rule"
         },
         "other cut": {
@@ -1423,6 +2090,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.046,
+           1.004,
+           1.043,
+           0.945,
+           1.002
+          ],
+          "other softwoods": [
+           0.97,
+           0.99,
+           0.99,
+           1.021,
+           0.993
+          ],
+          "other hardwoods": [
+           0.926,
+           0.919,
+           0.94,
+           0.94,
+           0.94
+          ]
+         },
          "basis": "rule"
         }
        },
@@ -1456,6 +2146,29 @@
           "cut_over_stand_diameter": 0.977,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.438,
+            1.066,
+            0.761,
+            0.469,
+            0.818
+           ],
+           "other softwoods": [
+            1.0,
+            0.634,
+            0.517,
+            0.472,
+            0.51
+           ],
+           "other hardwoods": [
+            0.443,
+            0.319,
+            0.263,
+            0.337,
+            0.344
+           ]
+          },
           "basis": "rule"
          },
          "partial": {
@@ -1469,6 +2182,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.041,
+            1.006,
+            0.848,
+            0.965,
+            0.961
+           ],
+           "other softwoods": [
+            1.08,
+            1.184,
+            1.023,
+            1.057,
+            1.057
+           ],
+           "other hardwoods": [
+            0.814,
+            0.748,
+            0.836,
+            0.861,
+            0.836
+           ]
+          },
           "basis": "rule"
          },
          "other cut": {
@@ -1482,6 +2218,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.046,
+            1.004,
+            1.043,
+            0.945,
+            1.002
+           ],
+           "other softwoods": [
+            0.97,
+            0.99,
+            0.99,
+            1.021,
+            0.993
+           ],
+           "other hardwoods": [
+            0.926,
+            0.919,
+            0.94,
+            0.94,
+            0.94
+           ]
+          },
           "basis": "rule"
          }
         },
@@ -1541,6 +2300,29 @@
          "cut_over_stand_diameter": 0.936,
          "from": "below",
          "softwood_share_of_cut": 0.947,
+         "take": {
+          "leading species": [
+           1.523,
+           1.267,
+           1.003,
+           0.932,
+           0.741
+          ],
+          "other softwoods": [
+           1.587,
+           1.28,
+           1.413,
+           1.333,
+           1.431
+          ],
+          "other hardwoods": [
+           0.945,
+           0.878,
+           0.786,
+           0.551,
+           0.53
+          ]
+         },
          "basis": "rule"
         },
         "partial": {
@@ -1554,6 +2336,29 @@
          "cut_over_stand_diameter": 1.014,
          "from": "across",
          "softwood_share_of_cut": 0.921,
+         "take": {
+          "leading species": [
+           0.922,
+           1.043,
+           1.066,
+           1.025,
+           0.995
+          ],
+          "other softwoods": [
+           1.29,
+           1.358,
+           1.663,
+           1.543,
+           2.598
+          ],
+          "other hardwoods": [
+           0.576,
+           0.482,
+           0.497,
+           0.491,
+           0.638
+          ]
+         },
          "basis": "rule"
         },
         "other cut": {
@@ -1567,6 +2372,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 0.711,
+         "take": {
+          "leading species": [
+           1.123,
+           1.115,
+           1.158,
+           1.144,
+           1.175
+          ],
+          "other softwoods": [
+           0.802,
+           0.899,
+           0.81,
+           0.746,
+           0.958
+          ],
+          "other hardwoods": [
+           0.865,
+           1.003,
+           0.63,
+           0.623,
+           0.604
+          ]
+         },
          "basis": "rule"
         }
        },
@@ -1600,6 +2428,29 @@
           "cut_over_stand_diameter": 0.936,
           "from": "below",
           "softwood_share_of_cut": 0.947,
+          "take": {
+           "leading species": [
+            1.523,
+            1.267,
+            1.003,
+            0.932,
+            0.741
+           ],
+           "other softwoods": [
+            1.587,
+            1.28,
+            1.413,
+            1.333,
+            1.431
+           ],
+           "other hardwoods": [
+            0.945,
+            0.878,
+            0.786,
+            0.551,
+            0.53
+           ]
+          },
           "basis": "rule"
          },
          "partial": {
@@ -1613,6 +2464,29 @@
           "cut_over_stand_diameter": 1.014,
           "from": "across",
           "softwood_share_of_cut": 0.921,
+          "take": {
+           "leading species": [
+            0.922,
+            1.043,
+            1.066,
+            1.025,
+            0.995
+           ],
+           "other softwoods": [
+            1.29,
+            1.358,
+            1.663,
+            1.543,
+            2.598
+           ],
+           "other hardwoods": [
+            0.576,
+            0.482,
+            0.497,
+            0.491,
+            0.638
+           ]
+          },
           "basis": "rule"
          },
          "other cut": {
@@ -1626,6 +2500,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 0.711,
+          "take": {
+           "leading species": [
+            1.123,
+            1.115,
+            1.158,
+            1.144,
+            1.175
+           ],
+           "other softwoods": [
+            0.802,
+            0.899,
+            0.81,
+            0.746,
+            0.958
+           ],
+           "other hardwoods": [
+            0.865,
+            1.003,
+            0.63,
+            0.623,
+            0.604
+           ]
+          },
           "basis": "rule"
          }
         },
@@ -1682,6 +2579,29 @@
          "cut_over_stand_diameter": 0.879,
          "from": "below",
          "softwood_share_of_cut": 0.0,
+         "take": {
+          "leading species": [
+           1.496,
+           1.168,
+           0.976,
+           0.981,
+           0.779
+          ],
+          "other softwoods": [
+           1.52,
+           1.102,
+           1.189,
+           1.18,
+           1.128
+          ],
+          "other hardwoods": [
+           1.501,
+           1.199,
+           1.289,
+           1.09,
+           0.67
+          ]
+         },
          "basis": "rule"
         },
         "partial": {
@@ -1695,6 +2615,29 @@
          "cut_over_stand_diameter": 1.011,
          "from": "across",
          "softwood_share_of_cut": 0.0,
+         "take": {
+          "leading species": [
+           1.069,
+           0.926,
+           0.915,
+           1.091,
+           1.034
+          ],
+          "other softwoods": [
+           1.079,
+           1.163,
+           1.072,
+           1.194,
+           1.104
+          ],
+          "other hardwoods": [
+           0.9,
+           0.949,
+           0.939,
+           0.912,
+           1.112
+          ]
+         },
          "basis": "rule"
         },
         "other cut": {
@@ -1708,6 +2651,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.231,
+           1.083,
+           1.161,
+           1.026,
+           0.88
+          ],
+          "other softwoods": [
+           0.746,
+           0.814,
+           0.691,
+           0.776,
+           0.846
+          ],
+          "other hardwoods": [
+           0.8,
+           0.963,
+           0.607,
+           0.582,
+           0.524
+          ]
+         },
          "basis": "class"
         }
        },
@@ -1741,6 +2707,29 @@
           "cut_over_stand_diameter": 0.879,
           "from": "below",
           "softwood_share_of_cut": 0.0,
+          "take": {
+           "leading species": [
+            1.496,
+            1.168,
+            0.976,
+            0.981,
+            0.779
+           ],
+           "other softwoods": [
+            1.52,
+            1.102,
+            1.189,
+            1.18,
+            1.128
+           ],
+           "other hardwoods": [
+            1.501,
+            1.199,
+            1.289,
+            1.09,
+            0.67
+           ]
+          },
           "basis": "rule"
          },
          "partial": {
@@ -1754,6 +2743,29 @@
           "cut_over_stand_diameter": 1.011,
           "from": "across",
           "softwood_share_of_cut": 0.0,
+          "take": {
+           "leading species": [
+            1.069,
+            0.926,
+            0.915,
+            1.091,
+            1.034
+           ],
+           "other softwoods": [
+            1.079,
+            1.163,
+            1.072,
+            1.194,
+            1.104
+           ],
+           "other hardwoods": [
+            0.9,
+            0.949,
+            0.939,
+            0.912,
+            1.112
+           ]
+          },
           "basis": "rule"
          },
          "other cut": {
@@ -1767,6 +2779,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.231,
+            1.083,
+            1.161,
+            1.026,
+            0.88
+           ],
+           "other softwoods": [
+            0.746,
+            0.814,
+            0.691,
+            0.776,
+            0.846
+           ],
+           "other hardwoods": [
+            0.8,
+            0.963,
+            0.607,
+            0.582,
+            0.524
+           ]
+          },
           "basis": "class"
          }
         },
@@ -1818,6 +2853,29 @@
          "cut_over_stand_diameter": 0.961,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.515,
+           1.181,
+           0.879,
+           0.662,
+           0.554
+          ],
+          "other softwoods": [
+           1.536,
+           0.987,
+           1.029,
+           0.94,
+           1.073
+          ],
+          "other hardwoods": [
+           0.779,
+           0.619,
+           0.578,
+           0.467,
+           0.37
+          ]
+         },
          "basis": "class"
         },
         "partial": {
@@ -1831,6 +2889,29 @@
          "cut_over_stand_diameter": 1.003,
          "from": "across",
          "softwood_share_of_cut": 0.92,
+         "take": {
+          "leading species": [
+           1.098,
+           1.08,
+           1.025,
+           1.026,
+           1.012
+          ],
+          "other softwoods": [
+           1.236,
+           1.273,
+           1.518,
+           1.511,
+           2.625
+          ],
+          "other hardwoods": [
+           0.601,
+           0.543,
+           0.557,
+           0.594,
+           0.784
+          ]
+         },
          "basis": "class"
         },
         "other cut": {
@@ -1844,6 +2925,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.231,
+           1.083,
+           1.161,
+           1.026,
+           0.88
+          ],
+          "other softwoods": [
+           0.746,
+           0.814,
+           0.691,
+           0.776,
+           0.846
+          ],
+          "other hardwoods": [
+           0.8,
+           0.963,
+           0.607,
+           0.582,
+           0.524
+          ]
+         },
          "basis": "class"
         }
        },
@@ -1877,6 +2981,29 @@
           "cut_over_stand_diameter": 0.961,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.515,
+            1.181,
+            0.879,
+            0.662,
+            0.554
+           ],
+           "other softwoods": [
+            1.536,
+            0.987,
+            1.029,
+            0.94,
+            1.073
+           ],
+           "other hardwoods": [
+            0.779,
+            0.619,
+            0.578,
+            0.467,
+            0.37
+           ]
+          },
           "basis": "class"
          },
          "partial": {
@@ -1890,6 +3017,29 @@
           "cut_over_stand_diameter": 1.003,
           "from": "across",
           "softwood_share_of_cut": 0.92,
+          "take": {
+           "leading species": [
+            1.098,
+            1.08,
+            1.025,
+            1.026,
+            1.012
+           ],
+           "other softwoods": [
+            1.236,
+            1.273,
+            1.518,
+            1.511,
+            2.625
+           ],
+           "other hardwoods": [
+            0.601,
+            0.543,
+            0.557,
+            0.594,
+            0.784
+           ]
+          },
           "basis": "class"
          },
          "other cut": {
@@ -1903,6 +3053,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.231,
+            1.083,
+            1.161,
+            1.026,
+            0.88
+           ],
+           "other softwoods": [
+            0.746,
+            0.814,
+            0.691,
+            0.776,
+            0.846
+           ],
+           "other hardwoods": [
+            0.8,
+            0.963,
+            0.607,
+            0.582,
+            0.524
+           ]
+          },
           "basis": "class"
          }
         },
@@ -2065,7 +3238,30 @@
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
-        "softwood_share_of_cut": 0.973
+        "softwood_share_of_cut": 0.973,
+        "take": {
+         "leading species": [
+          1.083,
+          1.117,
+          1.152,
+          1.043,
+          0.842
+         ],
+         "other softwoods": [
+          1.026,
+          0.941,
+          0.919,
+          0.966,
+          0.892
+         ],
+         "other hardwoods": [
+          0.644,
+          0.688,
+          0.773,
+          0.781,
+          0.592
+         ]
+        }
        },
        "thinning": null,
        "partial": null,
@@ -2252,6 +3448,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.032,
+           1.036,
+           1.043,
+           1.029,
+           0.939
+          ],
+          "other softwoods": [
+           0.545,
+           0.542,
+           0.543,
+           0.561,
+           0.551
+          ],
+          "other hardwoods": [
+           0.305,
+           0.306,
+           0.349,
+           0.32,
+           0.366
+          ]
+         },
          "basis": "rule"
         },
         "thinning": null,
@@ -2287,6 +3506,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.032,
+            1.036,
+            1.043,
+            1.029,
+            0.939
+           ],
+           "other softwoods": [
+            0.545,
+            0.542,
+            0.543,
+            0.561,
+            0.551
+           ],
+           "other hardwoods": [
+            0.305,
+            0.306,
+            0.349,
+            0.32,
+            0.366
+           ]
+          },
           "basis": "rule"
          },
          "thinning": null,
@@ -2361,6 +3603,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.053,
+           1.047,
+           1.158,
+           0.966,
+           0.964
+          ],
+          "other softwoods": [
+           0.588,
+           0.605,
+           0.617,
+           0.648,
+           0.573
+          ],
+          "other hardwoods": [
+           0.352,
+           0.354,
+           0.341,
+           0.336,
+           0.254
+          ]
+         },
          "basis": "rule"
         },
         "thinning": null,
@@ -2396,6 +3661,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.053,
+            1.047,
+            1.158,
+            0.966,
+            0.964
+           ],
+           "other softwoods": [
+            0.588,
+            0.605,
+            0.617,
+            0.648,
+            0.573
+           ],
+           "other hardwoods": [
+            0.352,
+            0.354,
+            0.341,
+            0.336,
+            0.254
+           ]
+          },
           "basis": "rule"
          },
          "thinning": null,
@@ -2462,6 +3750,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 0.904,
+         "take": {
+          "leading species": [
+           1.051,
+           1.08,
+           1.084,
+           1.123,
+           1.02
+          ],
+          "other softwoods": [
+           0.917,
+           0.914,
+           0.916,
+           0.909,
+           0.87
+          ],
+          "other hardwoods": [
+           0.729,
+           0.767,
+           0.838,
+           0.795,
+           0.638
+          ]
+         },
          "basis": "rule"
         },
         "thinning": null,
@@ -2497,6 +3808,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 0.904,
+          "take": {
+           "leading species": [
+            1.051,
+            1.08,
+            1.084,
+            1.123,
+            1.02
+           ],
+           "other softwoods": [
+            0.917,
+            0.914,
+            0.916,
+            0.909,
+            0.87
+           ],
+           "other hardwoods": [
+            0.729,
+            0.767,
+            0.838,
+            0.795,
+            0.638
+           ]
+          },
           "basis": "rule"
          },
          "thinning": null,
@@ -2558,6 +3892,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.036,
+           1.003,
+           0.983,
+           0.968,
+           0.954
+          ],
+          "other softwoods": [
+           0.791,
+           0.764,
+           0.764,
+           0.764,
+           0.764
+          ],
+          "other hardwoods": [
+           0.583,
+           0.581,
+           0.568,
+           0.495,
+           0.597
+          ]
+         },
          "basis": "rule"
         },
         "thinning": null,
@@ -2593,6 +3950,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.036,
+            1.003,
+            0.983,
+            0.968,
+            0.954
+           ],
+           "other softwoods": [
+            0.791,
+            0.764,
+            0.764,
+            0.764,
+            0.764
+           ],
+           "other hardwoods": [
+            0.583,
+            0.581,
+            0.568,
+            0.495,
+            0.597
+           ]
+          },
           "basis": "rule"
          },
          "thinning": null,
@@ -2649,6 +4029,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 0.0,
+         "take": {
+          "leading species": [
+           0.957,
+           1.056,
+           1.061,
+           1.028,
+           0.908
+          ],
+          "other softwoods": [
+           1.387,
+           1.236,
+           1.167,
+           1.297,
+           1.22
+          ],
+          "other hardwoods": [
+           0.914,
+           0.944,
+           1.018,
+           1.06,
+           0.889
+          ]
+         },
          "basis": "rule"
         },
         "thinning": null,
@@ -2684,6 +4087,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 0.0,
+          "take": {
+           "leading species": [
+            0.957,
+            1.056,
+            1.061,
+            1.028,
+            0.908
+           ],
+           "other softwoods": [
+            1.387,
+            1.236,
+            1.167,
+            1.297,
+            1.22
+           ],
+           "other hardwoods": [
+            0.914,
+            0.944,
+            1.018,
+            1.06,
+            0.889
+           ]
+          },
           "basis": "rule"
          },
          "thinning": null,
@@ -2794,7 +4220,30 @@
         ],
         "cut_over_stand_diameter": 0.967,
         "from": "across",
-        "softwood_share_of_cut": 1.0
+        "softwood_share_of_cut": 1.0,
+        "take": {
+         "leading species": [
+          1.474,
+          1.168,
+          0.868,
+          0.642,
+          0.52
+         ],
+         "other softwoods": [
+          1.475,
+          1.226,
+          1.108,
+          0.817,
+          0.745
+         ],
+         "other hardwoods": [
+          0.781,
+          0.629,
+          0.621,
+          0.574,
+          0.418
+         ]
+        }
        },
        "partial": {
         "events": 176.4,
@@ -2806,7 +4255,30 @@
         ],
         "cut_over_stand_diameter": 1.004,
         "from": "across",
-        "softwood_share_of_cut": 0.947
+        "softwood_share_of_cut": 0.947,
+        "take": {
+         "leading species": [
+          1.092,
+          1.084,
+          1.041,
+          1.038,
+          1.135
+         ],
+         "other softwoods": [
+          1.215,
+          1.239,
+          1.139,
+          1.327,
+          2.046
+         ],
+         "other hardwoods": [
+          0.609,
+          0.568,
+          0.604,
+          0.683,
+          0.636
+         ]
+        }
        },
        "other cut": {
         "events": 48.5,
@@ -2818,7 +4290,30 @@
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
-        "softwood_share_of_cut": 1.0
+        "softwood_share_of_cut": 1.0,
+        "take": {
+         "leading species": [
+          1.017,
+          0.991,
+          1.202,
+          0.93,
+          0.92
+         ],
+         "other softwoods": [
+          0.719,
+          0.75,
+          0.706,
+          0.803,
+          0.631
+         ],
+         "other hardwoods": [
+          0.975,
+          1.073,
+          1.207,
+          1.135,
+          1.247
+         ]
+        }
        }
       },
       "min_leaf": 39,
@@ -3010,6 +4505,29 @@
          "cut_over_stand_diameter": 0.971,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.33,
+           1.037,
+           0.746,
+           0.538,
+           0.535
+          ],
+          "other softwoods": [
+           1.159,
+           0.759,
+           0.672,
+           0.662,
+           0.611
+          ],
+          "other hardwoods": [
+           0.59,
+           0.352,
+           0.366,
+           0.271,
+           0.297
+          ]
+         },
          "basis": "rule"
         },
         "partial": {
@@ -3023,6 +4541,29 @@
          "cut_over_stand_diameter": 0.998,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.134,
+           1.053,
+           0.987,
+           0.909,
+           1.026
+          ],
+          "other softwoods": [
+           0.681,
+           0.674,
+           0.582,
+           0.642,
+           0.67
+          ],
+          "other hardwoods": [
+           0.497,
+           0.465,
+           0.491,
+           0.461,
+           0.508
+          ]
+         },
          "basis": "rule"
         },
         "other cut": {
@@ -3036,6 +4577,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.012,
+           0.993,
+           1.188,
+           0.935,
+           1.002
+          ],
+          "other softwoods": [
+           0.672,
+           0.671,
+           0.669,
+           0.659,
+           0.636
+          ],
+          "other hardwoods": [
+           0.599,
+           0.626,
+           0.642,
+           0.634,
+           0.645
+          ]
+         },
          "basis": "rule"
         }
        },
@@ -3069,6 +4633,29 @@
           "cut_over_stand_diameter": 0.971,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.33,
+            1.037,
+            0.746,
+            0.538,
+            0.535
+           ],
+           "other softwoods": [
+            1.159,
+            0.759,
+            0.672,
+            0.662,
+            0.611
+           ],
+           "other hardwoods": [
+            0.59,
+            0.352,
+            0.366,
+            0.271,
+            0.297
+           ]
+          },
           "basis": "rule"
          },
          "partial": {
@@ -3082,6 +4669,29 @@
           "cut_over_stand_diameter": 0.998,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.134,
+            1.053,
+            0.987,
+            0.909,
+            1.026
+           ],
+           "other softwoods": [
+            0.681,
+            0.674,
+            0.582,
+            0.642,
+            0.67
+           ],
+           "other hardwoods": [
+            0.497,
+            0.465,
+            0.491,
+            0.461,
+            0.508
+           ]
+          },
           "basis": "rule"
          },
          "other cut": {
@@ -3095,6 +4705,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.012,
+            0.993,
+            1.188,
+            0.935,
+            1.002
+           ],
+           "other softwoods": [
+            0.672,
+            0.671,
+            0.669,
+            0.659,
+            0.636
+           ],
+           "other hardwoods": [
+            0.599,
+            0.626,
+            0.642,
+            0.634,
+            0.645
+           ]
+          },
           "basis": "rule"
          }
         },
@@ -3157,6 +4790,29 @@
          "cut_over_stand_diameter": 0.987,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.224,
+           0.976,
+           0.864,
+           0.793,
+           0.914
+          ],
+          "other softwoods": [
+           0.805,
+           0.582,
+           0.712,
+           0.423,
+           0.478
+          ],
+          "other hardwoods": [
+           0.898,
+           0.637,
+           0.66,
+           0.734,
+           0.725
+          ]
+         },
          "basis": "rule"
         },
         "partial": {
@@ -3170,6 +4826,29 @@
          "cut_over_stand_diameter": 1.004,
          "from": "across",
          "softwood_share_of_cut": 0.947,
+         "take": {
+          "leading species": [
+           1.092,
+           1.084,
+           1.041,
+           1.038,
+           1.135
+          ],
+          "other softwoods": [
+           1.215,
+           1.239,
+           1.139,
+           1.327,
+           2.046
+          ],
+          "other hardwoods": [
+           0.609,
+           0.568,
+           0.604,
+           0.683,
+           0.636
+          ]
+         },
          "basis": "class"
         },
         "other cut": {
@@ -3183,6 +4862,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.017,
+           0.991,
+           1.202,
+           0.93,
+           0.92
+          ],
+          "other softwoods": [
+           0.719,
+           0.75,
+           0.706,
+           0.803,
+           0.631
+          ],
+          "other hardwoods": [
+           0.975,
+           1.073,
+           1.207,
+           1.135,
+           1.247
+          ]
+         },
          "basis": "class"
         }
        },
@@ -3216,6 +4918,29 @@
           "cut_over_stand_diameter": 0.987,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.224,
+            0.976,
+            0.864,
+            0.793,
+            0.914
+           ],
+           "other softwoods": [
+            0.805,
+            0.582,
+            0.712,
+            0.423,
+            0.478
+           ],
+           "other hardwoods": [
+            0.898,
+            0.637,
+            0.66,
+            0.734,
+            0.725
+           ]
+          },
           "basis": "rule"
          },
          "partial": {
@@ -3229,6 +4954,29 @@
           "cut_over_stand_diameter": 1.004,
           "from": "across",
           "softwood_share_of_cut": 0.947,
+          "take": {
+           "leading species": [
+            1.092,
+            1.084,
+            1.041,
+            1.038,
+            1.135
+           ],
+           "other softwoods": [
+            1.215,
+            1.239,
+            1.139,
+            1.327,
+            2.046
+           ],
+           "other hardwoods": [
+            0.609,
+            0.568,
+            0.604,
+            0.683,
+            0.636
+           ]
+          },
           "basis": "class"
          },
          "other cut": {
@@ -3242,6 +4990,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.017,
+            0.991,
+            1.202,
+            0.93,
+            0.92
+           ],
+           "other softwoods": [
+            0.719,
+            0.75,
+            0.706,
+            0.803,
+            0.631
+           ],
+           "other hardwoods": [
+            0.975,
+            1.073,
+            1.207,
+            1.135,
+            1.247
+           ]
+          },
           "basis": "class"
          }
         },
@@ -3301,6 +5072,29 @@
          "cut_over_stand_diameter": 0.964,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.427,
+           1.358,
+           1.211,
+           0.896,
+           0.739
+          ],
+          "other softwoods": [
+           0.954,
+           0.97,
+           0.697,
+           0.747,
+           0.573
+          ],
+          "other hardwoods": [
+           0.758,
+           0.743,
+           0.7,
+           0.736,
+           0.599
+          ]
+         },
          "basis": "rule"
         },
         "partial": {
@@ -3314,6 +5108,29 @@
          "cut_over_stand_diameter": 1.018,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           0.993,
+           1.081,
+           1.026,
+           1.139,
+           1.165
+          ],
+          "other softwoods": [
+           0.814,
+           0.787,
+           0.855,
+           0.759,
+           0.904
+          ],
+          "other hardwoods": [
+           0.478,
+           0.505,
+           0.537,
+           0.519,
+           0.533
+          ]
+         },
          "basis": "rule"
         },
         "other cut": {
@@ -3327,6 +5144,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           0.996,
+           1.016,
+           1.14,
+           1.173,
+           0.967
+          ],
+          "other softwoods": [
+           0.705,
+           0.715,
+           0.69,
+           0.77,
+           0.554
+          ],
+          "other hardwoods": [
+           1.089,
+           1.126,
+           1.208,
+           1.17,
+           1.102
+          ]
+         },
          "basis": "rule"
         }
        },
@@ -3360,6 +5200,29 @@
           "cut_over_stand_diameter": 0.964,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.427,
+            1.358,
+            1.211,
+            0.896,
+            0.739
+           ],
+           "other softwoods": [
+            0.954,
+            0.97,
+            0.697,
+            0.747,
+            0.573
+           ],
+           "other hardwoods": [
+            0.758,
+            0.743,
+            0.7,
+            0.736,
+            0.599
+           ]
+          },
           "basis": "rule"
          },
          "partial": {
@@ -3373,6 +5236,29 @@
           "cut_over_stand_diameter": 1.018,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            0.993,
+            1.081,
+            1.026,
+            1.139,
+            1.165
+           ],
+           "other softwoods": [
+            0.814,
+            0.787,
+            0.855,
+            0.759,
+            0.904
+           ],
+           "other hardwoods": [
+            0.478,
+            0.505,
+            0.537,
+            0.519,
+            0.533
+           ]
+          },
           "basis": "rule"
          },
          "other cut": {
@@ -3386,6 +5272,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            0.996,
+            1.016,
+            1.14,
+            1.173,
+            0.967
+           ],
+           "other softwoods": [
+            0.705,
+            0.715,
+            0.69,
+            0.77,
+            0.554
+           ],
+           "other hardwoods": [
+            1.089,
+            1.126,
+            1.208,
+            1.17,
+            1.102
+           ]
+          },
           "basis": "rule"
          }
         },
@@ -3442,6 +5351,29 @@
          "cut_over_stand_diameter": 0.886,
          "from": "below",
          "softwood_share_of_cut": 0.591,
+         "take": {
+          "leading species": [
+           1.247,
+           1.1,
+           0.885,
+           0.714,
+           0.576
+          ],
+          "other softwoods": [
+           2.758,
+           2.916,
+           3.269,
+           1.81,
+           1.698
+          ],
+          "other hardwoods": [
+           0.92,
+           0.845,
+           0.676,
+           0.59,
+           0.548
+          ]
+         },
          "basis": "rule"
         },
         "partial": {
@@ -3455,6 +5387,29 @@
          "cut_over_stand_diameter": 1.011,
          "from": "across",
          "softwood_share_of_cut": 0.679,
+         "take": {
+          "leading species": [
+           1.049,
+           1.025,
+           1.048,
+           0.942,
+           0.977
+          ],
+          "other softwoods": [
+           1.752,
+           1.838,
+           1.56,
+           2.25,
+           2.503
+          ],
+          "other hardwoods": [
+           0.627,
+           0.558,
+           0.549,
+           0.595,
+           0.599
+          ]
+         },
          "basis": "rule"
         },
         "other cut": {
@@ -3468,6 +5423,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.017,
+           0.991,
+           1.202,
+           0.93,
+           0.92
+          ],
+          "other softwoods": [
+           0.719,
+           0.75,
+           0.706,
+           0.803,
+           0.631
+          ],
+          "other hardwoods": [
+           0.975,
+           1.073,
+           1.207,
+           1.135,
+           1.247
+          ]
+         },
          "basis": "class"
         }
        },
@@ -3501,6 +5479,29 @@
           "cut_over_stand_diameter": 0.886,
           "from": "below",
           "softwood_share_of_cut": 0.591,
+          "take": {
+           "leading species": [
+            1.247,
+            1.1,
+            0.885,
+            0.714,
+            0.576
+           ],
+           "other softwoods": [
+            2.758,
+            2.916,
+            3.269,
+            1.81,
+            1.698
+           ],
+           "other hardwoods": [
+            0.92,
+            0.845,
+            0.676,
+            0.59,
+            0.548
+           ]
+          },
           "basis": "rule"
          },
          "partial": {
@@ -3514,6 +5515,29 @@
           "cut_over_stand_diameter": 1.011,
           "from": "across",
           "softwood_share_of_cut": 0.679,
+          "take": {
+           "leading species": [
+            1.049,
+            1.025,
+            1.048,
+            0.942,
+            0.977
+           ],
+           "other softwoods": [
+            1.752,
+            1.838,
+            1.56,
+            2.25,
+            2.503
+           ],
+           "other hardwoods": [
+            0.627,
+            0.558,
+            0.549,
+            0.595,
+            0.599
+           ]
+          },
           "basis": "rule"
          },
          "other cut": {
@@ -3527,6 +5551,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.017,
+            0.991,
+            1.202,
+            0.93,
+            0.92
+           ],
+           "other softwoods": [
+            0.719,
+            0.75,
+            0.706,
+            0.803,
+            0.631
+           ],
+           "other hardwoods": [
+            0.975,
+            1.073,
+            1.207,
+            1.135,
+            1.247
+           ]
+          },
           "basis": "class"
          }
         },
@@ -3578,6 +5625,29 @@
          "cut_over_stand_diameter": 0.885,
          "from": "below",
          "softwood_share_of_cut": 0.0,
+         "take": {
+          "leading species": [
+           1.393,
+           1.342,
+           0.905,
+           0.892,
+           0.683
+          ],
+          "other softwoods": [
+           1.022,
+           1.037,
+           1.037,
+           1.037,
+           1.037
+          ],
+          "other hardwoods": [
+           1.504,
+           1.207,
+           1.433,
+           1.426,
+           0.745
+          ]
+         },
          "basis": "rule"
         },
         "partial": {
@@ -3591,6 +5661,29 @@
          "cut_over_stand_diameter": 1.005,
          "from": "across",
          "softwood_share_of_cut": 0.0,
+         "take": {
+          "leading species": [
+           0.939,
+           0.947,
+           0.946,
+           0.95,
+           1.263
+          ],
+          "other softwoods": [
+           0.901,
+           0.91,
+           0.91,
+           0.91,
+           0.91
+          ],
+          "other hardwoods": [
+           0.857,
+           0.83,
+           0.876,
+           0.963,
+           0.806
+          ]
+         },
          "basis": "rule"
         },
         "other cut": {
@@ -3604,6 +5697,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.017,
+           0.991,
+           1.202,
+           0.93,
+           0.92
+          ],
+          "other softwoods": [
+           0.719,
+           0.75,
+           0.706,
+           0.803,
+           0.631
+          ],
+          "other hardwoods": [
+           0.975,
+           1.073,
+           1.207,
+           1.135,
+           1.247
+          ]
+         },
          "basis": "class"
         }
        },
@@ -3637,6 +5753,29 @@
           "cut_over_stand_diameter": 0.885,
           "from": "below",
           "softwood_share_of_cut": 0.0,
+          "take": {
+           "leading species": [
+            1.393,
+            1.342,
+            0.905,
+            0.892,
+            0.683
+           ],
+           "other softwoods": [
+            1.022,
+            1.037,
+            1.037,
+            1.037,
+            1.037
+           ],
+           "other hardwoods": [
+            1.504,
+            1.207,
+            1.433,
+            1.426,
+            0.745
+           ]
+          },
           "basis": "rule"
          },
          "partial": {
@@ -3650,6 +5789,29 @@
           "cut_over_stand_diameter": 1.005,
           "from": "across",
           "softwood_share_of_cut": 0.0,
+          "take": {
+           "leading species": [
+            0.939,
+            0.947,
+            0.946,
+            0.95,
+            1.263
+           ],
+           "other softwoods": [
+            0.901,
+            0.91,
+            0.91,
+            0.91,
+            0.91
+           ],
+           "other hardwoods": [
+            0.857,
+            0.83,
+            0.876,
+            0.963,
+            0.806
+           ]
+          },
           "basis": "rule"
          },
          "other cut": {
@@ -3663,6 +5825,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.017,
+            0.991,
+            1.202,
+            0.93,
+            0.92
+           ],
+           "other softwoods": [
+            0.719,
+            0.75,
+            0.706,
+            0.803,
+            0.631
+           ],
+           "other hardwoods": [
+            0.975,
+            1.073,
+            1.207,
+            1.135,
+            1.247
+           ]
+          },
           "basis": "class"
          }
         },
@@ -3823,7 +6008,30 @@
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
-        "softwood_share_of_cut": 1.0
+        "softwood_share_of_cut": 1.0,
+        "take": {
+         "leading species": [
+          1.043,
+          1.093,
+          1.06,
+          1.053,
+          0.837
+         ],
+         "other softwoods": [
+          0.726,
+          0.722,
+          0.81,
+          0.63,
+          0.676
+         ],
+         "other hardwoods": [
+          0.491,
+          0.512,
+          0.56,
+          0.423,
+          0.384
+         ]
+        }
        },
        "thinning": null,
        "partial": null,
@@ -4011,6 +6219,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           0.993,
+           1.033,
+           1.032,
+           0.954,
+           0.897
+          ],
+          "other softwoods": [
+           0.46,
+           0.462,
+           0.475,
+           0.423,
+           0.462
+          ],
+          "other hardwoods": [
+           0.333,
+           0.333,
+           0.343,
+           0.335,
+           0.34
+          ]
+         },
          "basis": "rule"
         },
         "thinning": null,
@@ -4046,6 +6277,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            0.993,
+            1.033,
+            1.032,
+            0.954,
+            0.897
+           ],
+           "other softwoods": [
+            0.46,
+            0.462,
+            0.475,
+            0.423,
+            0.462
+           ],
+           "other hardwoods": [
+            0.333,
+            0.333,
+            0.343,
+            0.335,
+            0.34
+           ]
+          },
           "basis": "rule"
          },
          "thinning": null,
@@ -4120,6 +6374,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           0.937,
+           0.986,
+           1.012,
+           1.093,
+           0.92
+          ],
+          "other softwoods": [
+           0.835,
+           0.843,
+           0.839,
+           0.814,
+           0.827
+          ],
+          "other hardwoods": [
+           0.666,
+           0.659,
+           0.663,
+           0.604,
+           0.713
+          ]
+         },
          "basis": "rule"
         },
         "thinning": null,
@@ -4155,6 +6432,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            0.937,
+            0.986,
+            1.012,
+            1.093,
+            0.92
+           ],
+           "other softwoods": [
+            0.835,
+            0.843,
+            0.839,
+            0.814,
+            0.827
+           ],
+           "other hardwoods": [
+            0.666,
+            0.659,
+            0.663,
+            0.604,
+            0.713
+           ]
+          },
           "basis": "rule"
          },
          "thinning": null,
@@ -4224,6 +6524,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 0.983,
+         "take": {
+          "leading species": [
+           1.052,
+           1.078,
+           1.029,
+           1.05,
+           1.081
+          ],
+          "other softwoods": [
+           0.898,
+           0.885,
+           0.934,
+           0.892,
+           0.876
+          ],
+          "other hardwoods": [
+           0.73,
+           0.702,
+           0.687,
+           0.62,
+           0.634
+          ]
+         },
          "basis": "rule"
         },
         "thinning": null,
@@ -4259,6 +6582,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 0.983,
+          "take": {
+           "leading species": [
+            1.052,
+            1.078,
+            1.029,
+            1.05,
+            1.081
+           ],
+           "other softwoods": [
+            0.898,
+            0.885,
+            0.934,
+            0.892,
+            0.876
+           ],
+           "other hardwoods": [
+            0.73,
+            0.702,
+            0.687,
+            0.62,
+            0.634
+           ]
+          },
           "basis": "rule"
          },
          "thinning": null,
@@ -4322,6 +6668,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.011,
+           1.02,
+           1.032,
+           1.003,
+           0.991
+          ],
+          "other softwoods": [
+           0.881,
+           0.876,
+           0.869,
+           0.869,
+           0.869
+          ],
+          "other hardwoods": [
+           0.703,
+           0.712,
+           0.76,
+           0.687,
+           0.736
+          ]
+         },
          "basis": "rule"
         },
         "thinning": null,
@@ -4357,6 +6726,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.011,
+            1.02,
+            1.032,
+            1.003,
+            0.991
+           ],
+           "other softwoods": [
+            0.881,
+            0.876,
+            0.869,
+            0.869,
+            0.869
+           ],
+           "other hardwoods": [
+            0.703,
+            0.712,
+            0.76,
+            0.687,
+            0.736
+           ]
+          },
           "basis": "rule"
          },
          "thinning": null,
@@ -4419,6 +6811,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 0.055,
+         "take": {
+          "leading species": [
+           1.242,
+           1.215,
+           1.194,
+           1.23,
+           1.068
+          ],
+          "other softwoods": [
+           0.986,
+           0.99,
+           1.031,
+           0.996,
+           0.976
+          ],
+          "other hardwoods": [
+           0.817,
+           0.897,
+           0.942,
+           0.835,
+           0.68
+          ]
+         },
          "basis": "rule"
         },
         "thinning": null,
@@ -4454,6 +6869,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 0.055,
+          "take": {
+           "leading species": [
+            1.242,
+            1.215,
+            1.194,
+            1.23,
+            1.068
+           ],
+           "other softwoods": [
+            0.986,
+            0.99,
+            1.031,
+            0.996,
+            0.976
+           ],
+           "other hardwoods": [
+            0.817,
+            0.897,
+            0.942,
+            0.835,
+            0.68
+           ]
+          },
           "basis": "rule"
          },
          "thinning": null,
@@ -4509,6 +6947,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.043,
+           1.093,
+           1.06,
+           1.053,
+           0.837
+          ],
+          "other softwoods": [
+           0.726,
+           0.722,
+           0.81,
+           0.63,
+           0.676
+          ],
+          "other hardwoods": [
+           0.491,
+           0.512,
+           0.56,
+           0.423,
+           0.384
+          ]
+         },
          "basis": "class"
         },
         "thinning": null,
@@ -4544,6 +7005,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.043,
+            1.093,
+            1.06,
+            1.053,
+            0.837
+           ],
+           "other softwoods": [
+            0.726,
+            0.722,
+            0.81,
+            0.63,
+            0.676
+           ],
+           "other hardwoods": [
+            0.491,
+            0.512,
+            0.56,
+            0.423,
+            0.384
+           ]
+          },
           "basis": "class"
          },
          "thinning": null,
@@ -4643,7 +7127,30 @@
         ],
         "cut_over_stand_diameter": 0.974,
         "from": "across",
-        "softwood_share_of_cut": 1.0
+        "softwood_share_of_cut": 1.0,
+        "take": {
+         "leading species": [
+          1.311,
+          1.026,
+          0.842,
+          0.617,
+          0.529
+         ],
+         "other softwoods": [
+          1.4,
+          1.025,
+          1.324,
+          1.099,
+          1.064
+         ],
+         "other hardwoods": [
+          0.613,
+          0.402,
+          0.386,
+          0.313,
+          0.356
+         ]
+        }
        },
        "partial": {
         "events": 21.5,
@@ -4655,7 +7162,30 @@
         ],
         "cut_over_stand_diameter": 1.008,
         "from": "across",
-        "softwood_share_of_cut": 0.988
+        "softwood_share_of_cut": 0.988,
+        "take": {
+         "leading species": [
+          1.141,
+          1.06,
+          1.097,
+          1.107,
+          1.071
+         ],
+         "other softwoods": [
+          0.949,
+          0.989,
+          1.112,
+          0.914,
+          0.966
+         ],
+         "other hardwoods": [
+          0.765,
+          0.628,
+          0.68,
+          0.707,
+          0.635
+         ]
+        }
        },
        "other cut": null
       },
@@ -4815,6 +7345,29 @@
          "cut_over_stand_diameter": 0.974,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.242,
+           0.975,
+           0.801,
+           0.555,
+           0.601
+          ],
+          "other softwoods": [
+           0.895,
+           0.519,
+           0.568,
+           0.562,
+           0.511
+          ],
+          "other hardwoods": [
+           0.653,
+           0.368,
+           0.351,
+           0.327,
+           0.392
+          ]
+         },
          "basis": "rule"
         },
         "partial": {
@@ -4828,6 +7381,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.097,
+           1.038,
+           1.004,
+           0.931,
+           0.932
+          ],
+          "other softwoods": [
+           0.714,
+           0.706,
+           0.7,
+           0.671,
+           0.712
+          ],
+          "other hardwoods": [
+           0.693,
+           0.632,
+           0.666,
+           0.761,
+           0.699
+          ]
+         },
          "basis": "rule"
         },
         "other cut": {
@@ -4841,6 +7417,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.294,
+           1.157,
+           1.146,
+           0.923,
+           0.702
+          ],
+          "other softwoods": [
+           0.651,
+           0.729,
+           0.662,
+           0.693,
+           0.7
+          ],
+          "other hardwoods": [
+           0.989,
+           1.091,
+           0.893,
+           0.752,
+           0.776
+          ]
+         },
          "basis": "all owners"
         }
        },
@@ -4874,6 +7473,29 @@
           "cut_over_stand_diameter": 0.974,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.242,
+            0.975,
+            0.801,
+            0.555,
+            0.601
+           ],
+           "other softwoods": [
+            0.895,
+            0.519,
+            0.568,
+            0.562,
+            0.511
+           ],
+           "other hardwoods": [
+            0.653,
+            0.368,
+            0.351,
+            0.327,
+            0.392
+           ]
+          },
           "basis": "rule"
          },
          "partial": {
@@ -4887,6 +7509,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.097,
+            1.038,
+            1.004,
+            0.931,
+            0.932
+           ],
+           "other softwoods": [
+            0.714,
+            0.706,
+            0.7,
+            0.671,
+            0.712
+           ],
+           "other hardwoods": [
+            0.693,
+            0.632,
+            0.666,
+            0.761,
+            0.699
+           ]
+          },
           "basis": "rule"
          },
          "other cut": {
@@ -4900,6 +7545,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.294,
+            1.157,
+            1.146,
+            0.923,
+            0.702
+           ],
+           "other softwoods": [
+            0.651,
+            0.729,
+            0.662,
+            0.693,
+            0.7
+           ],
+           "other hardwoods": [
+            0.989,
+            1.091,
+            0.893,
+            0.752,
+            0.776
+           ]
+          },
           "basis": "all owners"
          }
         },
@@ -4950,6 +7618,29 @@
          "cut_over_stand_diameter": 0.976,
          "from": "across",
          "softwood_share_of_cut": 0.729,
+         "take": {
+          "leading species": [
+           0.919,
+           0.708,
+           0.764,
+           0.903,
+           0.588
+          ],
+          "other softwoods": [
+           3.665,
+           3.831,
+           4.182,
+           2.924,
+           2.915
+          ],
+          "other hardwoods": [
+           0.594,
+           0.578,
+           0.558,
+           0.432,
+           0.466
+          ]
+         },
          "basis": "rule"
         },
         "partial": {
@@ -4963,6 +7654,29 @@
          "cut_over_stand_diameter": 1.008,
          "from": "across",
          "softwood_share_of_cut": 0.988,
+         "take": {
+          "leading species": [
+           1.141,
+           1.06,
+           1.097,
+           1.107,
+           1.071
+          ],
+          "other softwoods": [
+           0.949,
+           0.989,
+           1.112,
+           0.914,
+           0.966
+          ],
+          "other hardwoods": [
+           0.765,
+           0.628,
+           0.68,
+           0.707,
+           0.635
+          ]
+         },
          "basis": "class"
         },
         "other cut": {
@@ -4976,6 +7690,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.294,
+           1.157,
+           1.146,
+           0.923,
+           0.702
+          ],
+          "other softwoods": [
+           0.651,
+           0.729,
+           0.662,
+           0.693,
+           0.7
+          ],
+          "other hardwoods": [
+           0.989,
+           1.091,
+           0.893,
+           0.752,
+           0.776
+          ]
+         },
          "basis": "all owners"
         }
        },
@@ -5009,6 +7746,29 @@
           "cut_over_stand_diameter": 0.976,
           "from": "across",
           "softwood_share_of_cut": 0.729,
+          "take": {
+           "leading species": [
+            0.919,
+            0.708,
+            0.764,
+            0.903,
+            0.588
+           ],
+           "other softwoods": [
+            3.665,
+            3.831,
+            4.182,
+            2.924,
+            2.915
+           ],
+           "other hardwoods": [
+            0.594,
+            0.578,
+            0.558,
+            0.432,
+            0.466
+           ]
+          },
           "basis": "rule"
          },
          "partial": {
@@ -5022,6 +7782,29 @@
           "cut_over_stand_diameter": 1.008,
           "from": "across",
           "softwood_share_of_cut": 0.988,
+          "take": {
+           "leading species": [
+            1.141,
+            1.06,
+            1.097,
+            1.107,
+            1.071
+           ],
+           "other softwoods": [
+            0.949,
+            0.989,
+            1.112,
+            0.914,
+            0.966
+           ],
+           "other hardwoods": [
+            0.765,
+            0.628,
+            0.68,
+            0.707,
+            0.635
+           ]
+          },
           "basis": "class"
          },
          "other cut": {
@@ -5035,6 +7818,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.294,
+            1.157,
+            1.146,
+            0.923,
+            0.702
+           ],
+           "other softwoods": [
+            0.651,
+            0.729,
+            0.662,
+            0.693,
+            0.7
+           ],
+           "other hardwoods": [
+            0.989,
+            1.091,
+            0.893,
+            0.752,
+            0.776
+           ]
+          },
           "basis": "all owners"
          }
         },
@@ -5182,7 +7988,30 @@
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
-        "softwood_share_of_cut": 0.963
+        "softwood_share_of_cut": 0.963,
+        "take": {
+         "leading species": [
+          0.946,
+          1.087,
+          1.12,
+          1.095,
+          1.07
+         ],
+         "other softwoods": [
+          0.928,
+          0.97,
+          0.99,
+          0.994,
+          0.961
+         ],
+         "other hardwoods": [
+          0.755,
+          0.876,
+          0.77,
+          0.709,
+          0.753
+         ]
+        }
        },
        "thinning": null,
        "partial": null,
@@ -5283,6 +8112,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 0.963,
+         "take": {
+          "leading species": [
+           0.946,
+           1.087,
+           1.12,
+           1.095,
+           1.07
+          ],
+          "other softwoods": [
+           0.928,
+           0.97,
+           0.99,
+           0.994,
+           0.961
+          ],
+          "other hardwoods": [
+           0.755,
+           0.876,
+           0.77,
+           0.709,
+           0.753
+          ]
+         },
          "basis": "rule"
         },
         "thinning": null,
@@ -5318,6 +8170,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 0.963,
+          "take": {
+           "leading species": [
+            0.946,
+            1.087,
+            1.12,
+            1.095,
+            1.07
+           ],
+           "other softwoods": [
+            0.928,
+            0.97,
+            0.99,
+            0.994,
+            0.961
+           ],
+           "other hardwoods": [
+            0.755,
+            0.876,
+            0.77,
+            0.709,
+            0.753
+           ]
+          },
           "basis": "rule"
          },
          "thinning": null,
@@ -5426,7 +8301,30 @@
         ],
         "cut_over_stand_diameter": 0.965,
         "from": "across",
-        "softwood_share_of_cut": 1.0
+        "softwood_share_of_cut": 1.0,
+        "take": {
+         "leading species": [
+          1.248,
+          1.006,
+          0.946,
+          0.703,
+          0.639
+         ],
+         "other softwoods": [
+          1.79,
+          2.064,
+          1.506,
+          1.964,
+          1.673
+         ],
+         "other hardwoods": [
+          1.103,
+          1.022,
+          0.802,
+          1.138,
+          0.774
+         ]
+        }
        },
        "partial": {
         "events": 15.0,
@@ -5438,7 +8336,30 @@
         ],
         "cut_over_stand_diameter": 0.948,
         "from": "below",
-        "softwood_share_of_cut": 1.0
+        "softwood_share_of_cut": 1.0,
+        "take": {
+         "leading species": [
+          1.065,
+          0.972,
+          1.176,
+          1.044,
+          0.888
+         ],
+         "other softwoods": [
+          1.08,
+          1.129,
+          1.107,
+          1.173,
+          1.039
+         ],
+         "other hardwoods": [
+          0.978,
+          1.009,
+          1.039,
+          0.731,
+          0.846
+         ]
+        }
        },
        "other cut": {
         "events": 17.0,
@@ -5450,7 +8371,30 @@
         ],
         "cut_over_stand_diameter": 0.965,
         "from": "across",
-        "softwood_share_of_cut": 0.918
+        "softwood_share_of_cut": 0.918,
+        "take": {
+         "leading species": [
+          1.099,
+          1.122,
+          0.939,
+          0.877,
+          0.642
+         ],
+         "other softwoods": [
+          0.696,
+          0.635,
+          0.803,
+          0.627,
+          0.852
+         ],
+         "other hardwoods": [
+          2.056,
+          1.722,
+          1.548,
+          1.973,
+          1.794
+         ]
+        }
        }
       },
       "min_leaf": 30,
@@ -5621,6 +8565,29 @@
          "cut_over_stand_diameter": 0.968,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.23,
+           0.966,
+           0.904,
+           0.717,
+           0.509
+          ],
+          "other softwoods": [
+           1.137,
+           1.434,
+           1.208,
+           0.945,
+           1.274
+          ],
+          "other hardwoods": [
+           0.751,
+           0.749,
+           0.71,
+           1.099,
+           0.624
+          ]
+         },
          "basis": "rule"
         },
         "partial": {
@@ -5634,6 +8601,29 @@
          "cut_over_stand_diameter": 0.948,
          "from": "below",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.065,
+           0.972,
+           1.176,
+           1.044,
+           0.888
+          ],
+          "other softwoods": [
+           1.08,
+           1.129,
+           1.107,
+           1.173,
+           1.039
+          ],
+          "other hardwoods": [
+           0.978,
+           1.009,
+           1.039,
+           0.731,
+           0.846
+          ]
+         },
          "basis": "class"
         },
         "other cut": {
@@ -5647,6 +8637,29 @@
          "cut_over_stand_diameter": 0.965,
          "from": "across",
          "softwood_share_of_cut": 0.918,
+         "take": {
+          "leading species": [
+           1.099,
+           1.122,
+           0.939,
+           0.877,
+           0.642
+          ],
+          "other softwoods": [
+           0.696,
+           0.635,
+           0.803,
+           0.627,
+           0.852
+          ],
+          "other hardwoods": [
+           2.056,
+           1.722,
+           1.548,
+           1.973,
+           1.794
+          ]
+         },
          "basis": "class"
         }
        },
@@ -5680,6 +8693,29 @@
           "cut_over_stand_diameter": 0.968,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.23,
+            0.966,
+            0.904,
+            0.717,
+            0.509
+           ],
+           "other softwoods": [
+            1.137,
+            1.434,
+            1.208,
+            0.945,
+            1.274
+           ],
+           "other hardwoods": [
+            0.751,
+            0.749,
+            0.71,
+            1.099,
+            0.624
+           ]
+          },
           "basis": "rule"
          },
          "partial": {
@@ -5693,6 +8729,29 @@
           "cut_over_stand_diameter": 0.948,
           "from": "below",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.065,
+            0.972,
+            1.176,
+            1.044,
+            0.888
+           ],
+           "other softwoods": [
+            1.08,
+            1.129,
+            1.107,
+            1.173,
+            1.039
+           ],
+           "other hardwoods": [
+            0.978,
+            1.009,
+            1.039,
+            0.731,
+            0.846
+           ]
+          },
           "basis": "class"
          },
          "other cut": {
@@ -5706,6 +8765,29 @@
           "cut_over_stand_diameter": 0.965,
           "from": "across",
           "softwood_share_of_cut": 0.918,
+          "take": {
+           "leading species": [
+            1.099,
+            1.122,
+            0.939,
+            0.877,
+            0.642
+           ],
+           "other softwoods": [
+            0.696,
+            0.635,
+            0.803,
+            0.627,
+            0.852
+           ],
+           "other hardwoods": [
+            2.056,
+            1.722,
+            1.548,
+            1.973,
+            1.794
+           ]
+          },
           "basis": "class"
          }
         },
@@ -5759,6 +8841,29 @@
          "cut_over_stand_diameter": 0.935,
          "from": "below",
          "softwood_share_of_cut": 0.036,
+         "take": {
+          "leading species": [
+           0.932,
+           0.933,
+           0.903,
+           0.662,
+           0.79
+          ],
+          "other softwoods": [
+           2.536,
+           3.028,
+           1.819,
+           3.342,
+           2.013
+          ],
+          "other hardwoods": [
+           1.262,
+           1.182,
+           0.916,
+           1.048,
+           1.027
+          ]
+         },
          "basis": "rule"
         },
         "partial": {
@@ -5772,6 +8877,29 @@
          "cut_over_stand_diameter": 0.928,
          "from": "below",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           0.998,
+           0.955,
+           1.124,
+           1.004,
+           0.905
+          ],
+          "other softwoods": [
+           1.172,
+           1.206,
+           1.175,
+           1.254,
+           1.097
+          ],
+          "other hardwoods": [
+           1.206,
+           1.228,
+           1.28,
+           0.847,
+           0.994
+          ]
+         },
          "basis": "rule"
         },
         "other cut": {
@@ -5785,6 +8913,29 @@
          "cut_over_stand_diameter": 0.925,
          "from": "below",
          "softwood_share_of_cut": 0.376,
+         "take": {
+          "leading species": [
+           1.158,
+           1.257,
+           0.978,
+           0.813,
+           0.664
+          ],
+          "other softwoods": [
+           0.746,
+           0.702,
+           0.865,
+           0.71,
+           0.907
+          ],
+          "other hardwoods": [
+           2.039,
+           1.729,
+           1.57,
+           1.954,
+           1.798
+          ]
+         },
          "basis": "rule"
         }
        },
@@ -5818,6 +8969,29 @@
           "cut_over_stand_diameter": 0.935,
           "from": "below",
           "softwood_share_of_cut": 0.036,
+          "take": {
+           "leading species": [
+            0.932,
+            0.933,
+            0.903,
+            0.662,
+            0.79
+           ],
+           "other softwoods": [
+            2.536,
+            3.028,
+            1.819,
+            3.342,
+            2.013
+           ],
+           "other hardwoods": [
+            1.262,
+            1.182,
+            0.916,
+            1.048,
+            1.027
+           ]
+          },
           "basis": "rule"
          },
          "partial": {
@@ -5831,6 +9005,29 @@
           "cut_over_stand_diameter": 0.928,
           "from": "below",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            0.998,
+            0.955,
+            1.124,
+            1.004,
+            0.905
+           ],
+           "other softwoods": [
+            1.172,
+            1.206,
+            1.175,
+            1.254,
+            1.097
+           ],
+           "other hardwoods": [
+            1.206,
+            1.228,
+            1.28,
+            0.847,
+            0.994
+           ]
+          },
           "basis": "rule"
          },
          "other cut": {
@@ -5844,6 +9041,29 @@
           "cut_over_stand_diameter": 0.925,
           "from": "below",
           "softwood_share_of_cut": 0.376,
+          "take": {
+           "leading species": [
+            1.158,
+            1.257,
+            0.978,
+            0.813,
+            0.664
+           ],
+           "other softwoods": [
+            0.746,
+            0.702,
+            0.865,
+            0.71,
+            0.907
+           ],
+           "other hardwoods": [
+            2.039,
+            1.729,
+            1.57,
+            1.954,
+            1.798
+           ]
+          },
           "basis": "rule"
          }
         },
@@ -5892,6 +9112,29 @@
          "cut_over_stand_diameter": 0.965,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.248,
+           1.006,
+           0.946,
+           0.703,
+           0.639
+          ],
+          "other softwoods": [
+           1.79,
+           2.064,
+           1.506,
+           1.964,
+           1.673
+          ],
+          "other hardwoods": [
+           1.103,
+           1.022,
+           0.802,
+           1.138,
+           0.774
+          ]
+         },
          "basis": "class"
         },
         "partial": {
@@ -5905,6 +9148,29 @@
          "cut_over_stand_diameter": 0.948,
          "from": "below",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.065,
+           0.972,
+           1.176,
+           1.044,
+           0.888
+          ],
+          "other softwoods": [
+           1.08,
+           1.129,
+           1.107,
+           1.173,
+           1.039
+          ],
+          "other hardwoods": [
+           0.978,
+           1.009,
+           1.039,
+           0.731,
+           0.846
+          ]
+         },
          "basis": "class"
         },
         "other cut": {
@@ -5918,6 +9184,29 @@
          "cut_over_stand_diameter": 0.965,
          "from": "across",
          "softwood_share_of_cut": 0.918,
+         "take": {
+          "leading species": [
+           1.099,
+           1.122,
+           0.939,
+           0.877,
+           0.642
+          ],
+          "other softwoods": [
+           0.696,
+           0.635,
+           0.803,
+           0.627,
+           0.852
+          ],
+          "other hardwoods": [
+           2.056,
+           1.722,
+           1.548,
+           1.973,
+           1.794
+          ]
+         },
          "basis": "class"
         }
        },
@@ -5951,6 +9240,29 @@
           "cut_over_stand_diameter": 0.965,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.248,
+            1.006,
+            0.946,
+            0.703,
+            0.639
+           ],
+           "other softwoods": [
+            1.79,
+            2.064,
+            1.506,
+            1.964,
+            1.673
+           ],
+           "other hardwoods": [
+            1.103,
+            1.022,
+            0.802,
+            1.138,
+            0.774
+           ]
+          },
           "basis": "class"
          },
          "partial": {
@@ -5964,6 +9276,29 @@
           "cut_over_stand_diameter": 0.948,
           "from": "below",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.065,
+            0.972,
+            1.176,
+            1.044,
+            0.888
+           ],
+           "other softwoods": [
+            1.08,
+            1.129,
+            1.107,
+            1.173,
+            1.039
+           ],
+           "other hardwoods": [
+            0.978,
+            1.009,
+            1.039,
+            0.731,
+            0.846
+           ]
+          },
           "basis": "class"
          },
          "other cut": {
@@ -5977,6 +9312,29 @@
           "cut_over_stand_diameter": 0.965,
           "from": "across",
           "softwood_share_of_cut": 0.918,
+          "take": {
+           "leading species": [
+            1.099,
+            1.122,
+            0.939,
+            0.877,
+            0.642
+           ],
+           "other softwoods": [
+            0.696,
+            0.635,
+            0.803,
+            0.627,
+            0.852
+           ],
+           "other hardwoods": [
+            2.056,
+            1.722,
+            1.548,
+            1.973,
+            1.794
+           ]
+          },
           "basis": "class"
          }
         },
@@ -6123,7 +9481,30 @@
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
-        "softwood_share_of_cut": 1.0
+        "softwood_share_of_cut": 1.0,
+        "take": {
+         "leading species": [
+          1.008,
+          1.027,
+          0.953,
+          0.995,
+          0.995
+         ],
+         "other softwoods": [
+          0.995,
+          0.995,
+          0.995,
+          0.995,
+          0.995
+         ],
+         "other hardwoods": [
+          0.995,
+          0.995,
+          0.995,
+          0.995,
+          0.995
+         ]
+        }
        },
        "thinning": null,
        "partial": null,
@@ -6202,6 +9583,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.008,
+           1.027,
+           0.953,
+           0.995,
+           0.995
+          ],
+          "other softwoods": [
+           0.995,
+           0.995,
+           0.995,
+           0.995,
+           0.995
+          ],
+          "other hardwoods": [
+           0.995,
+           0.995,
+           0.995,
+           0.995,
+           0.995
+          ]
+         },
          "basis": "rule"
         },
         "thinning": null,
@@ -6237,6 +9641,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.008,
+            1.027,
+            0.953,
+            0.995,
+            0.995
+           ],
+           "other softwoods": [
+            0.995,
+            0.995,
+            0.995,
+            0.995,
+            0.995
+           ],
+           "other hardwoods": [
+            0.995,
+            0.995,
+            0.995,
+            0.995,
+            0.995
+           ]
+          },
           "basis": "rule"
          },
          "thinning": null,
@@ -6324,7 +9751,30 @@
         ],
         "cut_over_stand_diameter": 0.934,
         "from": "below",
-        "softwood_share_of_cut": 1.0
+        "softwood_share_of_cut": 1.0,
+        "take": {
+         "leading species": [
+          1.277,
+          1.116,
+          1.114,
+          0.825,
+          0.365
+         ],
+         "other softwoods": [
+          1.135,
+          1.06,
+          1.182,
+          1.007,
+          1.167
+         ],
+         "other hardwoods": [
+          1.144,
+          1.05,
+          0.779,
+          0.938,
+          1.85
+         ]
+        }
        },
        "partial": null,
        "other cut": null
@@ -6403,6 +9853,29 @@
          "cut_over_stand_diameter": 0.934,
          "from": "below",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.277,
+           1.116,
+           1.114,
+           0.825,
+           0.365
+          ],
+          "other softwoods": [
+           1.135,
+           1.06,
+           1.182,
+           1.007,
+           1.167
+          ],
+          "other hardwoods": [
+           1.144,
+           1.05,
+           0.779,
+           0.938,
+           1.85
+          ]
+         },
          "basis": "rule"
         },
         "partial": {
@@ -6416,6 +9889,29 @@
          "cut_over_stand_diameter": 1.002,
          "from": "across",
          "softwood_share_of_cut": 0.939,
+         "take": {
+          "leading species": [
+           1.113,
+           1.095,
+           1.048,
+           1.05,
+           1.054
+          ],
+          "other softwoods": [
+           1.188,
+           1.234,
+           1.377,
+           1.349,
+           2.161
+          ],
+          "other hardwoods": [
+           0.615,
+           0.561,
+           0.587,
+           0.629,
+           0.709
+          ]
+         },
          "basis": "all owners"
         },
         "other cut": {
@@ -6429,6 +9925,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.294,
+           1.157,
+           1.146,
+           0.923,
+           0.702
+          ],
+          "other softwoods": [
+           0.651,
+           0.729,
+           0.662,
+           0.693,
+           0.7
+          ],
+          "other hardwoods": [
+           0.989,
+           1.091,
+           0.893,
+           0.752,
+           0.776
+          ]
+         },
          "basis": "all owners"
         }
        },
@@ -6462,6 +9981,29 @@
           "cut_over_stand_diameter": 0.934,
           "from": "below",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.277,
+            1.116,
+            1.114,
+            0.825,
+            0.365
+           ],
+           "other softwoods": [
+            1.135,
+            1.06,
+            1.182,
+            1.007,
+            1.167
+           ],
+           "other hardwoods": [
+            1.144,
+            1.05,
+            0.779,
+            0.938,
+            1.85
+           ]
+          },
           "basis": "rule"
          },
          "partial": {
@@ -6475,6 +10017,29 @@
           "cut_over_stand_diameter": 1.002,
           "from": "across",
           "softwood_share_of_cut": 0.939,
+          "take": {
+           "leading species": [
+            1.113,
+            1.095,
+            1.048,
+            1.05,
+            1.054
+           ],
+           "other softwoods": [
+            1.188,
+            1.234,
+            1.377,
+            1.349,
+            2.161
+           ],
+           "other hardwoods": [
+            0.615,
+            0.561,
+            0.587,
+            0.629,
+            0.709
+           ]
+          },
           "basis": "all owners"
          },
          "other cut": {
@@ -6488,6 +10053,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.294,
+            1.157,
+            1.146,
+            0.923,
+            0.702
+           ],
+           "other softwoods": [
+            0.651,
+            0.729,
+            0.662,
+            0.693,
+            0.7
+           ],
+           "other hardwoods": [
+            0.989,
+            1.091,
+            0.893,
+            0.752,
+            0.776
+           ]
+          },
           "basis": "all owners"
          }
         },
@@ -6597,7 +10185,30 @@
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
-        "softwood_share_of_cut": 0.962
+        "softwood_share_of_cut": 0.962,
+        "take": {
+         "leading species": [
+          1.151,
+          1.112,
+          1.105,
+          1.134,
+          1.133
+         ],
+         "other softwoods": [
+          0.771,
+          0.764,
+          0.752,
+          0.771,
+          0.771
+         ],
+         "other hardwoods": [
+          0.634,
+          0.66,
+          0.647,
+          0.625,
+          0.612
+         ]
+        }
        },
        "thinning": null,
        "partial": null,
@@ -6681,6 +10292,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 0.962,
+         "take": {
+          "leading species": [
+           1.151,
+           1.112,
+           1.105,
+           1.134,
+           1.133
+          ],
+          "other softwoods": [
+           0.771,
+           0.764,
+           0.752,
+           0.771,
+           0.771
+          ],
+          "other hardwoods": [
+           0.634,
+           0.66,
+           0.647,
+           0.625,
+           0.612
+          ]
+         },
          "basis": "rule"
         },
         "thinning": null,
@@ -6716,6 +10350,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 0.962,
+          "take": {
+           "leading species": [
+            1.151,
+            1.112,
+            1.105,
+            1.134,
+            1.133
+           ],
+           "other softwoods": [
+            0.771,
+            0.764,
+            0.752,
+            0.771,
+            0.771
+           ],
+           "other hardwoods": [
+            0.634,
+            0.66,
+            0.647,
+            0.625,
+            0.612
+           ]
+          },
           "basis": "rule"
          },
          "thinning": null,
@@ -6809,7 +10466,30 @@
         ],
         "cut_over_stand_diameter": 0.895,
         "from": "below",
-        "softwood_share_of_cut": 0.833
+        "softwood_share_of_cut": 0.833,
+        "take": {
+         "leading species": [
+          1.533,
+          1.347,
+          1.066,
+          0.969,
+          0.562
+         ],
+         "other softwoods": [
+          1.274,
+          1.217,
+          1.577,
+          1.123,
+          0.614
+         ],
+         "other hardwoods": [
+          1.336,
+          1.211,
+          1.362,
+          0.99,
+          1.346
+         ]
+        }
        },
        "partial": null,
        "other cut": null
@@ -6893,6 +10573,29 @@
          "cut_over_stand_diameter": 0.895,
          "from": "below",
          "softwood_share_of_cut": 0.833,
+         "take": {
+          "leading species": [
+           1.533,
+           1.347,
+           1.066,
+           0.969,
+           0.562
+          ],
+          "other softwoods": [
+           1.274,
+           1.217,
+           1.577,
+           1.123,
+           0.614
+          ],
+          "other hardwoods": [
+           1.336,
+           1.211,
+           1.362,
+           0.99,
+           1.346
+          ]
+         },
          "basis": "rule"
         },
         "partial": {
@@ -6906,6 +10609,29 @@
          "cut_over_stand_diameter": 1.002,
          "from": "across",
          "softwood_share_of_cut": 0.939,
+         "take": {
+          "leading species": [
+           1.113,
+           1.095,
+           1.048,
+           1.05,
+           1.054
+          ],
+          "other softwoods": [
+           1.188,
+           1.234,
+           1.377,
+           1.349,
+           2.161
+          ],
+          "other hardwoods": [
+           0.615,
+           0.561,
+           0.587,
+           0.629,
+           0.709
+          ]
+         },
          "basis": "all owners"
         },
         "other cut": {
@@ -6919,6 +10645,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.294,
+           1.157,
+           1.146,
+           0.923,
+           0.702
+          ],
+          "other softwoods": [
+           0.651,
+           0.729,
+           0.662,
+           0.693,
+           0.7
+          ],
+          "other hardwoods": [
+           0.989,
+           1.091,
+           0.893,
+           0.752,
+           0.776
+          ]
+         },
          "basis": "all owners"
         }
        },
@@ -6952,6 +10701,29 @@
           "cut_over_stand_diameter": 0.895,
           "from": "below",
           "softwood_share_of_cut": 0.833,
+          "take": {
+           "leading species": [
+            1.533,
+            1.347,
+            1.066,
+            0.969,
+            0.562
+           ],
+           "other softwoods": [
+            1.274,
+            1.217,
+            1.577,
+            1.123,
+            0.614
+           ],
+           "other hardwoods": [
+            1.336,
+            1.211,
+            1.362,
+            0.99,
+            1.346
+           ]
+          },
           "basis": "rule"
          },
          "partial": {
@@ -6965,6 +10737,29 @@
           "cut_over_stand_diameter": 1.002,
           "from": "across",
           "softwood_share_of_cut": 0.939,
+          "take": {
+           "leading species": [
+            1.113,
+            1.095,
+            1.048,
+            1.05,
+            1.054
+           ],
+           "other softwoods": [
+            1.188,
+            1.234,
+            1.377,
+            1.349,
+            2.161
+           ],
+           "other hardwoods": [
+            0.615,
+            0.561,
+            0.587,
+            0.629,
+            0.709
+           ]
+          },
           "basis": "all owners"
          },
          "other cut": {
@@ -6978,6 +10773,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.294,
+            1.157,
+            1.146,
+            0.923,
+            0.702
+           ],
+           "other softwoods": [
+            0.651,
+            0.729,
+            0.662,
+            0.693,
+            0.7
+           ],
+           "other hardwoods": [
+            0.989,
+            1.091,
+            0.893,
+            0.752,
+            0.776
+           ]
+          },
           "basis": "all owners"
          }
         },
@@ -7093,7 +10911,30 @@
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
-        "softwood_share_of_cut": 0.973
+        "softwood_share_of_cut": 0.973,
+        "take": {
+         "leading species": [
+          1.084,
+          1.129,
+          1.148,
+          1.048,
+          0.862
+         ],
+         "other softwoods": [
+          0.95,
+          0.932,
+          0.942,
+          0.96,
+          0.885
+         ],
+         "other hardwoods": [
+          0.611,
+          0.671,
+          0.747,
+          0.709,
+          0.58
+         ]
+        }
        },
        "thinning": null,
        "partial": null,
@@ -7285,6 +11126,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.029,
+           1.043,
+           1.122,
+           0.993,
+           0.867
+          ],
+          "other softwoods": [
+           0.92,
+           0.865,
+           0.785,
+           0.766,
+           0.828
+          ],
+          "other hardwoods": [
+           0.244,
+           0.213,
+           0.221,
+           0.158,
+           0.125
+          ]
+         },
          "basis": "rule"
         },
         "thinning": null,
@@ -7320,6 +11184,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.029,
+            1.043,
+            1.122,
+            0.993,
+            0.867
+           ],
+           "other softwoods": [
+            0.92,
+            0.865,
+            0.785,
+            0.766,
+            0.828
+           ],
+           "other hardwoods": [
+            0.244,
+            0.213,
+            0.221,
+            0.158,
+            0.125
+           ]
+          },
           "basis": "rule"
          },
          "thinning": null,
@@ -7383,6 +11270,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 0.903,
+         "take": {
+          "leading species": [
+           1.078,
+           1.114,
+           1.092,
+           1.092,
+           1.042
+          ],
+          "other softwoods": [
+           0.968,
+           1.03,
+           1.017,
+           1.043,
+           1.056
+          ],
+          "other hardwoods": [
+           0.63,
+           0.71,
+           0.754,
+           0.717,
+           0.572
+          ]
+         },
          "basis": "rule"
         },
         "thinning": null,
@@ -7418,6 +11328,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 0.903,
+          "take": {
+           "leading species": [
+            1.078,
+            1.114,
+            1.092,
+            1.092,
+            1.042
+           ],
+           "other softwoods": [
+            0.968,
+            1.03,
+            1.017,
+            1.043,
+            1.056
+           ],
+           "other hardwoods": [
+            0.63,
+            0.71,
+            0.754,
+            0.717,
+            0.572
+           ]
+          },
           "basis": "rule"
          },
          "thinning": null,
@@ -7482,6 +11415,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.036,
+           1.053,
+           0.863,
+           0.894,
+           0.894
+          ],
+          "other softwoods": [
+           0.702,
+           0.628,
+           0.636,
+           0.636,
+           0.636
+          ],
+          "other hardwoods": [
+           0.35,
+           0.402,
+           0.391,
+           0.334,
+           0.446
+          ]
+         },
          "basis": "rule"
         },
         "thinning": null,
@@ -7517,6 +11473,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.036,
+            1.053,
+            0.863,
+            0.894,
+            0.894
+           ],
+           "other softwoods": [
+            0.702,
+            0.628,
+            0.636,
+            0.636,
+            0.636
+           ],
+           "other hardwoods": [
+            0.35,
+            0.402,
+            0.391,
+            0.334,
+            0.446
+           ]
+          },
           "basis": "rule"
          },
          "thinning": null,
@@ -7576,6 +11555,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 0.0,
+         "take": {
+          "leading species": [
+           0.971,
+           1.105,
+           1.093,
+           1.064,
+           0.98
+          ],
+          "other softwoods": [
+           1.009,
+           1.006,
+           1.024,
+           1.129,
+           1.028
+          ],
+          "other hardwoods": [
+           0.897,
+           0.951,
+           1.033,
+           1.014,
+           0.908
+          ]
+         },
          "basis": "rule"
         },
         "thinning": null,
@@ -7611,6 +11613,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 0.0,
+          "take": {
+           "leading species": [
+            0.971,
+            1.105,
+            1.093,
+            1.064,
+            0.98
+           ],
+           "other softwoods": [
+            1.009,
+            1.006,
+            1.024,
+            1.129,
+            1.028
+           ],
+           "other hardwoods": [
+            0.897,
+            0.951,
+            1.033,
+            1.014,
+            0.908
+           ]
+          },
           "basis": "rule"
          },
          "thinning": null,
@@ -7674,6 +11699,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 0.959,
+         "take": {
+          "leading species": [
+           1.066,
+           1.064,
+           1.05,
+           1.167,
+           0.986
+          ],
+          "other softwoods": [
+           0.773,
+           0.693,
+           0.78,
+           0.77,
+           0.649
+          ],
+          "other hardwoods": [
+           0.746,
+           0.802,
+           0.718,
+           0.717,
+           0.64
+          ]
+         },
          "basis": "rule"
         },
         "thinning": null,
@@ -7709,6 +11757,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 0.959,
+          "take": {
+           "leading species": [
+            1.066,
+            1.064,
+            1.05,
+            1.167,
+            0.986
+           ],
+           "other softwoods": [
+            0.773,
+            0.693,
+            0.78,
+            0.77,
+            0.649
+           ],
+           "other hardwoods": [
+            0.746,
+            0.802,
+            0.718,
+            0.717,
+            0.64
+           ]
+          },
           "basis": "rule"
          },
          "thinning": null,
@@ -7767,6 +11838,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.056,
+           0.949,
+           0.949,
+           0.949,
+           0.949
+          ],
+          "other softwoods": [
+           0.839,
+           0.839,
+           0.839,
+           0.839,
+           0.839
+          ],
+          "other hardwoods": [
+           0.752,
+           0.752,
+           0.752,
+           0.682,
+           0.752
+          ]
+         },
          "basis": "rule"
         },
         "thinning": null,
@@ -7802,6 +11896,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.056,
+            0.949,
+            0.949,
+            0.949,
+            0.949
+           ],
+           "other softwoods": [
+            0.839,
+            0.839,
+            0.839,
+            0.839,
+            0.839
+           ],
+           "other hardwoods": [
+            0.752,
+            0.752,
+            0.752,
+            0.682,
+            0.752
+           ]
+          },
           "basis": "rule"
          },
          "thinning": null,
@@ -7913,7 +12030,30 @@
         ],
         "cut_over_stand_diameter": 0.964,
         "from": "across",
-        "softwood_share_of_cut": 1.0
+        "softwood_share_of_cut": 1.0,
+        "take": {
+         "leading species": [
+          1.489,
+          1.167,
+          0.886,
+          0.656,
+          0.51
+         ],
+         "other softwoods": [
+          1.568,
+          1.132,
+          1.13,
+          0.935,
+          0.84
+         ],
+         "other hardwoods": [
+          0.793,
+          0.633,
+          0.587,
+          0.505,
+          0.408
+         ]
+        }
        },
        "partial": {
         "events": 546.0,
@@ -7925,7 +12065,30 @@
         ],
         "cut_over_stand_diameter": 1.002,
         "from": "across",
-        "softwood_share_of_cut": 0.939
+        "softwood_share_of_cut": 0.939,
+        "take": {
+         "leading species": [
+          1.112,
+          1.094,
+          1.047,
+          1.052,
+          1.055
+         ],
+         "other softwoods": [
+          1.187,
+          1.234,
+          1.377,
+          1.35,
+          2.161
+         ],
+         "other hardwoods": [
+          0.615,
+          0.56,
+          0.586,
+          0.629,
+          0.709
+         ]
+        }
        },
        "other cut": {
         "events": 159.0,
@@ -7937,7 +12100,30 @@
         ],
         "cut_over_stand_diameter": 1.0,
         "from": "across",
-        "softwood_share_of_cut": 1.0
+        "softwood_share_of_cut": 1.0,
+        "take": {
+         "leading species": [
+          1.29,
+          1.163,
+          1.163,
+          0.925,
+          0.699
+         ],
+         "other softwoods": [
+          0.643,
+          0.724,
+          0.658,
+          0.69,
+          0.695
+         ],
+         "other hardwoods": [
+          0.956,
+          1.079,
+          0.883,
+          0.726,
+          0.764
+         ]
+        }
        }
       },
       "min_leaf": 149,
@@ -8127,6 +12313,29 @@
          "cut_over_stand_diameter": 0.968,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.331,
+           1.034,
+           0.775,
+           0.544,
+           0.461
+          ],
+          "other softwoods": [
+           1.391,
+           0.869,
+           0.749,
+           0.62,
+           0.707
+          ],
+          "other hardwoods": [
+           0.597,
+           0.288,
+           0.246,
+           0.177,
+           0.16
+          ]
+         },
          "basis": "rule"
         },
         "partial": {
@@ -8140,6 +12349,29 @@
          "cut_over_stand_diameter": 0.999,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.245,
+           1.123,
+           0.998,
+           0.87,
+           1.025
+          ],
+          "other softwoods": [
+           0.664,
+           0.602,
+           0.678,
+           0.657,
+           0.567
+          ],
+          "other hardwoods": [
+           0.31,
+           0.246,
+           0.259,
+           0.27,
+           0.269
+          ]
+         },
          "basis": "rule"
         },
         "other cut": {
@@ -8153,6 +12385,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.201,
+           1.047,
+           1.081,
+           0.866,
+           0.72
+          ],
+          "other softwoods": [
+           0.641,
+           0.603,
+           0.568,
+           0.713,
+           0.551
+          ],
+          "other hardwoods": [
+           0.565,
+           0.618,
+           0.685,
+           0.725,
+           0.603
+          ]
+         },
          "basis": "rule"
         }
        },
@@ -8186,6 +12441,29 @@
           "cut_over_stand_diameter": 0.968,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.331,
+            1.034,
+            0.775,
+            0.544,
+            0.461
+           ],
+           "other softwoods": [
+            1.391,
+            0.869,
+            0.749,
+            0.62,
+            0.707
+           ],
+           "other hardwoods": [
+            0.597,
+            0.288,
+            0.246,
+            0.177,
+            0.16
+           ]
+          },
           "basis": "rule"
          },
          "partial": {
@@ -8199,6 +12477,29 @@
           "cut_over_stand_diameter": 0.999,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.245,
+            1.123,
+            0.998,
+            0.87,
+            1.025
+           ],
+           "other softwoods": [
+            0.664,
+            0.602,
+            0.678,
+            0.657,
+            0.567
+           ],
+           "other hardwoods": [
+            0.31,
+            0.246,
+            0.259,
+            0.27,
+            0.269
+           ]
+          },
           "basis": "rule"
          },
          "other cut": {
@@ -8212,6 +12513,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.201,
+            1.047,
+            1.081,
+            0.866,
+            0.72
+           ],
+           "other softwoods": [
+            0.641,
+            0.603,
+            0.568,
+            0.713,
+            0.551
+           ],
+           "other hardwoods": [
+            0.565,
+            0.618,
+            0.685,
+            0.725,
+            0.603
+           ]
+          },
           "basis": "rule"
          }
         },
@@ -8271,6 +12595,29 @@
          "cut_over_stand_diameter": 0.984,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.382,
+           1.005,
+           0.801,
+           0.577,
+           0.761
+          ],
+          "other softwoods": [
+           1.13,
+           0.685,
+           0.568,
+           0.354,
+           0.395
+          ],
+          "other hardwoods": [
+           0.635,
+           0.399,
+           0.308,
+           0.575,
+           0.425
+          ]
+         },
          "basis": "rule"
         },
         "partial": {
@@ -8284,6 +12631,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.056,
+           1.012,
+           0.921,
+           0.988,
+           0.913
+          ],
+          "other softwoods": [
+           1.012,
+           1.188,
+           1.002,
+           1.023,
+           1.023
+          ],
+          "other hardwoods": [
+           0.73,
+           0.635,
+           0.748,
+           0.78,
+           0.748
+          ]
+         },
          "basis": "rule"
         },
         "other cut": {
@@ -8297,6 +12667,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.048,
+           1.01,
+           1.004,
+           0.934,
+           0.996
+          ],
+          "other softwoods": [
+           1.076,
+           1.102,
+           1.102,
+           1.054,
+           1.262
+          ],
+          "other hardwoods": [
+           0.917,
+           0.927,
+           0.951,
+           0.951,
+           0.951
+          ]
+         },
          "basis": "rule"
         }
        },
@@ -8330,6 +12723,29 @@
           "cut_over_stand_diameter": 0.984,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.382,
+            1.005,
+            0.801,
+            0.577,
+            0.761
+           ],
+           "other softwoods": [
+            1.13,
+            0.685,
+            0.568,
+            0.354,
+            0.395
+           ],
+           "other hardwoods": [
+            0.635,
+            0.399,
+            0.308,
+            0.575,
+            0.425
+           ]
+          },
           "basis": "rule"
          },
          "partial": {
@@ -8343,6 +12759,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.056,
+            1.012,
+            0.921,
+            0.988,
+            0.913
+           ],
+           "other softwoods": [
+            1.012,
+            1.188,
+            1.002,
+            1.023,
+            1.023
+           ],
+           "other hardwoods": [
+            0.73,
+            0.635,
+            0.748,
+            0.78,
+            0.748
+           ]
+          },
           "basis": "rule"
          },
          "other cut": {
@@ -8356,6 +12795,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.048,
+            1.01,
+            1.004,
+            0.934,
+            0.996
+           ],
+           "other softwoods": [
+            1.076,
+            1.102,
+            1.102,
+            1.054,
+            1.262
+           ],
+           "other hardwoods": [
+            0.917,
+            0.927,
+            0.951,
+            0.951,
+            0.951
+           ]
+          },
           "basis": "rule"
          }
         },
@@ -8415,6 +12877,29 @@
          "cut_over_stand_diameter": 0.935,
          "from": "below",
          "softwood_share_of_cut": 0.958,
+         "take": {
+          "leading species": [
+           1.499,
+           1.319,
+           1.065,
+           0.906,
+           0.654
+          ],
+          "other softwoods": [
+           1.759,
+           1.568,
+           1.629,
+           1.333,
+           1.114
+          ],
+          "other hardwoods": [
+           0.978,
+           0.913,
+           0.786,
+           0.609,
+           0.58
+          ]
+         },
          "basis": "rule"
         },
         "partial": {
@@ -8428,6 +12913,29 @@
          "cut_over_stand_diameter": 1.01,
          "from": "across",
          "softwood_share_of_cut": 0.936,
+         "take": {
+          "leading species": [
+           0.977,
+           1.079,
+           1.06,
+           1.073,
+           1.028
+          ],
+          "other softwoods": [
+           1.254,
+           1.271,
+           1.475,
+           1.381,
+           2.234
+          ],
+          "other hardwoods": [
+           0.598,
+           0.524,
+           0.549,
+           0.529,
+           0.623
+          ]
+         },
          "basis": "rule"
         },
         "other cut": {
@@ -8441,6 +12949,29 @@
          "cut_over_stand_diameter": 0.999,
          "from": "across",
          "softwood_share_of_cut": 0.749,
+         "take": {
+          "leading species": [
+           1.26,
+           1.281,
+           1.253,
+           1.046,
+           0.798
+          ],
+          "other softwoods": [
+           0.699,
+           0.801,
+           0.758,
+           0.702,
+           0.712
+          ],
+          "other hardwoods": [
+           1.174,
+           1.251,
+           0.969,
+           0.81,
+           0.909
+          ]
+         },
          "basis": "rule"
         }
        },
@@ -8474,6 +13005,29 @@
           "cut_over_stand_diameter": 0.935,
           "from": "below",
           "softwood_share_of_cut": 0.958,
+          "take": {
+           "leading species": [
+            1.499,
+            1.319,
+            1.065,
+            0.906,
+            0.654
+           ],
+           "other softwoods": [
+            1.759,
+            1.568,
+            1.629,
+            1.333,
+            1.114
+           ],
+           "other hardwoods": [
+            0.978,
+            0.913,
+            0.786,
+            0.609,
+            0.58
+           ]
+          },
           "basis": "rule"
          },
          "partial": {
@@ -8487,6 +13041,29 @@
           "cut_over_stand_diameter": 1.01,
           "from": "across",
           "softwood_share_of_cut": 0.936,
+          "take": {
+           "leading species": [
+            0.977,
+            1.079,
+            1.06,
+            1.073,
+            1.028
+           ],
+           "other softwoods": [
+            1.254,
+            1.271,
+            1.475,
+            1.381,
+            2.234
+           ],
+           "other hardwoods": [
+            0.598,
+            0.524,
+            0.549,
+            0.529,
+            0.623
+           ]
+          },
           "basis": "rule"
          },
          "other cut": {
@@ -8500,6 +13077,29 @@
           "cut_over_stand_diameter": 0.999,
           "from": "across",
           "softwood_share_of_cut": 0.749,
+          "take": {
+           "leading species": [
+            1.26,
+            1.281,
+            1.253,
+            1.046,
+            0.798
+           ],
+           "other softwoods": [
+            0.699,
+            0.801,
+            0.758,
+            0.702,
+            0.712
+           ],
+           "other hardwoods": [
+            1.174,
+            1.251,
+            0.969,
+            0.81,
+            0.909
+           ]
+          },
           "basis": "rule"
          }
         },
@@ -8556,6 +13156,29 @@
          "cut_over_stand_diameter": 0.883,
          "from": "below",
          "softwood_share_of_cut": 0.0,
+         "take": {
+          "leading species": [
+           1.477,
+           1.233,
+           1.022,
+           0.878,
+           0.758
+          ],
+          "other softwoods": [
+           1.978,
+           1.789,
+           1.413,
+           1.906,
+           1.492
+          ],
+          "other hardwoods": [
+           1.524,
+           1.221,
+           1.33,
+           1.138,
+           0.73
+          ]
+         },
          "basis": "rule"
         },
         "partial": {
@@ -8569,6 +13192,29 @@
          "cut_over_stand_diameter": 1.016,
          "from": "across",
          "softwood_share_of_cut": 0.0,
+         "take": {
+          "leading species": [
+           0.983,
+           0.877,
+           0.921,
+           1.085,
+           1.172
+          ],
+          "other softwoods": [
+           1.06,
+           1.23,
+           1.131,
+           1.223,
+           1.124
+          ],
+          "other hardwoods": [
+           0.862,
+           0.876,
+           0.872,
+           0.921,
+           0.948
+          ]
+         },
          "basis": "rule"
         },
         "other cut": {
@@ -8582,6 +13228,29 @@
          "cut_over_stand_diameter": 0.903,
          "from": "below",
          "softwood_share_of_cut": 0.0,
+         "take": {
+          "leading species": [
+           0.943,
+           0.931,
+           0.87,
+           0.843,
+           0.883
+          ],
+          "other softwoods": [
+           0.969,
+           0.981,
+           0.981,
+           0.981,
+           0.981
+          ],
+          "other hardwoods": [
+           1.204,
+           1.246,
+           1.103,
+           1.037,
+           1.09
+          ]
+         },
          "basis": "rule"
         }
        },
@@ -8615,6 +13284,29 @@
           "cut_over_stand_diameter": 0.883,
           "from": "below",
           "softwood_share_of_cut": 0.0,
+          "take": {
+           "leading species": [
+            1.477,
+            1.233,
+            1.022,
+            0.878,
+            0.758
+           ],
+           "other softwoods": [
+            1.978,
+            1.789,
+            1.413,
+            1.906,
+            1.492
+           ],
+           "other hardwoods": [
+            1.524,
+            1.221,
+            1.33,
+            1.138,
+            0.73
+           ]
+          },
           "basis": "rule"
          },
          "partial": {
@@ -8628,6 +13320,29 @@
           "cut_over_stand_diameter": 1.016,
           "from": "across",
           "softwood_share_of_cut": 0.0,
+          "take": {
+           "leading species": [
+            0.983,
+            0.877,
+            0.921,
+            1.085,
+            1.172
+           ],
+           "other softwoods": [
+            1.06,
+            1.23,
+            1.131,
+            1.223,
+            1.124
+           ],
+           "other hardwoods": [
+            0.862,
+            0.876,
+            0.872,
+            0.921,
+            0.948
+           ]
+          },
           "basis": "rule"
          },
          "other cut": {
@@ -8641,6 +13356,29 @@
           "cut_over_stand_diameter": 0.903,
           "from": "below",
           "softwood_share_of_cut": 0.0,
+          "take": {
+           "leading species": [
+            0.943,
+            0.931,
+            0.87,
+            0.843,
+            0.883
+           ],
+           "other softwoods": [
+            0.969,
+            0.981,
+            0.981,
+            0.981,
+            0.981
+           ],
+           "other hardwoods": [
+            1.204,
+            1.246,
+            1.103,
+            1.037,
+            1.09
+           ]
+          },
           "basis": "rule"
          }
         },
@@ -8692,6 +13430,29 @@
          "cut_over_stand_diameter": 0.964,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.489,
+           1.167,
+           0.886,
+           0.656,
+           0.51
+          ],
+          "other softwoods": [
+           1.568,
+           1.132,
+           1.13,
+           0.935,
+           0.84
+          ],
+          "other hardwoods": [
+           0.793,
+           0.633,
+           0.587,
+           0.505,
+           0.408
+          ]
+         },
          "basis": "class"
         },
         "partial": {
@@ -8705,6 +13466,29 @@
          "cut_over_stand_diameter": 1.002,
          "from": "across",
          "softwood_share_of_cut": 0.939,
+         "take": {
+          "leading species": [
+           1.112,
+           1.094,
+           1.047,
+           1.052,
+           1.055
+          ],
+          "other softwoods": [
+           1.187,
+           1.234,
+           1.377,
+           1.35,
+           2.161
+          ],
+          "other hardwoods": [
+           0.615,
+           0.56,
+           0.586,
+           0.629,
+           0.709
+          ]
+         },
          "basis": "class"
         },
         "other cut": {
@@ -8718,6 +13502,29 @@
          "cut_over_stand_diameter": 1.0,
          "from": "across",
          "softwood_share_of_cut": 1.0,
+         "take": {
+          "leading species": [
+           1.29,
+           1.163,
+           1.163,
+           0.925,
+           0.699
+          ],
+          "other softwoods": [
+           0.643,
+           0.724,
+           0.658,
+           0.69,
+           0.695
+          ],
+          "other hardwoods": [
+           0.956,
+           1.079,
+           0.883,
+           0.726,
+           0.764
+          ]
+         },
          "basis": "class"
         }
        },
@@ -8751,6 +13558,29 @@
           "cut_over_stand_diameter": 0.964,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.489,
+            1.167,
+            0.886,
+            0.656,
+            0.51
+           ],
+           "other softwoods": [
+            1.568,
+            1.132,
+            1.13,
+            0.935,
+            0.84
+           ],
+           "other hardwoods": [
+            0.793,
+            0.633,
+            0.587,
+            0.505,
+            0.408
+           ]
+          },
           "basis": "class"
          },
          "partial": {
@@ -8764,6 +13594,29 @@
           "cut_over_stand_diameter": 1.002,
           "from": "across",
           "softwood_share_of_cut": 0.939,
+          "take": {
+           "leading species": [
+            1.112,
+            1.094,
+            1.047,
+            1.052,
+            1.055
+           ],
+           "other softwoods": [
+            1.187,
+            1.234,
+            1.377,
+            1.35,
+            2.161
+           ],
+           "other hardwoods": [
+            0.615,
+            0.56,
+            0.586,
+            0.629,
+            0.709
+           ]
+          },
           "basis": "class"
          },
          "other cut": {
@@ -8777,6 +13630,29 @@
           "cut_over_stand_diameter": 1.0,
           "from": "across",
           "softwood_share_of_cut": 1.0,
+          "take": {
+           "leading species": [
+            1.29,
+            1.163,
+            1.163,
+            0.925,
+            0.699
+           ],
+           "other softwoods": [
+            0.643,
+            0.724,
+            0.658,
+            0.69,
+            0.695
+           ],
+           "other hardwoods": [
+            0.956,
+            1.079,
+            0.883,
+            0.726,
+            0.764
+           ]
+          },
           "basis": "class"
          }
         },

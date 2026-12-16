@@ -160,6 +160,10 @@ function _h4_remove!(ps::ParamSet, st::H4Stand, act, sym_ok::Function)
     if excess > 0
       if dir == "proportional"
         s = sum(metric(i) for i in sel); f[sel] .= s > 0 ? clamp(excess / s, 0.0, 1.0) : 0.0
+      elseif dir == "table"                                # which trees, by a table (the harvest prescriptions, CONV C39): the tree's part in the stand x its size class
+        tb = get(rm, "table", nothing); tb === nothing && error("a removal by a table (direction \"table\") gives no table (edges, take)"); mt = [metric(i) for i in sel]; names = [String(set.keys[ks[i][1]]) for i in sel]
+        wt = rx_table_weights(names, Bool[_h4_soft(ps, x) for x in names], [cells[ks[i]][2] / 2.54 for i in sel], mt, tb["edges"], tb["take"])
+        f[sel] .= rx_fill(mt, wt, excess)
       else
         for i in sort(sel; by=i -> cells[ks[i]][2], rev=(dir == "above"))
           excess <= 1e-9 && break

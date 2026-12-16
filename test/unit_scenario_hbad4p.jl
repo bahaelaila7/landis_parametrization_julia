@@ -113,6 +113,17 @@ else
     st2 = P._h4_stand(ps, P._gen_table(SCEN, coh))[1]                                                                        # the same cutting by hand: 0.3 of the basal area of the trees of 5 in and more, from above
     P._h4_remove!(ps, st2, Dict{String,Any}("selection" => Dict{String,Any}("dbh_lo" => 5.0), "removal" => Dict{String,Any}("type" => "residual_ba", "value" => rxs.ba - 0.3 * rxs.big_ba, "direction" => "above")), k -> true)
     @test isapprox(P._h4_summary(ps, st2).ba, rxs.ba - 0.3 * rxs.big_ba; rtol=1e-9)
+    # the same share by a table of which trees (CONV C39): every cell of 5 in and more loses one factor times its weight (its part in the stand x its size class), a cell at most all of it
+    st3 = P._h4_stand(ps, P._gen_table(SCEN, coh))[1]; c0 = P._h4_cells(set, st3); TKt = [1.0 0.5 0.25 0.1 0.1; 0.2 0.2 0.2 0.2 0.2; 0.01 0.01 0.01 0.01 0.01]
+    P._h4_remove!(ps, st3, Dict{String,Any}("selection" => Dict{String,Any}("dbh_lo" => 5.0), "removal" => Dict{String,Any}("type" => "residual_ba", "value" => rxs.ba - 0.3 * rxs.big_ba, "direction" => "table",
+                                                                                                                         "table" => Dict{String,Any}("edges" => P.RX_SIZES, "take" => TKt))), k -> true)
+    c1 = P._h4_cells(set, st3); gone(k) = 1 - (haskey(c1, k) ? c1[k][1] : 0.0) / c0[k][1]; big = [k for k in keys(c0) if c0[k][2] / 2.54 >= 5.0]
+    bak = Dict{String,Float64}(); for k in big; bak[String(set.keys[k[1]])] = get(bak, String(set.keys[k[1]]), 0.0) + c0[k][1] * c0[k][2]^2; end
+    lead = first(sort([x for x in bak if !startswith(x.first, "_")]; by=x -> (-x.second, x.first))).first            # (a group of lumped species never leads)
+    wt(k) = TKt[String(set.keys[k[1]]) == lead ? 1 : P._h4_soft(ps, String(set.keys[k[1]])) ? 2 : 3, max(1, searchsortedlast(P.RX_SIZES, c0[k][2] / 2.54))]; L = maximum(gone(k) / wt(k) for k in big)
+    @test isapprox(P._h4_summary(ps, st3).ba, rxs.ba - 0.3 * rxs.big_ba; rtol=1e-9) && all(gone(k) == 0 for k in keys(c0) if c0[k][2] / 2.54 < 5.0)
+    @test L > 0 && all(isapprox(gone(k), min(1.0, L * wt(k)); atol=1e-8) for k in big) && length(unique(round(wt(k); digits=6) for k in big)) > 1
+    println("hbad4p, a removal table: leading $lead; the factor $(round(L; digits=4)); cells of 5 in and more $(length(big)), with $(length(unique(round(gone(k); digits=6) for k in big))) different shares taken")
     plant = Dict{String,Any}("softwood before" => Dict{String,Any}("share_planted" => 1.0, "species" => Dict{String,Any}("131" => 1.0)), "hardwood before" => nothing)
     cc, lc, _ = runx(act(cls(rule("all", Dict{String,Any}("clearcut" => 100.0)); planting=plant)); cycles=2)
     pita = Int16(ps.spcd["PITA"]); of(r, y) = sum((v[1] for (k, v) in r.dist[2025 + y] if k[1] == pita); init=0.0)
