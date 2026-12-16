@@ -36,7 +36,7 @@ function plan_of(threat, response, rules; unmanaged=false)
     # the stands that hold the pest's host above its hazard line, the heaviest first, thinned from below (all species) to the residual; never at the last row (nothing follows it)
     th === nothing || push!(actions, Dict{String,Any}("kind" => "harvest", "cycle" => Int(th["first_cycle"]), "repeat_every" => Int(th["every_cycles"]), "until_cycle" => cycles - 1,
       "selection" => Dict{String,Any}("species" => "all"), "removal" => Dict{String,Any}("type" => "residual_ba", "value" => Float64(th["residual_ba"]), "direction" => "below"),
-      "stands" => Dict{String,Any}("rank" => String(th["rank"]), "area_pct" => Float64(th["area_pct"]), "min_host_ba" => Float64(th["min_host_ba"]), "host_species" => String(th["host_species"]))))
+      "stands" => Dict{String,Any}("rank" => String(th["rank"]), "area_pct" => Float64(th["area_pct"]), "min_host_ba" => Float64(th["min_host_ba"]), "host_species" => String(th["host_species"]), "host_dbh_lo" => Float64(th["host_dbh_lo"]))))
   end
   if threat !== nothing
     t = L["threat"][threat]; climate = t["climate"]; pest = t["pest"]
@@ -72,6 +72,8 @@ function main()
   for f in (SAMPLE, joinpath(UNITS, "source.json"), PARAMS, P.rx_rules_path()); isfile(f) || error("not found: $f"); end
   scen = P.ScenarioConfig(); ps = P.load_paramset(read(PARAMS, String), scen)
   ps.plugin === P.HBAD4PEngine || error("$PARAMS is not an HBAD4P roster")
+  (ps.params.h4.G.βS != 0 && isfinite(ps.params.h4.ceiling)) || get(ENV, "PERSEUS_PLAIN_ROSTER", "0") == "1" ||
+    error("$PARAMS has site slope $(ps.params.h4.G.βS) and density ceiling $(ps.params.h4.ceiling): the scenarios are defined with both (set PERSEUS_PARAMS; PERSEUS_PLAIN_ROSTER=1 runs it anyway)")
   info = JSON3.read(read(joinpath(UNITS, "source.json"), String)); u = Units.load(UNITS, info)
   t = CSV.read(SAMPLE, DataFrame); NSTANDS > 0 && (t = first(t, NSTANDS))
   all(0 .<= t.unit .<= u.n) || error("the sample names micro-stands the source does not hold: it was drawn on another map")

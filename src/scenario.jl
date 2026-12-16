@@ -493,7 +493,9 @@ function _plan_events(plan, cycles::Int)
     d = Dict{String,Any}(String(k) => v for (k, v) in pairs(a)); kind = String(get(d, "kind", "grow"))
     kind == "grow" && continue
     c0 = Int(get(d, "cycle", 1)); rep = Int(something(get(d, "repeat_every", 0), 0))
-    cs = rep > 0 ? collect(c0:rep:min(cycles, Int(something(get(d, "until_cycle", nothing), cycles)))) : [c0]      # (until_cycle: the last cycle a repeated action runs at; the default is the last row)
+    until = get(d, "until_cycle", nothing)
+    until === nothing || (rep > 0 && c0 <= Int(until)) || error("action '$kind': until_cycle $until needs repeat_every > 0 and a first cycle ($c0) not after it")
+    cs = rep > 0 ? collect(c0:rep:min(cycles, Int(something(until, cycles)))) : [c0]      # (until_cycle: the last cycle a repeated action runs at; the default is the last row)
     kind in ("bau_harvest", "rx_harvest", "land_use_change") && (cs = collect(0:(cycles - 1)))      # business as usual, the prescriptions and the loss of forest land act at the start of every cycle (scenario_bau.jl, scenario_rx.jl, scenario_hbad4p.jl)
     if kind == "thin"   # FE/FVS thin → removal to a residual BA/TPA/SDI
       m = uppercase(String(get(d, "metric", "BA"))); tgt = Float64(get(d, "target", 0.0))
@@ -606,6 +608,8 @@ function run_scenario(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=
   acr = Dict(u => acres[umeta[u].cn] for u in 1:nu)
   events = _plan_events(plan, cycles)
   any(e -> e[2] in ("disturb", "land_use_change"), events) && push!(warnings, "the actions 'disturb' (a mortality that is no cutting) and 'land_use_change' (forest land lost) act with HBAD4P only; this engine left them out")
+  any(a -> any(k -> haskey(something(get(a, "stands", nothing), Dict()), k), ("min_host_ba", "host_species", "host_dbh_lo", "host_dbh_hi", "area_pct_of")), get(plan, "actions", Any[])) &&
+    push!(warnings, "the stand filters min_host_ba, host_species, host_dbh_lo / host_dbh_hi and area_pct_of act with HBAD4P only; this engine chose its stands without them")
   mets = [SCMetrics[] for _ in 1:nu]; dists = [Dict{Int,Dict{Tuple{Int16,Int},NTuple{2,Float64}}}() for _ in 1:nu]
   y0 = [Dates.year(umeta[u].measdate) for u in 1:nu]
   rem = [zeros(3) for _ in 1:nu]   # removed (agb g/m², vol m³/ha, sawtimber vol m³/ha) by this cycle's management (plot means)

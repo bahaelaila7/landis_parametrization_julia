@@ -45,7 +45,7 @@ function _hbad4p_paramset(text::AbstractString, scen::ScenarioConfig)
   H4.lanes(set.lanemode)                                                   # (an unknown lane mode fails here)
   warnings = String[]
   set.calibrated || push!(warnings, Bool(get(h, "fitted", false)) ?
-    "HBAD4P: this parameter set is a fit that was not accepted as a calibration (its optimizer seeds do not reach the same fit); it is not a calibration. It was fitted to changes over 5 to 10 years; over longer spans its stands grow past the basal area that stands hold (no density ceiling is identified), so read its projections beyond ten years as not valid" :
+    "HBAD4P: this parameter set is a fit that was not accepted as a calibration (its optimizer seeds do not reach the same fit); it is not a calibration. It was fitted to changes over 5 to 10 years; over longer spans its stands grow past the basal area that stands hold (" * (isfinite(set.ceiling) ? "its density ceiling, SDI $(set.ceiling), holds only the densest" : "it has no density ceiling") * "), so read levels beyond thirty years as high and compare runs rather than read one" :
     "HBAD4P: this parameter set is a warm start from HBAD3P, not a calibration; its projections are for testing the engine only")
   nk = length(keys_); ids = [collect(1:nk)]; codes = _species_codes(scen); spcd = Dict{String,Int}(); k = 0
   for s in keys_; c = get(codes, uppercase(s), 0); spcd[s] = c > 0 ? c : (k -= 1); end
@@ -250,7 +250,7 @@ function _h4_climate(ps::ParamSet, meta, cycles::Int, period::Int, climate, warn
     for c in 1:cycles
       ya = Dates.year(m.measdate) + (c - 1) * period; idx = (ya - y1 + 1):(ya - y1 + period)
       C[i][c] = Statistics.mean(co2[idx]); T[i][c] = Statistics.mean(ta[String(m.l4)][idx])
-      w === nothing || (W[i][c] = Statistics.mean(w[clamp(ya + t - water.first_year, 1, length(w))] for t in 0:period-1))
+      w === nothing || (W[i][c] = Statistics.mean(w[clamp(ya + t - water.first_year + 1, 1, length(w))] for t in 0:period-1))      # (the cycle's own years ya .. ya + period - 1, as its temperature and CO2: W[1] is first_year; before, one year behind)
     end
   end
   W, Wn, T, C
@@ -327,7 +327,9 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
   function host_ba(act, u)
     sl = get(act, "selection", Dict{String,Any}()); spf = _sel_species(get(sl, "species", "all"))
     dlo = Float64(get(sl, "dbh_lo", get(act, "dbh_lo", 0.0))); dhi = Float64(get(sl, "dbh_hi", get(act, "dbh_hi", 999.0)))
-    hs = get(something(get(act, "stands", nothing), Dict()), "host_species", nothing); hs === nothing || (spf = _sel_species(hs))      # the host named apart from the trees the action takes
+    sd = something(get(act, "stands", nothing), Dict())
+    hs = get(sd, "host_species", nothing); hs === nothing || (spf = _sel_species(hs))      # the host named apart from the trees the action takes,
+    dlo = Float64(get(sd, "host_dbh_lo", dlo)); dhi = Float64(get(sd, "host_dbh_hi", dhi))    # and its sizes (in): a thinning of every size in stands heavy with pines of 5 in and more
     hit(key) = spf === nothing || any(x -> set.keys[_h4_key(ps, x)] == key, spf)
     sum((pi / 4 * (dq / 100)^2 * n for ((k, _), (n, dq, _, _)) in _h4_cells(set, stands[u]) if hit(set.keys[k]) && dlo <= dq / 2.54 <= dhi); init=0.0) * SC_M2HA_TO_FT2AC
   end
@@ -338,6 +340,7 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
     sd = Dict{String,Any}(String(k) => v for (k, v) in pairs(something(get(act, "stands", nothing), Dict())))
     rank = String(get(sd, "rank", "all")); pct = Float64(get(sd, "area_pct", 100.0)); floor = Float64(get(sd, "min_host_ba", 0.0))
     of = String(get(sd, "area_pct_of", "all")); of in ("all", "eligible") || error("stands.area_pct_of is \"$of\": all or eligible")
+    rank in ("all", "random", "max_biomass", "oldest") || error("stands.rank is \"$rank\": all, random, max_biomass or oldest")
     ids = [u for u in 1:nu if gone[u] == 0 && (floor <= 0 || host_ba(act, u) >= floor)]
     rank == "all" && pct >= 100 && return ids
     score(u) = rank == "max_biomass" ? sms[u].agb : rank == "oldest" ? sms[u].age : Float64(hash((Int(seed), c, meta[u].plot_id, :stands)) % 1_000_000)      # (the seed and the cycle apart: seed + c gave one replicate's cycle 3 the stands of another's cycle 1)

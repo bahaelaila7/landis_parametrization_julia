@@ -266,7 +266,15 @@ Two plan actions for scenarios of threat (a pest, a storm; development), HBAD4P 
   the default), or with `stands.area_pct_of: "eligible"` a share of the stands that pass (a quarter of the susceptible stands). Stands that
   left forest are never chosen. The random order is fixed by (seed, cycle, stand), the seed and the cycle hashed apart (before, `seed + cycle`
   gave one replicate's cycle 3 the stands of another replicate's cycle 1; mended in the other engines' selection too).
-- `until_cycle` on any repeated action: the last cycle it runs at (default: the last row, where a cut is counted and nothing grows after).
+  `stands.host_dbh_lo` / `host_dbh_hi` (in): the host's sizes, where they differ from the trees the action takes. An unknown `rank` is an error.
+  `max_biomass` ranks by the stand's above-ground biomass of all species at the start of the cycle (before the cycle's earlier actions); the area
+  share is reached with the stand that passes it (exact where stands are of one size). The other engines do not know these filters and say so.
+- Within a cycle the actions run in the PLAN'S ORDER (the engine does not sort them by kind): a thinning listed before a pest takes its stands out
+  of the pest's reach in that cycle, and the other way round it does not (tested). The PERSEUS runner lists rules, thinning, pest, land lost.
+- `until_cycle` on a repeated action: the last cycle it runs at (default: the last row, where a cut is counted and nothing grows after); on an
+  action that does not repeat, or before its first cycle, it is an error.
+- The cycle's water index is the mean over the cycle's own years, as its temperature and CO2 (mended 2026-12-16: it was read one year behind).
+- The random order and the land-use draws use Julia's `hash`: the same seed gives the same land within one Julia version.
 - `land_use_change`: at the start of every cycle each stand still forest leaves it with the chance of the cycle's years at the yearly rate
   (`1 − (1 − rate)^period`; the draw is fixed by the run's seed, the cycle and the stand). Its trees go with it and are not counted as a harvest;
   from then on the stand has no trees, no recruits, no cutting and no planting (the prescriptions list it with the reserved land; the survival
@@ -284,7 +292,8 @@ Two plan actions for scenarios of threat (a pest, a storm; development), HBAD4P 
   5's (`h4_site_q`, the numbers of landis_hbad4 `tools/hbad4/site_table.py`; 0 for class 5 and where no class is known). The class is the
   caller's `site_class`, else the vote of the nearest FIA plots. A roster written before the term has no `βS` and runs without it.
 - **Density ceiling.** A roster may carry `density_ceiling: {sdi: 963.0}` (metric stand density index). The kernel's self-thinning then holds a
-  stand at min(sdimax, ceiling), the most suppressed trees going first; `sdimax` stays the scale the fitted terms read, so the fit is untouched
+  stand at min(sdimax, ceiling) (the excess is taken from the cells in proportion to their density and their suppression: the suppressed lose most;
+  recruits and seedings come after it in the year, so a stand can end a year slightly above); `sdimax` stays the scale the fitted terms read, so the fit is untouched
   and a roster without the key runs as before. Decision, value and what it does and does not mend: landis_hbad4 `docs/hbad4p_decisions.md` H34.
 - Tests: sets "the site term" (5) and "a density ceiling" (5).
 
@@ -293,4 +302,5 @@ One runner, one definitions file (every number of a scenario is in the file, wit
 micro-stands drawn by area (standmap `scripts/g46_scenario_sample.py`: Georgia's family forest land, each stand with its ecoregion, site class,
 chance of being planted and stand age) through HBAD4P+S: `left alone`, `reference`, and the four futures (threat low / high x response low /
 high). Output: per scenario the rows by year (means per acre of the land forest at the start; low and high over the replicates), the roster's
-name and sha256, its site slope and ceiling. `--only <name>`, `--stands N`, `--out file`; env `PERSEUS_PARAMS` (the roster), `PERSEUS_SAMPLE`.
+name and sha256, its site slope and ceiling. The runner refuses a roster without a site slope or without a ceiling (`PERSEUS_PLAIN_ROSTER=1` lets one
+through, for a comparison): its default roster path is the engine's, which has neither until a calibration is accepted. `--only <name>`, `--stands N`, `--out file`; env `PERSEUS_PARAMS` (the roster), `PERSEUS_SAMPLE`.

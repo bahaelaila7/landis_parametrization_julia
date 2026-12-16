@@ -212,6 +212,15 @@ else
     @test hits(1, 2) != hits(2, 1) && hits(1, 1) != hits(1, 2) && hits(1, 1) == hits(1, 1)                                # a replicate's cycle does not repeat another replicate's (the seed and the cycle are hashed apart)
     rep4 = runm(Any[Dict("kind" => "harvest", "cycle" => 0, "repeat_every" => 1, "until_cycle" => 3, "removal" => Dict("type" => "percent_biomass", "value" => 10.0))])
     @test rep4["gen:2"].metrics[end].rem_tcuft == 0 && rep4["gen:2"].metrics[end-1].rem_tcuft > 0                         # a repeated action stops at until_cycle: nothing is cut at the last row
+    hsz = runm(Any[Dict("kind" => "disturb", "cycle" => 1, "mortality_pct" => 60, "selection" => Dict("species" => "PITA"), "stands" => Dict("min_host_ba" => 1.0, "host_dbh_lo" => 40.0))])
+    @test !any(hitm(hsz, "gen:$i") for i in 1:40)                                                                         # the host's sizes named apart from the trees taken (host_dbh_lo)
+    cut = Dict("kind" => "harvest", "cycle" => 1, "removal" => Dict("type" => "percent_biomass", "value" => 70.0), "stands" => Dict("min_host_ba" => line))
+    pest = Dict("kind" => "disturb", "cycle" => 1, "mortality_pct" => 60, "selection" => Dict("species" => "PITA"), "stands" => Dict("min_host_ba" => line))
+    first_cut, both, pest_first = runm(Any[cut]), runm(Any[cut, pest]), runm(Any[pest, cut])
+    @test all(isapprox(of(both["gen:$i"], y[3], pita), of(first_cut["gen:$i"], y[3], pita); rtol=1e-9) for i in 1:40)     # a stand thinned below the floor in a cycle is out of the pest's reach in that cycle (the plan's order: the cut first)
+    @test all(of(pest_first["gen:$i"], y[3], pita) < 0.9 * of(first_cut["gen:$i"], y[3], pita) for i in 2:2:40)           # the other way round the pest comes first and hits
+    @test_throws Exception runm(Any[Dict("kind" => "disturb", "cycle" => 1, "mortality_pct" => 60, "stands" => Dict("rank" => "randon", "area_pct" => 50.0))])      # an unknown rank is an error, not a random order
+    @test_throws Exception runm(Any[Dict("kind" => "harvest", "cycle" => 3, "until_cycle" => 2, "removal" => Dict("type" => "percent_biomass", "value" => 10.0))])   # until_cycle on an action that does not repeat
     luc, wl = run(Any[Dict("kind" => "land_use_change", "rate_pct_per_year" => 2.0)])
     lost = [cn for (cn, r) in luc if occursin("left forest", r.message)]; kept = [cn for (cn, r) in luc if !occursin("left forest", r.message)]
     @test 4 <= length(lost) <= 24 && any(occursin("land-use change: $(length(lost)) of 40 stands", x) for x in wl)        # 2 % a year over 20 years: a third expected of 40 stands
