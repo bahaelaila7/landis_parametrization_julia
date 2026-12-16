@@ -192,20 +192,20 @@ _h4_soft(ps::ParamSet, key::AbstractString) = key == "_S" ? true : key == "_H" ?
 mean diameter is 5 in and more, as the other engines' cohorts): `form = :rx` the prescriptions' columns (`_rx_state`: the height is weighted by basal
 area), `form = :bau` the survival model's (`_bau_state`: the height 80 % of those trees are below). Basal area ft2/ac, diameters in, heights ft."""
 function _h4_harvest_state(ps::ParamSet, st::H4Stand, form::Symbol)
-  set = ps.params.h4; ba = 0.0; aw = 0.0; T = Float64[]; D = Float64[]; Hh = Float64[]; S = Bool[]
+  set = ps.params.h4; ba = 0.0; aw = 0.0; T = Float64[]; D = Float64[]; Hh = Float64[]; S = Bool[]; G = String[]
   for ((k, j), (n, dq, h, a)) in _h4_cells(set, st)
     b = pi / 4 * (dq / 100)^2 * n; ba += b; aw += b * a
-    dq >= 12.7 && (push!(T, n); push!(D, dq); push!(Hh, h); push!(S, _h4_soft(ps, set.keys[k])))
+    dq >= 12.7 && (push!(T, n); push!(D, dq); push!(Hh, h); push!(S, _h4_soft(ps, set.keys[k])); push!(G, bau_group(get(ps.spcd, set.keys[k], 0), S[end])))
   end
   mean_age = ba > 0 ? aw / ba : NaN; baf = ba * SC_M2HA_TO_FT2AC
   if isempty(T)
     return form === :rx ? (ba=baf, qmd=0.0, height=0.0, softwood_share=0.0, big_ba=0.0, mean_age=mean_age) :
-                          (ba=baf, tree_dia=NaN, tree_height=NaN, softwood_share=NaN, big_ba=0.0, mean_age=mean_age)
+                          (ba=baf, tree_dia=NaN, tree_height=NaN, softwood_share=NaN, big_ba=0.0, mean_age=mean_age, bau_leading(G, T, Hh, 0.0)...)
   end
   w = T .* D .^ 2; big = sum(pi / 4 .* (D ./ 100) .^ 2 .* T) * SC_M2HA_TO_FT2AC; qmd = sqrt(sum(w) / sum(T)) / 2.54; soft = sum(w[S]) / sum(w)
   form === :rx && return (ba=baf, qmd=qmd, height=sum(w .* Hh) / sum(w) * 3.280839895, softwood_share=soft, big_ba=big, mean_age=mean_age)
   order = sortperm(Hh); cum = cumsum(T[order]) ./ sum(T); h80 = Hh[order[something(findfirst(>=(0.8 - 1e-12), cum), length(order))]]
-  (ba=baf, tree_dia=qmd, tree_height=h80 * 3.280839895, softwood_share=soft, big_ba=big, mean_age=mean_age)
+  (ba=baf, tree_dia=qmd, tree_height=h80 * 3.280839895, softwood_share=soft, big_ba=big, mean_age=mean_age, bau_leading(G, w, Hh .* 3.280839895, baf)...)
 end
 
 # HBAD4P+S (landis_hbad4 docs/hbad4p_decisions.md, H30): a planting is a seeding EVENT. The trees are in the 1-inch class H4_PLANT_LAG years after it
@@ -410,11 +410,10 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
                     "; with HBAD4P a planted clearcut shows its trees $(H4_PLANT_LAG) years later, at 1 inch")
   elseif bact !== nothing
     start = [_h4_harvest_state(ps, st, :bau) for st in stands]; bunits = bau_units(ps, bact, umeta, plots, start, warnings; seed=seed)
-    bau = (model=bau_model(ps.scen), units=bunits, log=Any[], groups=bau_groups(plots, umeta),
+    bau = (model=bau_model(ps.scen, bunits), units=bunits, log=Any[], groups=bau_groups(plots, umeta),
            start=[clean(merge(Dict{String,Any}(String(k) => v for (k, v) in pairs(start[u])), Dict{String,Any}("stand_age" => bunits[u].age, "forest_type" => bunits[u].forest_type,
                         "planted" => bunits[u].planted, "owner" => bunits[u].owner, "site_class" => bunits[u].site_class))) for u in 1:nu])
-    push!(warnings, "business-as-usual harvest is experimental: stands are cut at random at the rates of a survival model fitted to FIA remeasurements " *
-                    "($(bau.model.about["intervals"]) intervals, $(join(bau.model.about["states"], " "))); with HBAD4P a planted clearcut shows its trees $(H4_PLANT_LAG) years later, at 1 inch")
+    push!(warnings, bau_said(bau.model) * "; with HBAD4P a planted clearcut shows its trees $(H4_PLANT_LAG) years later, at 1 inch")
   end
   function manage!(c, sms)
     for (ec, kind, act) in events

@@ -50,7 +50,7 @@ DBInterface.execute(con, """
   FROM t.tree_trajectories WHERE intro_type = 'real' AND dia >= 5 GROUP BY ALL""")
 
 ps = P.load_paramset(read(YAML, String), SCEN)
-model = P.bau_model(SCEN)
+model = P.load_bau_model(P.BAU_R4); ENV["PAN_BAU_MODEL"] = P.BAU_R4       # (the eight States' file; Georgia and Florida's is read on held-out records, without a growth model: conv tools/survival_joint.py)
 recorded = Dict{String,Any}("kind" => "bau_harvest", "owner" => "recorded", "reserved" => "recorded", "year_effects" => "calendar", "diagnostics" => true)
 quiet(f) = redirect_stderr(f, devnull)           # the engine warns per plot when a visit has no curated vegetation of its own; those plots are dropped below
 

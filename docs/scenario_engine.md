@@ -82,6 +82,14 @@ not a prescription. **Experimental**: see "Checks" below.
 {"kind":"bau_harvest", "owner":"private|national forest|other federal|state and local|recorded", "reserved":false,
  "level":"recent|long_run", "multiplier":1.0, "year_effects":"level|calendar", "replicates":1, "diagnostics":false}
 ```
+- **Two model files (2026-12-16, `conv/DECISIONS.md` C42).** A run whose stands all lie in Georgia or Florida (a stand without a place counts as there)
+  uses `data/bau_harvest_gafl.json` (a copy of `conv/results/survival_sim_gafl.json`, `conv/tools/export_survival_joint.py`): **four** kinds of cutting
+  (clearcut, thinning, partial, other cut) fitted together; cut trees without a treatment on record count as cuttings; added inputs: the leading species
+  group of the trees of 5 inches and more, its share, basal area and height, from the cohorts. A thinning, partial or other cut takes one of ten equally
+  likely shares of the basal area and picks the trees by the prescriptions' table of the stand's owner class (family, corporate, timber investment kept
+  apart here; land known only as private: the table of every owner together). Any other run uses the eight States' file, described from here on; the run's
+  warnings and log name the model used. Held-out readings are made without a growth model (`conv/tools/survival_joint.py`); `tools/bau_verify.jl` reads the
+  eight States' file only.
 - **The model file**: `data/bau_harvest_r4.json` (a copy of `conv/results/survival_sim_r4.json`; `PAN_BAU_MODEL` names another). For each of
   three kinds of cutting (clearcut, thinning, other cutting) the log yearly rate of a stand is a sum of tables: level + age + basal area +
   the trees' diameter, height and softwood share + site class + forest type group, planted, cut before, disturbed before + owner, reserved +

@@ -630,20 +630,16 @@ function run_scenario(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=
     ned = sum(length(v) for v in values(rxm.about["edited"]); init=0)
     push!(warnings, "harvest prescriptions are experimental: stands are cut at random at the yearly rates of the first rule of their owner class they meet " *
                     "(rules fitted to FIA remeasurements, $(rxm.about["region"]); conv/DECISIONS.md C34)" * (ned > 0 ? "; $ned rule(s) of this run were edited" : "") *
-                    "; a run of the fitted rules removes about 0.78 of the volume FIA reports as cut in Florida and 0.76 in Georgia")
+                    "; the fitted rules cut about 0.89 of the volume FIA's records give as cut in Florida and 0.93 in Georgia")
     SP === PnETPlugin.PnET && push!(warnings, "harvest prescriptions with PnET-Succession: this engine has no establishment, so a clearcut stand that is not planted stays empty")
   elseif bact !== nothing
     start = [_bau_state(ps, usites(u)) for u in 1:nu]
     bunits = bau_units(ps, bact, umeta, plots, start, warnings; seed=seed)
-    bau = (model=bau_model(ps.scen), units=bunits, log=Any[], groups=bau_groups(plots, umeta),
+    bau = (model=bau_model(ps.scen, bunits), units=bunits, log=Any[], groups=bau_groups(plots, umeta),
            start=[Dict{String,Any}(k => (v isa AbstractFloat && isnan(v) ? nothing : v) for (k, v) in      # what the model was given at the start (a missing value: nothing)
                     merge(Dict{String,Any}(String(k) => v for (k, v) in pairs(start[u])), Dict{String,Any}("stand_age" => bunits[u].age, "forest_type" => bunits[u].forest_type,
                           "planted" => bunits[u].planted, "owner" => bunits[u].owner, "site_class" => bunits[u].site_class))) for u in 1:nu])
-    missed = sort([k for (k, v) in bau.model.about["bars"] if !v])
-    push!(warnings, "business-as-usual harvest is experimental: stands are cut at random at the rates of a survival model fitted to FIA remeasurements " *
-                    "($(bau.model.about["intervals"]) intervals, $(join(bau.model.about["states"], " ")))" *
-                    (isempty(missed) ? "" : "; of that model's own checks, $(join(missed, ", ")) was missed (conv/DECISIONS.md C18)") *
-                    (isempty(bau_verified(bau.model)) ? "; not checked against the inventory for this model file (tools/bau_verify.jl)" : "; " * bau_verified(bau.model)))
+    push!(warnings, bau_said(bau.model))
     SP === PnETPlugin.PnET && push!(warnings, "business-as-usual harvest with PnET-Succession: this engine has no establishment, so a clearcut stand that is not planted stays empty")
   end
   function manage!(c)

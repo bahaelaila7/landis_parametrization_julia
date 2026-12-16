@@ -7,7 +7,8 @@ module UnitScenarioBAU
 using Test, Pan, DuckDB, DataFrames
 const P = Pan
 const YAML_PATH = joinpath(dirname(@__DIR__), "results", "params_yaml", "r4_hbad2_v2j.yaml")
-const MODEL = P.load_bau_model(P.bau_model_path())
+const MODEL = P.load_bau_model(P.BAU_R4)                       # the eight States' file (C18)
+const GAFL = P.load_bau_model(P.BAU_GAFL)                     # Georgia and Florida (C42)
 
 @testset "B1: the file's test rows" begin
   @test length(MODEL.tests) >= 50
@@ -34,6 +35,24 @@ end
   @test P._bau_along(k.age, 1e6) == k.age.y[end] && P._bau_along(k.age, -5.0) == k.age.y[1] && P._bau_along(k.age, NaN) == k.age.missing_value
 end
 
+@testset "Georgia and Florida's file" begin
+  @test length(GAFL.tests) >= 100 && P.bau_selftest(GAFL) < 1e-8 && GAFL.order == [P.BAU_KINDS2...]
+  @test GAFL.about["bars"]["the tables are the fitted model"]
+  @test all(sum(k.year_effect[end-4:end]) / 5 ≈ k.year_recent for k in values(GAFL.kinds))
+  @test haskey(GAFL.takes, "family") && all(haskey(GAFL.takes["unknown"], k) for k in GAFL.order[2:end]) && all(length(w.shares) == 10 && size(w.take) == (3, length(GAFL.edges)) for c in values(GAFL.takes) for w in values(c))
+  at(lat, lon) = (lat=lat, lon=lon)
+  withenv("PAN_BAU_MODEL" => nothing) do
+    @test P.bau_model_path([at(32.5, -83.5), at(28.0, -81.5), at(NaN, NaN)]) == P.BAU_GAFL       # Georgia, Florida, no place given
+    @test P.bau_model_path([at(32.5, -83.5), at(32.5, -87.0)]) == P.BAU_R4                        # one stand in Alabama
+  end
+  @test [P.bau_group(c, s) for (c, s) in ((131, true), (111, true), (121, true), (110, true), (802, false), (611, false), (316, false), (-1, true), (-2, false))] ==
+        ["loblolly pine", "slash pine", "longleaf pine", "other softwood", "oak", "sweetgum", "other hardwood", "other softwood", "other hardwood"]
+  l = P.bau_leading(["oak", "loblolly pine", "oak"], [10.0, 30.0, 25.0], [40.0, 70.0, 60.0], 130.0)
+  @test l.leading == "oak" && l.leading_share ≈ 35 / 65 && l.leading_ba ≈ 70.0 && l.leading_height ≈ (400 + 1500) / 35
+  @test P.bau_leading(["oak", "loblolly pine"], [5.0, 5.0], [40.0, 70.0], 10.0).leading == "loblolly pine"      # a tie: the first of the groups' order
+  @test P.bau_leading(String[], Float64[], Float64[], 0.0) == (leading="none", leading_share=0.0, leading_ba=0.0, leading_height=0.0)
+end
+
 const SCEN = P.ScenarioConfig()
 if !isfile(SCEN.fia_db)
   @info "unit_scenario_bau: no FIA database at $(SCEN.fia_db); the run is skipped"
@@ -54,7 +73,7 @@ else
     @test length(ok) >= 40
     @test length(log["cycles"]) == 4 && [c["cycle"] for c in log["cycles"]] == [0, 1, 2, 3]            # the start of every cycle, not the last row
     ev = log["events"]
-    @test length(ev) >= 10 && all(e -> e["kind"] in P.BAU_KINDS, ev)
+    @test length(ev) >= 10 && all(e -> e["kind"] in P.BAU_KINDS2, ev)
     @test sum(sum(values(c["acres"])) for c in log["cycles"]) ≈ 10.0 * length(ev)
     for e in ev                                             # a cutting shows as removed volume on its cycle's row, unless nothing merchantable stood there
       e["kind"] == "clearcut" || continue
@@ -62,7 +81,7 @@ else
       @test m[e["cycle"] + 1].tcuft == 0 || m[e["cycle"] + 1].rem_tcuft > 0
     end
     cc = [e for e in ev if e["kind"] == "clearcut" && e["cycle"] <= 2 && res[e["cn"]].metrics[e["cycle"] + 1].ba >= 40]      # clearcuts of stands that held something
-    @test !isempty(cc)
+    @test !isempty(cc) && log["kinds"] == [P.BAU_KINDS2...]
     for e in cc                                             # five years later: next to nothing where it was left to regenerate, the planted trees where it was planted (600 per acre x 80 %)
       after = res[e["cn"]].metrics[e["cycle"] + 2]
       @test isempty(e["planted"]) ? after.ba < 15 : 300 <= after.tpa <= 600
