@@ -180,7 +180,7 @@ The other harvest generator (CONV C34), beside business as usual; a plan holds o
   `multiplier` scales every rate.
 - **Checks**: `tools/rx_selftest.jl` (the rules alone, no model: 27 checks), `test/unit_scenario_rx.jl` (a cycle with stand-in stands, mixed
   stands, runs on 60 plots, edited rules, replicates: 1,214 checks) and `test/worker_rx.py` (the worker as Forest Explorer drives it). HBAD4P takes this action and `bau_harvest` (`_h4_harvest_state` reads the stand table as the generators' columns; a cell, species key x 2-inch class, counts as a tree of 5 in and more
-  when its mean diameter is; a planting after a clearcut is a seeding event, section 9; `test/unit_scenario_hbad4p.jl`, 17 checks).
+  when its mean diameter is; a planting after a clearcut is a seeding event, section 9; `test/unit_scenario_hbad4p.jl`).
 
 ## 4. Climate scenarios (PnET) — `src/climate_scenario.jl` (+ data in `/workspace/pan_climate`)
 PRISM monthly by EPA L4: observed 1895–2024, baseline extrapolation 2025–2150 (`pan_climate.duckdb`, benchmark and method
@@ -249,3 +249,21 @@ inside a cycle (the cycle's growth is split there). The stand counts as planted 
 - Where the numbers come from: FIA's planted stands of Georgia + Florida (landis_hbad4 `tools/hbad4/planted_stands.py`, decisions H30).
 - A seeding still on its way when the run ends does not show. No event in the plan: the engine's output is unchanged.
 - Tests: `test/unit_scenario_hbad4p.jl`, set "seeding" (8 checks).
+
+## 9b. HBAD4P: threats that are no harvest — a mortality pulse and forest land lost (2026-12-16)
+Two plan actions for scenarios of threat (a pest, a storm; development), HBAD4P only (the other engines leave them out and say so):
+```json
+{"kind":"disturb","cycle":2,"repeat_every":0,"mortality_pct":40,
+ "selection":{"species":"PITA,PIEL","dbh_lo":0,"dbh_hi":999,"age_lo":0,"age_hi":999},"stands":{"rank":"all|random|max_biomass|oldest","area_pct":100}}
+{"kind":"land_use_change","rate_pct_per_year":0.5}
+```
+- `disturb`: that share of the selected trees dies in the chosen stands (the harvest's own selection of trees and of stands). Nothing is counted as
+  removed for use; the stand grows on with the room the dead left. The row of the event's year is the state before it, as for a harvest.
+- `land_use_change`: at the start of every cycle each stand still forest leaves it with the chance of the cycle's years at the yearly rate
+  (`1 − (1 − rate)^period`; the draw is fixed by the run's seed, the cycle and the stand). Its trees go with it and are not counted as a harvest;
+  from then on the stand has no trees, no recruits, no cutting and no planting (the prescriptions list it with the reserved land; the survival
+  model's draws may still name it, and nothing is cut there). Its result row says the year, and a warning gives the stands and acres lost.
+- Read per acre of the area at the start: a stand that left forest counts as zero.
+- Tests: `test/unit_scenario_hbad4p.jl`, set "threats" (12 checks): the host loses its trees and the other species none, no volume is removed,
+  a share of 0 changes nothing; land lost at 2 % a year over 20 years is 15 of 40 stands (a third expected), the same land for the same seed, the
+  other stands as without it, no planting and no cutting on land that left.

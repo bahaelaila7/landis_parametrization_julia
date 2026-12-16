@@ -13,7 +13,7 @@ mean age.
 | roster | `results/params_yaml/gafl_hbad4p.yaml` | plugin `hbad4p`; written by `landis_hbad4/tools/hbad4/export_yaml4.jl` |
 | worker | `tools/pan_worker.jl` | plugin `hbad4p`, default roster above |
 | Forest Explorer | engine `pan-hbad4p` | `apps/forest-explorer/src/PanEngine.jl` |
-| checks | `test/unit_scenario_hbad4p.jl` | 27 checks |
+| checks | `test/unit_scenario_hbad4p.jl` | 72 checks in 8 sets (2026-12-16: + threats, docs/scenario_engine.md 9b) |
 
 ## What a run does
 

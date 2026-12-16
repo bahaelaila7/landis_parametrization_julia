@@ -323,12 +323,14 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
     out
   end
   pending = [Tuple{Int,String,Float64}[] for _ in 1:nu]                       # seedings on their way: (years until the trees are at 1 in, species, trees/ac then)
+  gone = zeros(Int, nu)                                                      # the year a stand left forest in this run (`land_use_change`; 0: it has not): from then on no trees, no recruits, no cutting, no planting
   symof = Dict(v => k for (k, v) in ps.spcd)
   function plant!(units, act)                                                # HBAD4P+S: the seeding event (see H4_PLANT_LAG)
     syms = [uppercase(strip(x)) for x in split(String(something(get(act, "species", ""), "")), ',') if !isempty(strip(x))]
     tpa = get(act, "tpa", nothing); surv = Float64(something(get(act, "survival", 100.0), 100.0)); lag = Int(something(get(act, "lag", nothing), H4_PLANT_LAG))
     lag >= 0 || error("HBAD4P: a planting's lag must be 0 or more years")
     for u in units
+      gone[u] > 0 && continue
       us = syms
       if isempty(us)                                                         # no species given: the one most planted in the unit's ecoregion
         code = get(H4_PLANT_SPCD, meta[u].l3, 131); haskey(symof, code) || (push!(warnings, "HBAD4P: a planting without a species, and the default one (FIA $code) is not in this parameter set; nothing planted"); continue)
@@ -351,6 +353,7 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
     while left > 0
       due = minimum((p[1] for u in 1:nu for p in pending[u]); init=left); step = min(left, due)
       _h4_grow!(set, P, tabs, stands, step, [W[u][c] for u in 1:nu], Wn, [T[u][c] for u in 1:nu], [C[u][c] for u in 1:nu]); left -= step
+      for u in 1:nu; gone[u] > 0 && empty!(stands[u].atoms); end            # land that left forest grows no trees (the kernel's recruits there are dropped)
       for u in 1:nu
         isempty(pending[u]) && continue
         keep = Tuple{Int,String,Float64}[]
@@ -366,7 +369,7 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
   end
   bact = _bau_action(plan); rx = nothing; bau = nothing; umeta = [merge(m, (gen=true,)) for m in meta]      # (`gen`: a stand of a map, no inventory record)
   clean(d) = Dict{String,Any}(k => (v isa AbstractFloat && isnan(v) ? nothing : v) for (k, v) in d)
-  cut!(u, a) = (r3 = _h4_remove!(ps, stands[u], a, key -> true); rem[u] .+= r3; cleared!(u, a, r3); nothing)
+  cut!(u, a) = (gone[u] > 0 && return nothing; r3 = _h4_remove!(ps, stands[u], a, key -> true); rem[u] .+= r3; cleared!(u, a, r3); nothing)
   if bact !== nothing && String(bact["kind"]) == "rx_harvest"
     rxm = rx_model(ps.scen, bact); start = [_h4_harvest_state(ps, st, :rx) for st in stands]; runits = rx_units(ps, rxm, bact, umeta, plots, start, warnings; seed=seed)
     rx = (model=rxm, units=runits, log=Any[], groups=bau_groups(plots, umeta), known=Dict{Int,String}(Int(v) => String(k) for (k, v) in ps.spcd if Int(v) > 0),
@@ -400,10 +403,25 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
       elseif kind == "harvest"
         spf = _sel_species(get(get(act, "selection", Dict()), "species", "all"))
         ok(key) = spf === nothing || any(s -> set.keys[_h4_key(ps, s)] == key, spf)
-        us = selected(act, sms, c)
+        us = [u for u in selected(act, sms, c) if gone[u] == 0]
         for u in us; r3 = _h4_remove!(ps, stands[u], act, ok); rem[u] .+= r3; cleared!(u, act, r3); end
         pa = get(act, "plant_after", nothing)
         pa === nothing || plant!(us, Dict{String,Any}(String(k) => v for (k, v) in pairs(pa)))
+      elseif kind == "disturb"                                 # a mortality that is no cutting (a pest, a storm): the selected trees die at this share; nothing is counted as removed for use
+        share = Float64(get(act, "mortality_pct", NaN)); 0 <= share <= 100 || error("disturb: mortality_pct must be between 0 and 100")
+        spf = _sel_species(get(get(act, "selection", Dict()), "species", "all"))
+        hit(key) = spf === nothing || any(s -> set.keys[_h4_key(ps, s)] == key, spf)
+        kill = merge(Dict{String,Any}(String(k) => v for (k, v) in pairs(act)), Dict{String,Any}("removal" => Dict{String,Any}("type" => "percent_biomass", "value" => share)))
+        for u in selected(act, sms, c); gone[u] == 0 && _h4_remove!(ps, stands[u], kill, hit); end
+      elseif kind == "land_use_change"                         # forest land lost: each stand still forest leaves it with the chance of the cycle's years at the yearly rate; its trees go with it (not counted as a harvest)
+        c < cycles || continue                                 # nothing follows the last row
+        rate = Float64(get(act, "rate_pct_per_year", NaN)); 0 <= rate <= 100 || error("land_use_change: rate_pct_per_year must be between 0 and 100")
+        chance = 1 - (1 - rate / 100)^period
+        for u in 1:nu
+          (gone[u] == 0 && rand(RNGType(hash((Int(seed), c, meta[u].plot_id, :land_use_change)) % UInt32)) < chance) || continue
+          gone[u] = y0[u] + c * period; empty!(stands[u].atoms); empty!(pending[u]); stands[u].planted = false
+          rx === nothing || (rx.units[u].reserved = true)      # the prescriptions cut no land that left forest (their log lists it with the reserved land); the survival model's draws may still name it: nothing is cut there
+        end
       end
     end
   end
@@ -421,6 +439,7 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
   (bau === nothing || bau_out === nothing) || merge!(bau_out, _bau_log(bau.model, bact, bau.log, [m.cn for m in meta], acr, period, bau.start))
   (rx === nothing || bau_out === nothing) || merge!(bau_out, _rx_log(rx.model, bact, rx.log, [m.cn for m in meta], acr, period, rx.start, rx.units))
   spsym = Dict{Int16,String}(Int16(v) => k for (k, v) in ps.spcd)
-  for u in 1:nu; results[meta[u].cn] = (status="ok", message="", metrics=mets[u], dist=dists[u], spsym=spsym); end
+  for u in 1:nu; results[meta[u].cn] = (status="ok", message=gone[u] > 0 ? "left forest after $(gone[u]) (land-use change)" : "", metrics=mets[u], dist=dists[u], spsym=spsym); end
+  any(>(0), gone) && push!(warnings, "land-use change: $(count(>(0), gone)) of $nu stands, $(round(sum(acr[gone .> 0]); digits=1)) of $(round(sum(acr); digits=1)) acres, left forest in this run; their rows are empty from then on")
   results, unique(warnings)
 end

@@ -494,7 +494,7 @@ function _plan_events(plan, cycles::Int)
     kind == "grow" && continue
     c0 = Int(get(d, "cycle", 1)); rep = Int(something(get(d, "repeat_every", 0), 0))
     cs = rep > 0 ? collect(c0:rep:cycles) : [c0]
-    kind in ("bau_harvest", "rx_harvest") && (cs = collect(0:(cycles - 1)))      # business as usual and the prescriptions act at the start of every cycle (scenario_bau.jl, scenario_rx.jl)
+    kind in ("bau_harvest", "rx_harvest", "land_use_change") && (cs = collect(0:(cycles - 1)))      # business as usual, the prescriptions and the loss of forest land act at the start of every cycle (scenario_bau.jl, scenario_rx.jl, scenario_hbad4p.jl)
     if kind == "thin"   # FE/FVS thin → removal to a residual BA/TPA/SDI
       m = uppercase(String(get(d, "metric", "BA"))); tgt = Float64(get(d, "target", 0.0))
       d = Dict{String,Any}("kind" => "harvest", "selection" => Dict("species" => get(d, "species", "all"), "dbh_lo" => get(d, "dbh_lo", 0.0), "dbh_hi" => get(d, "dbh_hi", 999.0)),
@@ -605,6 +605,7 @@ function run_scenario(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=
   umeta = [pm[Int(soa.scalar.mapcode[unit_sites[u][1]])] for u in 1:nu]
   acr = Dict(u => acres[umeta[u].cn] for u in 1:nu)
   events = _plan_events(plan, cycles)
+  any(e -> e[2] in ("disturb", "land_use_change"), events) && push!(warnings, "the actions 'disturb' (a mortality that is no cutting) and 'land_use_change' (forest land lost) act with HBAD4P only; this engine left them out")
   mets = [SCMetrics[] for _ in 1:nu]; dists = [Dict{Int,Dict{Tuple{Int16,Int},NTuple{2,Float64}}}() for _ in 1:nu]
   y0 = [Dates.year(umeta[u].measdate) for u in 1:nu]
   rem = [zeros(3) for _ in 1:nu]   # removed (agb g/m², vol m³/ha, sawtimber vol m³/ha) by this cycle's management (plot means)

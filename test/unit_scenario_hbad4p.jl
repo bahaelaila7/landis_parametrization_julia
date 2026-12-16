@@ -156,6 +156,33 @@ else
     println("hbad4p harvest generators: prescriptions' state ", (ba=round(rxs.ba; digits=1), qmd=round(rxs.qmd; digits=2), height=round(rxs.height; digits=1), softwood=round(rxs.softwood_share; digits=3)),
             " | survival model at 40 times its rates: ", [(e["cycle"], e["kind"]) for e in lb["events"]])
   end
+  @testset "threats: a mortality that is no cutting, and forest land lost" begin
+    many = [(cn="gen:$i", acres=10.0, l4="8.5.3.75e", cohorts=coh, lon=-82.31 + 0.001i, lat=30.34) for i in 1:40]
+    run(actions; seed=3) = P.run_scenario(ps, many, Dict("cycles" => 4, "period" => 5, "actions" => actions); seed=seed)
+    base, _ = run(Any[]); b1 = base["gen:1"]
+    pest, wp = run(Any[Dict("kind" => "disturb", "cycle" => 1, "mortality_pct" => 60, "selection" => Dict("species" => "PITA"))]); p1 = pest["gen:1"]
+    pita = Int16(ps.spcd["PITA"]); of(r, y, sp) = sum((v[2] for (k, v) in r.dist[y] if k[1] == sp); init=0.0); y = [m.year for m in b1.metrics]
+    @test p1.metrics[2].ba == b1.metrics[2].ba && all(m.rem_tcuft == 0 for m in p1.metrics)                         # the row of the event's year is the state before it; nothing is counted as removed for use
+    @test of(p1, y[3], pita) < 0.75 * of(b1, y[3], pita) && of(p1, y[3], pita) > 0.2 * of(b1, y[3], pita)                # the host lost its trees
+    quni = Int16(ps.spcd["QUNI"]); @test of(p1, y[3], quni) >= of(b1, y[3], quni)                                         # the other species lost none (and have more room)
+    all_, _ = run(Any[Dict("kind" => "disturb", "cycle" => 1, "mortality_pct" => 0)]); @test [m.ba for m in all_["gen:1"].metrics] == [m.ba for m in b1.metrics]      # a mortality of 0 changes nothing
+    @test_throws ErrorException run(Any[Dict("kind" => "disturb", "cycle" => 1)])                                         # no share given
+    luc, wl = run(Any[Dict("kind" => "land_use_change", "rate_pct_per_year" => 2.0)])
+    lost = [cn for (cn, r) in luc if occursin("left forest", r.message)]; kept = [cn for (cn, r) in luc if !occursin("left forest", r.message)]
+    @test 4 <= length(lost) <= 24 && any(occursin("land-use change: $(length(lost)) of 40 stands", x) for x in wl)        # 2 % a year over 20 years: a third expected of 40 stands
+    @test all(luc[cn].metrics[end].ba == 0 && luc[cn].metrics[end].tpa == 0 && luc[cn].metrics[1].ba == b1.metrics[1].ba for cn in lost)      # land that left forest has no trees from then on, and no recruits
+    @test all([m.ba for m in luc[cn].metrics] == [m.ba for m in base[cn].metrics] for cn in kept)                         # the others are as without it
+    @test all(all(m.rem_tcuft == 0 for m in luc[cn].metrics) for cn in lost)                                          # its trees are not counted as a harvest
+    again, _ = run(Any[Dict("kind" => "land_use_change", "rate_pct_per_year" => 2.0)]); other, _ = run(Any[Dict("kind" => "land_use_change", "rate_pct_per_year" => 2.0)]; seed=4)
+    @test sort([cn for (cn, r) in again if occursin("left forest", r.message)]) == sort(lost) && sort([cn for (cn, r) in other if occursin("left forest", r.message)]) != sort(lost)      # the same seed, the same land; another seed, other land
+    none_, _ = run(Any[Dict("kind" => "land_use_change", "rate_pct_per_year" => 0.0)]); @test !any(occursin("left forest", r.message) for (_, r) in none_)
+    both, _ = run(Any[Dict("kind" => "land_use_change", "rate_pct_per_year" => 2.0), Dict("kind" => "plant", "cycle" => 3, "species" => "PITA", "lag" => 0),
+                      Dict("kind" => "harvest", "cycle" => 3, "removal" => Dict("type" => "clearcut"))])
+    gone3 = [cn for (cn, r) in both if occursin("left forest", r.message) && r.metrics[4].ba == 0]
+    @test !isempty(gone3) && all(both[cn].metrics[end].tpa == 0 && both[cn].metrics[4].rem_tcuft == 0 for cn in gone3)                      # no planting and no cutting on land that left forest
+    println("hbad4p threats: a pest that kills 60 % of the loblolly at year 5: loblolly BA at year 10 ", round(of(p1, y[3], pita); digits=1), " against ", round(of(b1, y[3], pita); digits=1),
+            " ft2/ac; forest land lost at 2 % a year: ", length(lost), " of 40 stands in 20 years")
+  end
   @testset "seeding (HBAD4P+S, H30)" begin
     bare = plots[2:2]; yearly(actions) = P.run_scenario(ps, bare, Dict("cycles" => 12, "period" => 1, "actions" => actions); seed=2)[1]["gen:2"]
     pita = Int16(ps.spcd["PITA"]); piel = Int16(ps.spcd["PIEL"]); of(r, y, sp) = sum((v[1] for (k, v) in r.dist[2025 + y] if k[1] == sp); init=0.0)
