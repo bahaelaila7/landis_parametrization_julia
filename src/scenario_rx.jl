@@ -114,7 +114,8 @@ One cycle of the prescriptions, at elapsed `c * period` years: each group of uni
 a cutting is applied now. A group's chance is the area-weighted mean of its units that can be cut (not reserved, of an owner class the rules know),
 step by step (RX_STEP years); the draw gives the step and the kind. Each unit is then cut by the rule IT meets at that step (the leading unit's
 where its own rule has no such cutting). A clearcut takes every cohort and may be planted by the leading unit's owner class's planting step (one
-draw for the stand); any other cutting takes its share of the basal area of the trees of 5 in and more, from below, across or from above. The
+draw for the stand); any other cutting takes its share of the basal area of the trees of 5 in and more: by the rule's table of which trees (a
+tree's part in the stand x its diameter class, `rx_fill`) where it has one, else from below, across or from above. The
 units' values are rounded to the rules' grid before a rule is looked up.
 -> per unit `nothing` or (kind, share removed, planted species or "", rule), the units' summed rates by kind, the units' rule at the start.
 `apply!(u, removal action)`; `plant!(u, plant action)`; `known`: FIA species code => the engine's species.
@@ -162,8 +163,10 @@ function rx_cycle!(m::RxModel, units::Vector{RxUnit}, state::Function, act, c::I
       else
         st = ss[a]
         if st.big_ba > 0 && share > 0
+          tk = r.take[j]                                      # which trees (CONV C39): by the rule's table where it has one, else from below, across or from above
           apply!(u, Dict{String,Any}("selection" => Dict{String,Any}("dbh_lo" => 5.0),
-            "removal" => Dict{String,Any}("type" => "residual_ba", "value" => st.ba - share * st.big_ba, "direction" => r.from[j] == "across" ? "proportional" : r.from[j])))
+            "removal" => tk === nothing ? Dict{String,Any}("type" => "residual_ba", "value" => st.ba - share * st.big_ba, "direction" => r.from[j] == "across" ? "proportional" : r.from[j]) :
+                         Dict{String,Any}("type" => "residual_ba", "value" => st.ba - share * st.big_ba, "direction" => "table", "table" => Dict{String,Any}("edges" => m.sizes, "take" => tk))))
         end
         b.cut_at = t0
         events[u] = (kind=kind, share=share, planted="", rule=r.name)

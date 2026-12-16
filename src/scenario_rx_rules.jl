@@ -1,4 +1,4 @@
-# Harvest prescriptions (CONV C34, C35; format conv-harvest-rx/3): the rules themselves. Nothing here knows a Pan type: a stand is a NamedTuple
+# Harvest prescriptions (CONV C34, C35, C39; format conv-harvest-rx/4, and /3 of before the removal tables): the rules themselves. Nothing here knows a Pan type: a stand is a NamedTuple
 # of the rules' columns, so this file is tested alone (tools/rx_selftest.jl).
 #
 # Per owner class two ORDERED lists of rules, `harvest` (a clearcut) and `thinning` (thinning, partial and other cuts); a stand takes the FIRST
@@ -9,7 +9,11 @@
 # `areas`, as LANDIS-II's management areas; an area not in the table, or not known: 1). A class's planting step says what follows a clearcut.
 # A class given as one list (`rules` in place of `sets`: a run's own hand-made class) is one list of every kind.
 
-const RX_FORMAT = "conv-harvest-rx/3"
+const RX_FORMAT = "conv-harvest-rx/4"
+const RX_FORMATS = ("conv-harvest-rx/3", RX_FORMAT)      # /4 (CONV C39): a removal may say WHICH trees it takes (`take`: part x size); a /3 file has none
+const RX_PARTS = ("leading species", "other softwoods", "other hardwoods")      # a tree's part in its stand (leading: the species with most basal area of the trees of 5 in and more)
+const RX_TAKE_MOST = 20.0                               # the largest number a removal table may hold (1: such trees go as the stand at large)
+const RX_SIZES = [5.0, 7.0, 9.0, 11.0, 15.0]             # the lower edges of the diameter classes of a removal table [in], unless the file gives its own
 const RX_SETS = ("harvest", "thinning")
 const RX_AREAS = ("l4", "site_class")
 const RX_KINDS = ("clearcut", "thinning", "partial", "other cut")
@@ -27,7 +31,8 @@ struct RxRule
   state_in::Union{Nothing,Vector{String}}; state_not::Union{Nothing,Vector{String}}
   rate::NTuple{4,Float64}                                # per cent of such stands cut in a year, by RX_KINDS
   share::NTuple{4,Float64}                               # the share of the basal area a cutting of the kind removes (NaN: not given)
-  from::NTuple{4,String}                                 # below | across | above
+  from::NTuple{4,String}                                 # below | across | above (read where the kind has no table)
+  take::NTuple{4,Union{Nothing,Matrix{Float64}}}         # per kind, [part of RX_PARTS, size class]: how much more or less than the stand at large such trees are cut (1: alike; rx_fill); nothing: by `from`
   edited::Bool                                           # a number or a condition differs from the rule's fitted copy (or the rule has none)
 end
 
@@ -49,6 +54,7 @@ struct RxModel
   planting::Dict{String,Dict{String,RxPlanting}}         # class => "softwood before" | "hardwood before" => what follows a clearcut
   trees_per_acre::Float64; survival_percent::Float64
   none_years::Float64                                    # "no cutting / disturbance on record", as years
+  sizes::Vector{Float64}                                 # the lower edges of the removal tables' diameter classes [in]
   about::Dict{String,Any}
 end
 
@@ -58,7 +64,7 @@ _rx_plain(x) = x isa AbstractDict ? Dict{String,Any}(String(k) => _rx_plain(v) f
 _rx_num(x) = x === nothing ? NaN : Float64(x)
 _rx_list(c, k) = haskey(c, k) && c[k] !== nothing ? String[String(v) for v in c[k]] : nothing
 
-function _rx_rule(r::Dict{String,Any}, where::String; types=nothing)
+function _rx_rule(r::Dict{String,Any}, where::String; types=nothing, nsize::Int=length(RX_SIZES))
   cond = get(r, "if", Dict{String,Any}()); cond === nothing && (cond = Dict{String,Any}())
   ranges = Tuple{Symbol,Float64,Float64}[]; planted = nothing; ft = Dict{String,Any}(); st = Dict{String,Any}()
   for (k, c) in cond
@@ -90,32 +96,80 @@ function _rx_rule(r::Dict{String,Any}, where::String; types=nothing)
     rm[j][2] in ("below", "across", "above") || error("$where: a $(RX_KINDS[j]) removes from '$(rm[j][2])': below, across or above")
     (j > 1 && rate[j] > 0 && isnan(rm[j][1])) && error("$where: $(RX_KINDS[j]) has a rate and no share to remove")
   end
+  tk = ntuple(j -> _rx_take(get(rem, RX_KINDS[j], nothing), "$where, $(RX_KINDS[j])", nsize), 4)
   f = get(r, "fitted", nothing)
   same = f !== nothing && _rx_plain(get(f, "if", nothing)) == _rx_plain(cond) && all(j -> isapprox(Float64(something(get(get(f, "cut_a_year_pct", Dict()), RX_KINDS[j], 0.0), 0.0)), rate[j]; atol=1e-9), 1:4) &&
          all(1:4) do j
            m = get(get(f, "removal", Dict()), RX_KINDS[j], nothing)
            a = m === nothing ? NaN : _rx_num(get(m, "share_of_basal_area", nothing)); fr = m === nothing ? "across" : String(something(get(m, "from", "across"), "across"))
-           (isnan(a) && isnan(rm[j][1]) || isapprox(a, rm[j][1]; atol=1e-9)) && fr == rm[j][2]
+           t0 = _rx_take(m, "$where, the fitted $(RX_KINDS[j])", nsize)
+           (isnan(a) && isnan(rm[j][1]) || isapprox(a, rm[j][1]; atol=1e-9)) && fr == rm[j][2] && ((t0 === nothing) == (tk[j] === nothing)) && (t0 === nothing || isapprox(t0, tk[j]; atol=1e-9))
          end
   RxRule(String(get(r, "name", where)), ranges, planted, _rx_list(ft, "in"), _rx_list(ft, "not_in"), _rx_list(st, "in"), _rx_list(st, "not_in"),
-         rate, ntuple(j -> rm[j][1], 4), ntuple(j -> rm[j][2], 4), !same)
+         rate, ntuple(j -> rm[j][1], 4), ntuple(j -> rm[j][2], 4), tk, !same)
+end
+
+"A removal's table `take` (part of RX_PARTS => a number per size class, each from 0 to RX_TAKE_MOST, one above 0 at least), as [part, size]; nothing where the removal has none."
+function _rx_take(m, where::String, nsize::Int)
+  (m === nothing || get(m, "take", nothing) === nothing) && return nothing
+  t = m["take"]; Set(String.(keys(t))) == Set(RX_PARTS) || error("$where: the table of which trees are taken has the parts $(join(sort(String.(collect(keys(t)))), ", ")); it takes $(join(RX_PARTS, ", "))")
+  out = Matrix{Float64}(undef, length(RX_PARTS), nsize)
+  for (a, p) in enumerate(RX_PARTS)
+    v = t[p]; length(v) == nsize || error("$where: the table's row '$p' has $(length(v)) numbers for $nsize size classes")
+    for b in 1:nsize; x = _rx_num(v[b]); (0 <= x <= RX_TAKE_MOST) || error("$where: the table's '$p', size class $b, is not a number from 0 to $(RX_TAKE_MOST)"); out[a, b] = x; end
+  end
+  any(>(0), out) || error("$where: the table of which trees are taken is 0 everywhere")
+  out
 end
 
 """
-The rules of a file's content `j` (format conv-harvest-rx/3). `classes`: a run's own owner classes (lists and planting, as the file's
+How a removal table is applied (CONV C39; the same rule as conv/python/harvest_rx.py `fill`): the share taken of each item is min(1, L x weight) for
+the ONE L at which sum(share x metric) = target. An item of twice the weight gives twice the share until it is all taken; a weight of 0 counts as
+1e-6 (taken last). A target of the whole sum or more takes everything; of 0 or less, nothing.
+"""
+function rx_fill(metric::AbstractVector{<:Real}, weight::AbstractVector{<:Real}, target::Real)
+  n = length(metric); n == length(weight) || error("rx_fill: $(n) metrics and $(length(weight)) weights")
+  all(>=(0), metric) || error("rx_fill: a negative metric"); tot = sum(metric; init=0.0)
+  (target <= 0 || tot <= 0) && return zeros(n)
+  target >= tot && return ones(n)
+  w = [max(Float64(x), 1e-6) for x in weight]; lo = 0.0; hi = 1.0 / minimum(w)
+  for _ in 1:100
+    mid = 0.5 * (lo + hi)
+    sum(min(1.0, mid * w[k]) * metric[k] for k in 1:n) < target ? (lo = mid) : (hi = mid)
+  end
+  [min(1.0, hi * w[k]) for k in 1:n]
+end
+
+"""
+The weight of each cohort under a removal table `take` ([part of RX_PARTS, size class]; `edges`: the classes' lower edges, in): its part is the
+leading species (the one with most of `metric` among the cohorts given; the first by name on a tie), else other softwoods or other hardwoods;
+its class the last whose lower edge its diameter reaches (below the first edge: the first class). A name that starts with "_" is a group of
+species lumped together (HBAD4P's "_S", "_H"; a "_GRP_" of the cohort engines): it never leads, as no group leads a stand in the inventory the
+tables were read from; its cohorts are other softwoods or other hardwoods. With named species absent, no cohort is of the leading species.
+"""
+function rx_table_weights(species::AbstractVector{<:AbstractString}, soft::AbstractVector{Bool}, dbh_in::AbstractVector{<:Real}, metric::AbstractVector{<:Real}, edges::AbstractVector{<:Real}, take::AbstractMatrix{<:Real})
+  n = length(species); (n == length(soft) == length(dbh_in) == length(metric)) || error("rx_table_weights: the cohorts' vectors differ in length")
+  size(take) == (length(RX_PARTS), length(edges)) || error("rx_table_weights: a table of $(size(take)) for $(length(RX_PARTS)) parts and $(length(edges)) size classes")
+  by = Dict{String,Float64}(); for k in 1:n; startswith(String(species[k]), "_") || (by[String(species[k])] = get(by, String(species[k]), 0.0) + metric[k]); end
+  lead = isempty(by) ? "" : first(sort(collect(by); by=x -> (-x.second, x.first))).first
+  [take[String(species[k]) == lead ? 1 : soft[k] ? 2 : 3, max(1, searchsortedlast(edges, dbh_in[k]))] for k in 1:n]
+end
+
+"""
+The rules of a file's content `j` (format conv-harvest-rx/4, or /3: no removal tables). `classes`: a run's own owner classes (lists and planting, as the file's
 `owner_classes`) in place of the file's: the page's edited rules. A class the run does not give keeps the file's.
 """
-function _rx_sets(c::Dict{String,Any}, o::String; types=nothing)
+function _rx_sets(c::Dict{String,Any}, o::String; types=nothing, nsize::Int=length(RX_SIZES))
   areas(st) = Dict{String,Dict{String,Float64}}(String(a) => Dict{String,Float64}(String(k) => Float64(v) for (k, v) in t) for (a, t) in something(get(st, "areas", nothing), Dict{String,Any}()))
   if !haskey(c, "sets")                                  # one list of every kind
-    return RxSet[RxSet("all", (true, true, true, true), RxRule[_rx_rule(r, "$o, rule $i"; types=types) for (i, r) in enumerate(get(c, "rules", Any[]))], areas(c), false)]
+    return RxSet[RxSet("all", (true, true, true, true), RxRule[_rx_rule(r, "$o, rule $i"; types=types, nsize=nsize) for (i, r) in enumerate(get(c, "rules", Any[]))], areas(c), false)]
   end
   out = RxSet[]
   for sn in keys(c["sets"]); sn in RX_SETS || error("harvest prescriptions: $o has a list '$sn' ($(join(RX_SETS, ", ")))"); end
   for sn in RX_SETS
     st = get(c["sets"], sn, nothing); st === nothing && continue
     kinds = ntuple(j -> RX_KINDS[j] in String.(get(st, "kinds", Any[])), 4); any(kinds) || error("harvest prescriptions: $o, the list $sn cuts no kind")
-    rules = RxRule[_rx_rule(r, "$o, $sn, rule $i"; types=types) for (i, r) in enumerate(get(st, "rules", Any[]))]
+    rules = RxRule[_rx_rule(r, "$o, $sn, rule $i"; types=types, nsize=nsize) for (i, r) in enumerate(get(st, "rules", Any[]))]
     for r in rules, j in 1:4; (kinds[j] || r.rate[j] == 0) || error("harvest prescriptions: $o, rule $(r.name) of the list $sn has a rate for $(RX_KINDS[j]), a kind of another list"); end
     ar = areas(st)
     for (a, t) in ar
@@ -133,7 +187,9 @@ end
 _rx_names(c) = haskey(c, "sets") ? String[String(get(r, "name", "")) for sn in RX_SETS if haskey(c["sets"], sn) for r in get(c["sets"][sn], "rules", Any[])] : String[String(get(r, "name", "")) for r in get(c, "rules", Any[])]
 
 function rx_parse(j; classes=nothing)
-  j = _rx_plain(j); String(get(j, "format", "")) == RX_FORMAT || error("harvest prescriptions: format '$(get(j, "format", ""))' is not $RX_FORMAT")
+  j = _rx_plain(j); String(get(j, "format", "")) in RX_FORMATS || error("harvest prescriptions: format '$(get(j, "format", ""))' is not one of $(join(RX_FORMATS, ", "))")
+  sizes = haskey(j, "removal_sizes") ? Float64[Float64(x) for x in j["removal_sizes"]["lower_edges_in"]] : copy(RX_SIZES)
+  (!isempty(sizes) && issorted(sizes; lt=<=) && sizes[1] >= 0) || error("harvest prescriptions: the removal tables' size classes (removal_sizes.lower_edges_in) must rise from 0 or more")
   oc = copy(j["owner_classes"]); given = String[]; changed = Dict{String,Vector{String}}()
   if classes !== nothing
     for (o, c) in _rx_plain(classes)
@@ -150,7 +206,7 @@ function rx_parse(j; classes=nothing)
   cls = Dict{String,Vector{RxSet}}(); pl = Dict{String,Dict{String,RxPlanting}}()
   types = haskey(j, "forest_types") ? Set(String.(j["forest_types"])) : nothing          # the forest-type groups the rules were fitted with: a name outside them would never match
   for (o, c) in oc
-    sets = _rx_sets(c, o; types=types)
+    sets = _rx_sets(c, o; types=types, nsize=length(sizes))
     allunique(r.name for st in sets for r in st.rules) || error("harvest prescriptions: two rules of $o have the same name (the log counts by name)")
     cls[o] = sets; pl[o] = Dict{String,RxPlanting}()
     for (before, p) in something(get(c, "planting", nothing), Dict{String,Any}())
@@ -162,8 +218,8 @@ function rx_parse(j; classes=nothing)
   end
   d = get(j, "planting_defaults", Dict{String,Any}()); nn = [Float64(v["none_on_record"]) for (_, v) in get(j, "columns", Dict{String,Any}()) if haskey(v, "none_on_record")]
   med = get(j, "years_on_record_without_a_year", Dict{String,Any}())
-  RxModel(cls, pl, Float64(get(d, "trees_per_acre", 600)), Float64(get(d, "survival_percent", 80)), isempty(nn) ? 99.0 : nn[1],
-          Dict{String,Any}("format" => RX_FORMAT, "region" => String(get(j, "region", "")), "rules" => Dict(o => sum(length(st.rules) for st in ss; init=0) for (o, ss) in cls),
+  RxModel(cls, pl, Float64(get(d, "trees_per_acre", 600)), Float64(get(d, "survival_percent", 80)), isempty(nn) ? 99.0 : nn[1], sizes,
+          Dict{String,Any}("format" => String(j["format"]), "region" => String(get(j, "region", "")), "rules" => Dict(o => sum(length(st.rules) for st in ss; init=0) for (o, ss) in cls),
                            "edited" => Dict(o => String[r.name for st in ss for r in st.rules if r.edited] for (o, ss) in cls if any(st -> any(r -> r.edited, st.rules), ss)),
                            "edited_factors" => Dict(o => String[st.name for st in ss if st.edited] for (o, ss) in cls if any(st -> st.edited, ss)), "classes_given_by_the_run" => given, "changed" => changed,
                            "grid" => Dict{String,Float64}(String(k) => Float64(v["grid"]) for (k, v) in get(j, "columns", Dict{String,Any}()) if haskey(v, "grid")),
