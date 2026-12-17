@@ -123,7 +123,8 @@ pub fn buf_add(bn: &mut [f64], bd: &mut [f64], base: usize, c: usize, cap: usize
 pub struct MergeWS { g: Vec<i64>, nxt: Vec<usize>, prv: Vec<usize> }
 impl MergeWS { pub fn new(n: usize) -> MergeWS { MergeWS { g: vec![0; n + 1], nxt: vec![0; n + 2], prv: vec![0; n + 2] } } }
 
-/// Julia `compact!`: sort by D (stable insertion sort), merge the closest adjacent pair while more than natom atoms or a pair bins to 0
+/// Julia `compact!`: sort by D (stable insertion sort), merge the closest adjacent pair while more than natom atoms or a pair bins to 0.
+/// Up to CAPB atoms the merging runs on packed arrays (`merge_packed`, the same merges in the same order), beyond on Julia's linked slots.
 pub fn compact(bn: &mut [f64], bd: &mut [f64], base: usize, c: usize, natom: usize, w: &mut MergeWS) -> usize {
     for u in 1..c {
         let n = bn[base + u]; let d = bd[base + u]; let mut t = u;
@@ -131,6 +132,43 @@ pub fn compact(bn: &mut [f64], bd: &mut [f64], base: usize, c: usize, natom: usi
         bn[base + t] = n; bd[base + t] = d;
     }
     if c < 2 { return c; }
+    if c <= CAPB { return merge_packed(&mut bn[base..base + c], &mut bd[base..base + c], natom); }
+    merge_linked(bn, bd, base, c, natom, w)
+}
+
+/// `compact!`'s merging for up to CAPB sorted atoms, the atoms left in place and linked: the pair to merge is the smallest key gap << 6 | slot
+/// (Julia's first smallest gap), found from the keys' minima by blocks of 8 slots
+fn merge_packed(n: &mut [f64], d: &mut [f64], natom: usize) -> usize {
+    const NB: usize = CAPB / 8;
+    let c = n.len(); if c < 2 { return c; }
+    let key = |g: i64, u: usize| ((g as u64) << 6) | u as u64;
+    if c <= natom && (0..c - 1).all(|u| gapint(d[u + 1] - d[u]) != 0) { return c; }      // nothing to merge
+    let nb = (c + 7) / 8;
+    let mut k = [u64::MAX; CAPB]; let mut bm = [u64::MAX; NB]; let mut nxt = [0u8; CAPB]; let mut prv = [0u8; CAPB];
+    for u in 0..c - 1 { k[u] = key(gapint(d[u + 1] - d[u]), u); nxt[u] = (u + 1) as u8; prv[u] = u.wrapping_sub(1) as u8; }
+    nxt[c - 1] = c as u8; prv[c - 1] = c.wrapping_sub(2) as u8;
+    #[inline(always)] fn bmin(k: &[u64; CAPB], b: usize) -> u64 { let s = &k[8 * b..8 * b + 8]; let mut m = s[0]; for &x in &s[1..] { m = m.min(x); } m }
+    for b in 0..nb { bm[b] = bmin(&k, b); }
+    let mut cc = c;
+    while cc >= 2 {
+        let mut m = bm[0]; for &x in &bm[1..nb] { m = m.min(x); }
+        if m == u64::MAX { break; }
+        let best = (m >> 6) as i64; let p = (m & 63) as usize;
+        if !(cc > natom || best == 0) { break; }
+        let x = nxt[p] as usize; mrg(n, d, p, x);
+        let nn = nxt[x & 63] as usize; nxt[p] = nn as u8; if nn < c { prv[nn & 63] = p as u8; } k[x & 63] = u64::MAX; cc -= 1;
+        k[p] = if nn < c { key(gapint(d[nn] - d[p]), p) } else { u64::MAX };
+        if p > 0 { let q = prv[p] as usize & 63; k[q] = key(gapint(d[p] - d[q]), q); bm[q / 8] = bmin(&k, q / 8); }
+        bm[p / 8] = bmin(&k, p / 8); if x / 8 != p / 8 { bm[x / 8] = bmin(&k, x / 8); }
+    }
+    if cc == c { return c; }
+    let mut t = 0; let mut u = 0;
+    while u < c { n[t] = n[u]; d[t] = d[u]; t += 1; u = nxt[u] as usize; }
+    cc
+}
+
+/// `compact!`'s merging on Julia's linked slots (sorted atoms in base .. base + c)
+pub fn merge_linked(bn: &mut [f64], bd: &mut [f64], base: usize, c: usize, natom: usize, w: &mut MergeWS) -> usize {
     if w.g.len() < c + 1 { *w = MergeWS::new(c); }
     // slots 1..=c (Julia's), slot s is base + s - 1
     let s = |x: usize| base + x - 1;
@@ -166,7 +204,7 @@ pub struct Site {
     nl: Vec<usize>, nn: usize, stamp: Vec<u64>, st: u64,
     sd: Vec<f64>, o: Vec<f64>, g: Vec<f64>, dd: Vec<f64>, dh: Vec<f64>, ord: Vec<usize>, act: Vec<usize>,
     add_: Vec<f64>, asv: Vec<f64>, in_h: Vec<f64>, in_a: Vec<f64>, in_g: Vec<f64>, ps: Vec<f64>, ks: Vec<f64>,
-    bn: Vec<f64>, bd: Vec<f64>, bc: Vec<usize>, gn: [f64; NCLS], gb: [f64; NCLS], gt: [usize; NCLS], ws: MergeWS,
+    bn: Vec<f64>, bd: Vec<f64>, bc: Vec<usize>, gn: [f64; NCLS], gb: [f64; NCLS], gt: [usize; NCLS], ws: MergeWS, mo: [(usize, usize); 3 * NATOM], tmp: Vec<usize>,
 }
 
 #[inline] pub fn cell(k: usize, j: usize, v: usize) -> usize { (k * NCLS + j) * NL + v }
@@ -179,7 +217,7 @@ impl Site {
             an: vec![0.0; n * NATOM], ad: vec![0.0; n * NATOM], ac: vec![0; n], occ: vec![0; n], no: 0, nl: vec![0; n], nn: 0, stamp: vec![0; n], st: 0,
             sd: vec![0.0; n], o: vec![0.0; n], g: vec![1.0; n], dd: vec![0.0; n], dh: vec![0.0; n], ord: vec![0; n], act: vec![0; n],
             add_: vec![0.0; n * NATOM], asv: vec![0.0; n * NATOM], in_h: vec![0.0; n], in_a: vec![0.0; n], in_g: vec![0.0; n], ps: vec![0.0; n + 1], ks: vec![0.0; nk],
-            bn: vec![0.0; n * CAPB], bd: vec![0.0; n * CAPB], bc: vec![0; n], gn: [0.0; NCLS], gb: [0.0; NCLS], gt: [0; NCLS], ws: MergeWS::new(CAPB) }
+            bn: vec![0.0; n * CAPB], bd: vec![0.0; n * CAPB], bc: vec![0; n], gn: [0.0; NCLS], gb: [0.0; NCLS], gt: [0; NCLS], ws: MergeWS::new(CAPB), mo: [(0, 0); 3 * NATOM], tmp: vec![0; n] }
     }
     #[inline] fn key(&self, li: usize) -> usize { li / (NCLS * NL) }
     #[inline] fn class(&self, li: usize) -> usize { (li / NL) % NCLS + 1 }
@@ -222,11 +260,7 @@ impl Site {
 
     /// Julia `overtopping!`
     fn overtopping(&mut self, na: usize, sdimax: f64) {
-        for q in 0..na {
-            let i = self.act[q]; let hh = self.h[i]; let mut t = q;
-            while t >= 1 && self.h[self.ord[t - 1]] > hh { self.ord[t] = self.ord[t - 1]; t -= 1; }
-            self.ord[t] = i;
-        }
+        sort_by_h(&self.act[..na], &mut self.ord[..na], &mut self.tmp[..na], &self.h);
         self.ps[0] = 0.0;
         for q in 0..na { self.ps[q + 1] = self.ps[q] + self.sd[self.ord[q]]; }
         let tot = self.ps[na]; let mut qa = 0; let mut qb = 0;
@@ -349,17 +383,20 @@ impl Site {
                 if tn > 0.0 {
                     let th = self.n[i] * self.h[i] + self.n[i + 1] * self.h[i + 1] + self.n[i + 2] * self.h[i + 2];
                     let ta = self.n[i] * self.a[i] + self.n[i + 1] * self.a[i + 1] + self.n[i + 2] * self.a[i + 2];
+                    // the three lanes' atoms in order of D (lane 0 first at ties), the same order for every lane; each lane takes them at its weights
+                    let (mut m0, mut m1, mut m2) = (0, 0, 0); let (e0, e1, e2) = (self.ac[l0], self.ac[l0 + 1], self.ac[l0 + 2]);
+                    let (b0, b1, b2) = (l0 * NATOM, (l0 + 1) * NATOM, (l0 + 2) * NATOM); let mut ne = 0;
+                    while m0 < e0 || m1 < e1 || m2 < e2 {
+                        let d0 = if m0 < e0 { self.ad[b0 + m0] } else { f64::INFINITY }; let d1 = if m1 < e1 { self.ad[b1 + m1] } else { f64::INFINITY }; let d2 = if m2 < e2 { self.ad[b2 + m2] } else { f64::INFINITY };
+                        if m0 < e0 && d0 <= d1 && d0 <= d2 { self.mo[ne] = (0, b0 + m0); m0 += 1; }
+                        else if m1 < e1 && d1 <= d2 { self.mo[ne] = (1, b1 + m1); m1 += 1; }
+                        else { self.mo[ne] = (2, b2 + m2); m2 += 1; }
+                        ne += 1;
+                    }
                     for v in 0..3 {
                         let base = (l0 + v) * CAPB; let mut c = 0;
-                        let w0 = k_ * lw[v] + if v == 0 { 1.0 - k_ } else { 0.0 }; let w1 = k_ * lw[v] + if v == 1 { 1.0 - k_ } else { 0.0 }; let w2 = k_ * lw[v] + if v == 2 { 1.0 - k_ } else { 0.0 };
-                        let (mut m0, mut m1, mut m2) = (0, 0, 0); let (e0, e1, e2) = (self.ac[l0], self.ac[l0 + 1], self.ac[l0 + 2]);
-                        let (b0, b1, b2) = (l0 * NATOM, (l0 + 1) * NATOM, (l0 + 2) * NATOM);
-                        while m0 < e0 || m1 < e1 || m2 < e2 {
-                            let d0 = if m0 < e0 { self.ad[b0 + m0] } else { f64::INFINITY }; let d1 = if m1 < e1 { self.ad[b1 + m1] } else { f64::INFINITY }; let d2 = if m2 < e2 { self.ad[b2 + m2] } else { f64::INFINITY };
-                            if m0 < e0 && d0 <= d1 && d0 <= d2 { c = buf_add(&mut self.bn, &mut self.bd, base, c, CAPB, w0 * self.an[b0 + m0], d0); m0 += 1; }
-                            else if m1 < e1 && d1 <= d2 { c = buf_add(&mut self.bn, &mut self.bd, base, c, CAPB, w1 * self.an[b1 + m1], d1); m1 += 1; }
-                            else { c = buf_add(&mut self.bn, &mut self.bd, base, c, CAPB, w2 * self.an[b2 + m2], d2); m2 += 1; }
-                        }
+                        let wv = [k_ * lw[v] + if v == 0 { 1.0 - k_ } else { 0.0 }, k_ * lw[v] + if v == 1 { 1.0 - k_ } else { 0.0 }, k_ * lw[v] + if v == 2 { 1.0 - k_ } else { 0.0 }];
+                        for &(u, kk) in &self.mo[..ne] { c = buf_add(&mut self.bn, &mut self.bd, base, c, CAPB, wv[u] * self.an[kk], self.ad[kk]); }
                         self.bc[l0 + v] = c;
                     }
                     let hs = [self.h[i], self.h[i + 1], self.h[i + 2]]; let as_ = [self.a[i], self.a[i + 1], self.a[i + 2]]; let ns = [self.n[i], self.n[i + 1], self.n[i + 2]];
@@ -401,6 +438,29 @@ impl Site {
     }
 }
 
+/// Julia's insertion sort of the cells by H (`overtopping!`): a stable sort, done here by merging runs (by insertion where an H is NaN)
+fn sort_by_h(act: &[usize], ord: &mut [usize], tmp: &mut [usize], h: &[f64]) {
+    let n = act.len();
+    if act.iter().any(|&i| h[i].is_nan()) {
+        for q in 0..n { let i = act[q]; let hh = h[i]; let mut t = q; while t >= 1 && h[ord[t - 1]] > hh { ord[t] = ord[t - 1]; t -= 1; } ord[t] = i; }
+        return;
+    }
+    ord.copy_from_slice(act);
+    let mut w = 1; let (mut src, mut dst) = (ord, tmp); let mut flip = false;
+    while w < n {
+        let mut lo = 0;
+        while lo < n {
+            let mid = (lo + w).min(n); let hi = (lo + 2 * w).min(n); let (mut a, mut b, mut t) = (lo, mid, lo);
+            while a < mid && b < hi { if h[src[b]] < h[src[a]] { dst[t] = src[b]; b += 1; } else { dst[t] = src[a]; a += 1; } t += 1; }
+            while a < mid { dst[t] = src[a]; a += 1; t += 1; }
+            while b < hi { dst[t] = src[b]; b += 1; t += 1; }
+            lo = hi;
+        }
+        std::mem::swap(&mut src, &mut dst); flip = !flip; w *= 2;
+    }
+    if flip { dst.copy_from_slice(src); }
+}
+
 #[inline]
 fn sortints(v: &mut [usize], n: usize) {
     for u in 1..n { let x = v[u]; let mut t = u; while t >= 1 && v[t - 1] > x { v[t] = v[t - 1]; t -= 1; } v[t] = x; }
@@ -413,4 +473,38 @@ pub fn merge_trees(trees: &[(f64, f64)]) -> Vec<(f64, f64)> {
     let mut ws = MergeWS::new(c.max(1));
     let c = compact(&mut bn, &mut bd, 0, c, NATOM, &mut ws);
     (0..c).map(|m| (bn[m], bd[m])).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// the merge sort of the cells by H is Julia's insertion sort
+    #[test]
+    fn sort_by_h_is_insertion() {
+        let mut r = crate::rng::Rng::keyed(&["sort"]);
+        for case in 0..3000 {
+            let n = (r.f64() * 300.0) as usize; let h: Vec<f64> = (0..400).map(|_| (r.f64() * if case % 2 == 0 { 5.0 } else { 40.0 }).floor() * 0.5).collect();
+            let act: Vec<usize> = (0..n).map(|_| (r.f64() * 400.0) as usize).collect();
+            let mut o1 = vec![0; n]; let mut t = vec![0; n]; sort_by_h(&act, &mut o1, &mut t, &h);
+            let mut o2 = vec![0; n];
+            for q in 0..n { let i = act[q]; let hh = h[i]; let mut t = q; while t >= 1 && h[o2[t - 1]] > hh { o2[t] = o2[t - 1]; t -= 1; } o2[t] = i; }
+            assert_eq!(o1, o2, "case {case}");
+        }
+    }
+    /// the packed merging makes the same atoms as Julia's linked slots, bit for bit
+    #[test]
+    fn packed_merging_is_the_linked() {
+        let mut r = crate::rng::Rng::keyed(&["compact"]); let mut w = MergeWS::new(CAPB);
+        for case in 0..20000 {
+            let c = 2 + (r.f64() * (CAPB - 1) as f64) as usize; let coarse = case % 3 == 0;
+            let mut d: Vec<f64> = (0..c).map(|_| if coarse { 2.54 + (r.f64() * 8.0).floor() * 1e-7 } else { 2.54 + r.f64() * 40.0 }).collect();
+            d.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            let n: Vec<f64> = (0..c).map(|_| r.f64() * 50.0 + 1e-3).collect();
+            let natom = if case % 5 == 0 { c + 1 } else { NATOM };
+            let (mut n1, mut d1, mut n2, mut d2) = (n.clone(), d.clone(), n.clone(), d.clone());
+            let k1 = merge_packed(&mut n1, &mut d1, natom); let k2 = merge_linked(&mut n2, &mut d2, 0, c, natom, &mut w);
+            assert_eq!(k1, k2, "case {case}");
+            for i in 0..k1 { assert_eq!(n1[i].to_bits(), n2[i].to_bits()); assert_eq!(d1[i].to_bits(), d2[i].to_bits()); }
+        }
+    }
 }
