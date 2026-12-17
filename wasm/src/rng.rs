@@ -36,4 +36,15 @@ impl Rng {
     pub fn f64(&mut self) -> f64 { (self.u64() >> 11) as f64 * (1.0 / (1u64 << 53) as f64) }
     /// `rand(rng, Float32)`: in [0, 1)
     pub fn f32(&mut self) -> f32 { ((self.u64() >> 40) as u32) as f32 * (1.0 / (1u32 << 24) as f32) }
+    /// `rand(rng, a:b)` for Int ranges (Julia 1.13 Random `SamplerRangeNDL` with U = UInt64: Lemire's method, the rare rejection as `rand_unlikely`); needs a <= b
+    pub fn range(&mut self, a: i64, b: i64) -> i64 {
+        let s = (b.wrapping_sub(a) as u64).wrapping_add(1);
+        let x = self.u64() as u128; let mut m = x * s as u128;
+        let r = if (m as u64) < s {
+            let t = s.wrapping_neg() % s;
+            while (m as u64) < t { m = (self.u64() as u128) * s as u128; }
+            (m >> 64) as u64
+        } else if s == 0 { x as u64 } else { (m >> 64) as u64 };
+        a.wrapping_add(r as i64)
+    }
 }
