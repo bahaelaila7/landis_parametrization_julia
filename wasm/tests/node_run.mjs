@@ -20,13 +20,16 @@ const loadParams = (c) => call({ op: "load_params", yaml: read(path.join(tdir, c
 if (flag === "--bench") {
   const c = cases.find((x) => x.name === "grow_fl"); const g = cases.find((x) => x.name === "grow_ga_warm"); const lp = loadParams(c);
   const base = [...c.request.plots, ...g.request.plots].filter((p) => p.cohorts && p.cohorts.length > 0); const plots = [];
-  for (let i = 0; plots.length < 200; i++) plots.push({ ...base[i % base.length], cn: `bench:${i}`, stand: `${i}` });
+  const NS = Number(process.env.BENCH_STANDS || 200);
+  for (let i = 0; plots.length < NS; i++) plots.push({ ...base[i % base.length], cn: `bench:${i}`, stand: `${i}` });
   const req = { op: "simulate", plugin: "hbad4p", params_id: lp.result.params_id, plots, plan: { cycles: 10, period: 5, actions: [] }, seed: 1 };
-  for (let k = 0; k < 2; k++) {
+  let best = Infinity;
+  for (let k = 0; k < Number(process.env.BENCH_RUNS || 2); k++) {
     const t0 = performance.now(); const a = call(req); const t = (performance.now() - t0) / 1000;
     if (!a.ok) throw new Error(a.error);
-    console.log(`200 stands x 50 years: ${t.toFixed(2)} s (${Object.keys(a.result.plots).length} stands answered)`);
+    best = Math.min(best, t); console.log(`${NS} stands x 50 years: ${t.toFixed(2)} s (${Object.keys(a.result.plots).length} stands answered)`);
   }
+  console.log(`best ${best.toFixed(2)} s; for 200 stands ${(best * 200 / NS).toFixed(2)} s`);
   console.log(`wasm size ${fs.statSync(wasmFile).size} bytes`);
 } else {
   for (const c of cases) {
