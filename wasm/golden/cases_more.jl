@@ -19,3 +19,6 @@ let fl = resolve!(stands(FL, 40)), ga = resolve!(stands(GA, 40))
   case!("err_bau_level"; plots=fl[1:2], plan=plan(3, 5, A("bau_harvest"; level="soon")))
   case!("err_bau_owner"; plots=fl[1:2], plan=plan(3, 5, A("bau_harvest"; owner="family")))
 end
+
+# PnET-Succession (cases_pnet.jl)
+include(joinpath(HERE, "cases_pnet.jl"))

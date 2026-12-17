@@ -894,7 +894,7 @@ pub fn build(st: &crate::data::State, params: &Params, climate: Option<&Value>, 
             Some(p) => p,
             None => { nfb += 1; let pre = format!("{}.", si.l3); clim.ids.iter().position(|x| x.starts_with(&pre)).unwrap_or(0) }
         };
-        if si.lon.is_finite() { nloc += 1; if si.soil.is_some() { nls += 1; } }
+        if si.lon.is_finite() { nloc += 1; if si.soil_loc { nls += 1; } }
         let mut s = Site { eco: si.eco, clim: cid, cal_year0: si.year0 as i16, lat: if si.lat.is_nan() { 33.0 } else { si.lat as f32 },
                            soil_por: 0.0, soil_fc: 0.0, soil_wp: 0.0, soil_a: 0.0, soil_b: 0.0, rooting_depth: 0.0, soil_water: 0.0, snowpack: 0.0,
                            canopy_lai_prev: 0.0, subcanopy_par: 0.0, b: 0.0,
