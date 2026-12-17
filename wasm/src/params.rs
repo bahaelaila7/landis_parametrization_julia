@@ -187,6 +187,7 @@ fn soa_paramset(state: &State, text: &str) -> Result<ParamSet, String> {
     let st = |k: &str| h.get(k).map(jstr).unwrap_or_default();
     let set = SoaSet { doc: doc.clone(), esi, local, eco_index, species_map, eco_mapping: doc.get("eco_mapping").filter(|v| !v.is_null()).cloned().unwrap_or(json!({})), fields, prior };
     if plugin == "biomass" { crate::biomass::check(&set)?; }
+    if plugin == "pnet" { crate::pnet::check(&set)?; }
     Ok(ParamSet { id: format!("{:016x}", crate::rng::key64(&[text])), plugin: plugin.into(), name: st("name"), description: st("description"),
         region: h.get("region").cloned().unwrap_or(json!({})), provenance: h.get("provenance").cloned().unwrap_or(json!({})), warnings, species, ecos: eco_list,
         sp_index, spcd, h4: None, soa: Some(set), voleq })
