@@ -93,6 +93,8 @@ pub enum Field { Global(Value), Species(Vec<Value>), Eco(Vec<Value>), EcoSpecies
 /// A Biomass Succession or PnET roster (Julia `p` of `params_from_yaml` and the `ParamSet` fields made of it). Species and ecos 1-based as Julia's.
 #[derive(Clone, Debug)]
 pub struct SoaSet {
+    /// the whole roster, the YAML as JSON (keys as text)
+    pub doc: Value,
     /// per eco: its species (global ids, 1-based) = Julia `ECO_SPECIES_IDS`
     pub esi: Vec<Vec<usize>>,
     /// per eco: global species -> eco-local index (both 1-based) = Julia `local_index`
@@ -183,7 +185,7 @@ fn soa_paramset(state: &State, text: &str) -> Result<ParamSet, String> {
     let local = esi.iter().map(|ids| ids.iter().enumerate().map(|(j, &g)| (g, j + 1)).collect()).collect();
     let voleq = species.iter().map(|s| (crate::volume::voleq_for(state, s, spcd[s], "tcuft"), crate::volume::voleq_for(state, s, spcd[s], "bdft"))).collect();
     let st = |k: &str| h.get(k).map(jstr).unwrap_or_default();
-    let set = SoaSet { esi, local, eco_index, species_map, eco_mapping: doc.get("eco_mapping").filter(|v| !v.is_null()).cloned().unwrap_or(json!({})), fields, prior };
+    let set = SoaSet { doc: doc.clone(), esi, local, eco_index, species_map, eco_mapping: doc.get("eco_mapping").filter(|v| !v.is_null()).cloned().unwrap_or(json!({})), fields, prior };
     if plugin == "biomass" { crate::biomass::check(&set)?; }
     Ok(ParamSet { id: format!("{:016x}", crate::rng::key64(&[text])), plugin: plugin.into(), name: st("name"), description: st("description"),
         region: h.get("region").cloned().unwrap_or(json!({})), provenance: h.get("provenance").cloned().unwrap_or(json!({})), warnings, species, ecos: eco_list,
