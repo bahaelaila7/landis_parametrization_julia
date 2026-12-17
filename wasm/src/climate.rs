@@ -176,12 +176,11 @@ pub fn l3_of_l4(l4: &str) -> String { let p: Vec<&str> = l4.split('.').collect()
 /// op `climate_preview {plots, climate, start_year, years}`: Julia `climate_preview` (the plots' L4 weighted by their acres)
 pub fn preview(st: &mut State, req: &Value) -> Result<Value, String> {
     let plots = crate::run_hbad4p::plots_of(req)?;
-    let anyg = plots.iter().any(|p| p.cohorts.is_some()); let allg = !plots.is_empty() && plots.iter().all(|p| p.cohorts.is_some());
-    if anyg && !allg { return Err("a scenario request cannot mix generative stands (with cohorts) and FIA / TreeMap plots".into()); }
     let mut acres: BTreeMap<String, f64> = BTreeMap::new();
     for p in &plots { acres.insert(p.cn.clone(), p.acres); }
+    // Julia: the units of `load_scenario_units` (map stands, or inventory plots from the loaded plot tables) with data and an L4
     let mut w: BTreeMap<String, f64> = BTreeMap::new();
-    for p in &plots { if !l3_of_l4(&p.l4).is_empty() { *w.entry(p.l4.clone()).or_insert(0.0) += acres[&p.cn]; } }
+    for (cn, l4) in crate::run_soa::unit_l4s(st, &plots)? { *w.entry(l4).or_insert(0.0) += acres[&cn]; }
     if w.is_empty() { return Err("no plot of the AOI has climate data (no FIA cohort data / L4)".into()); }
     let l4s: Vec<String> = w.keys().cloned().collect(); let tw: f64 = w.values().sum();
     let ro = req.as_object().cloned().unwrap_or_default();
