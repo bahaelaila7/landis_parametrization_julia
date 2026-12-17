@@ -36,10 +36,40 @@ to WebAssembly is not ready for code of this size. The compiler is in `<workspac
 |---|---|
 | `volume_eqs.csv` | `data/volume_eqs_r4.csv` |
 | `co2.csv` | `data_r4/co2_annual.csv` |
-| `species.json` | `{"codes": {symbol: FIA code}, "softwood": [symbols], "mass": {symbol: [a, b]}}`: what the Julia asks of FIADB's species table and of the HBAD mass allometry |
+| `species.json` | `{"codes": {symbol: FIA code}, "softwood": [symbols], "mass": {symbol: [a, b]}, "spgrp": {FIA code: species group}}`: what the Julia asks of FIADB's species table and of the HBAD mass allometry (map stands' AGB) |
 | `harvest_rx.json`, `bau_gafl.json`, `bau_r4.json`, `outline.json` | the files of `data/` |
 | `climate/<L4>` | f64 little endian, [tmin, tmax, ppt][year 1895..2150][month 1..12]; not a number where there is none |
 | `bau_verify.json` | `results/bau_verify.json` (optional): the survival model's hindcast numbers in the eight States' warning |
+| `hbad_translation.json` | `{"v_tpa": "V3", "coefs": {key: {"tpa_V3": {term: value}, "mq": {"a", "b", ...}, "hcr": {"a", "b", "c", ...}}}, "group": {symbol: "S" or "H"}}`: `results/hbad/translation_coefs.csv` (the selected TPA model, `mq`, `hcr`) and `species_group.csv`. Biomass Succession and PnET cohorts are turned into trees (trees/ha, QMD, height) with it (`HBADPlugin.load_priors`, `translate`); written by `wasm/golden/make.jl` |
+| `plots/<part>` | inventory plots, see below. Every part loaded adds to those loaded before (a CN given twice: the last one) |
+| `params/<file>` | a parameter set's YAML (the defaults of `tools/pan_worker.jl`) |
+
+### Inventory plots: `plots/<part>`
+A scenario plot without `cohorts` in the request is an inventory plot: its `cn` is a FIA `PLOT.CN`. The engine reads no database, so what the Julia
+takes from FIADB for a CN comes in this table. One part is one JSON file (gzip on the wire), for example one county or one AOI tile. Only the parts of
+the area in view need loading. `tools/wasm_plot_tables.jl <file of CNs> <out.json>` makes a part from a list of CNs, opening the database read-only
+(`plot_table(scen, cns)` in Julia):
+
+```
+{"format": 1,
+ "plots": {"<CN>": {
+    "key": "12_1_3_40",              STATECD_UNITCD_COUNTYCD_PLOT
+    "status": "ok" | "no_data",      "no_data": the visit has no curated cohorts
+    "measdate": "2023-06-15",        the curated visit nearest the CN's measurement (no_data: the CN's own date); the run starts in its year
+    "l3": "8.3.5", "l4": "8.3.5a",   EPA ecoregions of the curated table ("" for no_data)
+    "siteclcd": 3,                   COND.SITECLCD of the largest forested condition (0 unknown)
+    "lat": 30.1, "lon": -82.3,       PLOT.LAT / PLOT.LON, the published (fuzzed) coordinates, or null
+    "soil": [por, fc, wp, rd_mm] | null,   the PnET plot soil by key (PAN_SOIL_CSV), only where all four are numbers above 0
+    "cohorts": [["PITA", 25, 1234.5], ...],   curated cohorts: symbol, age (whole years), AGB g/m² (rows of one symbol and age summed; no phantom backfill)
+    "record": {"stand_age", "planted", "forest_type", "cut_before", "disturbed_before", "owner", "reserved", "lat", "lon"} | null
+                                     the crew's record of the visit (`bau_records`: largest forested condition), read by both harvest generators
+ }},
+ "donors": {"<CN>": "<donor CN>"}}  TreeMap donors (data/treemap_donors.csv) of plots without curated cohorts, or not in PLOT; the donor's
+                                     own record is in "plots" of the same part
+```
+A CN that is in no loaded part is treated like a CN that is not in PLOT: no data. A plot of the request with `l4`, `lon`, `lat` (its place in
+the AOI) takes its ecoregion, latitude and site class (`site_class`, resolved by the page as for map stands) from there, and its PnET soil from the
+request's `soil`. Otherwise the plot's own values are used. Nothing here comes from the location posterior.
 
 PnET needs no table of its own. Its constants and plant-functional-type rows are in `wasm/src/pnet.rs`, as in `src/plugins/PnET/params.jl`. Species and eco-cell values come from the roster. Its climate comes from `climate/<L4>` and `co2.csv`, and its soil from each plot's `soil` (loam texture where it is missing).
 

@@ -18,11 +18,13 @@ fs.mkdirSync(out, { recursive: true });
 const cases = walk(path.join(golden, "cases")).sort().map((f) => JSON.parse(read(f).toString()));
 const loadParams = (c) => call({ op: "load_params", yaml: read(path.join(tdir, c.yaml)).toString() });
 if (flag === "--bench") {
-  const c = cases.find((x) => x.name === "grow_fl"); const g = cases.find((x) => x.name === "grow_ga_warm"); const lp = loadParams(c);
+  // BENCH_CASES: the two cases whose stands are run (default HBAD4P's; "bs_grow_fl,bs_grow_ga" for Biomass Succession), with the first one's parameter set
+  const [cn, gn] = (process.env.BENCH_CASES || "grow_fl,grow_ga_warm").split(",");
+  const c = cases.find((x) => x.name === cn); const g = cases.find((x) => x.name === gn); const lp = loadParams(c);
   const base = [...c.request.plots, ...g.request.plots].filter((p) => p.cohorts && p.cohorts.length > 0); const plots = [];
   const NS = Number(process.env.BENCH_STANDS || 200);
   for (let i = 0; plots.length < NS; i++) plots.push({ ...base[i % base.length], cn: `bench:${i}`, stand: `${i}` });
-  const req = { op: "simulate", plugin: "hbad4p", params_id: lp.result.params_id, plots, plan: { cycles: 10, period: 5, actions: [] }, seed: 1 };
+  const req = { op: "simulate", plugin: c.request.plugin || "hbad4p", params_id: lp.result.params_id, plots, plan: { cycles: 10, period: 5, actions: [] }, seed: 1 };
   let best = Infinity;
   for (let k = 0; k < Number(process.env.BENCH_RUNS || 2); k++) {
     const t0 = performance.now(); const a = call(req); const t = (performance.now() - t0) / 1000;

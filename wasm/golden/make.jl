@@ -256,6 +256,7 @@ end
 
 build_cases()
 isfile(joinpath(HERE, "cases_more.jl")) && include(joinpath(HERE, "cases_more.jl"))
+isfile(joinpath(HERE, "cases_biomass.jl")) && include(joinpath(HERE, "cases_biomass.jl"))
 want = Set(ARGS)
 l4s = sort(unique(String(x["l4"]) for c in CASES for x in get(c.request, "plots", Any[]) if !isempty(String(something(get(x, "l4", ""), ""))) && !isempty(P.l3_of_l4(String(x["l4"])))))
 write_tables(l4s)

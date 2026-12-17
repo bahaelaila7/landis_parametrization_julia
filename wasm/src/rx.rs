@@ -540,7 +540,8 @@ pub struct RxEvent { pub kind: &'static str, pub share: f64, pub planted: String
 
 /// Julia `_rx_areas` (the plot's own `l4` and `site_class` first, else the unit's)
 pub fn rx_areas(x: Option<&Plot>, um: &UnitMeta) -> (String, String) {
-    let l4 = match x { Some(p) if !p.l4.is_empty() => p.l4.clone(), _ => um.l4.clone() };
+    // the worker gives every plot an `l4` ("" when the request has none), so a plot of the request never falls back on the unit's own L4 (Julia as is)
+    let l4 = match x { Some(p) => p.l4.clone(), None => um.l4.clone() };
     let sc = match x.and_then(|p| p.site_class) { Some(s) => s, None => um.site_class };
     (l4, if sc >= 1 { sc.to_string() } else { String::new() })
 }

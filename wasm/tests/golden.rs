@@ -171,13 +171,15 @@ fn golden_cases() {
 fn speed() {
     let mut st = State::default(); load_tables(&mut st);
     let case = |n: &str| -> Value { serde_json::from_slice(&read(&golden().join("cases").join(format!("{n}.json.gz")))).unwrap() };
-    let (a, b) = (case("grow_fl"), case("grow_ga_warm"));
+    // BENCH_CASES as in tests/node_run.mjs ("bs_grow_fl,bs_grow_ga" for Biomass Succession)
+    let names = std::env::var("BENCH_CASES").unwrap_or_else(|_| "grow_fl,grow_ga_warm".into()); let (an, bn) = names.split_once(',').expect("BENCH_CASES: two names");
+    let (a, b) = (case(an), case(bn));
     let yaml = String::from_utf8(read(&golden().join("tables").join(a["yaml"].as_str().unwrap()))).unwrap();
     let lp = handle(&mut st, &json!({"op": "load_params", "yaml": yaml}));
     let base: Vec<Value> = a["request"]["plots"].as_array().unwrap().iter().chain(b["request"]["plots"].as_array().unwrap())
         .filter(|p| p["cohorts"].as_array().is_some_and(|c| !c.is_empty())).cloned().collect();
     let plots: Vec<Value> = (0..200).map(|i| { let mut p = base[i % base.len()].clone(); p["cn"] = json!(format!("bench:{i}")); p["stand"] = json!(i.to_string()); p }).collect();
-    let req = json!({"op": "simulate", "plugin": "hbad4p", "params_id": lp["result"]["params_id"], "plots": plots, "plan": {"cycles": 10, "period": 5, "actions": []}, "seed": 1});
+    let req = json!({"op": "simulate", "plugin": a["request"]["plugin"].as_str().unwrap_or("hbad4p"), "params_id": lp["result"]["params_id"], "plots": plots, "plan": {"cycles": 10, "period": 5, "actions": []}, "seed": 1});
     let mut best = f64::INFINITY;
     for _ in 0..3 { let t = std::time::Instant::now(); let r = handle(&mut st, &req); assert!(r["ok"].as_bool() == Some(true), "{}", r["error"]); best = best.min(t.elapsed().as_secs_f64()); }
     println!("200 stands x 50 years (native): {best:.2} s");
