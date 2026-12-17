@@ -347,7 +347,7 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
     rank in ("all", "random", "max_biomass", "oldest") || error("stands.rank is \"$rank\": all, random, max_biomass or oldest")
     ids = [u for u in 1:nu if gone[u] == 0 && (floor <= 0 || host_ba(act, u) >= floor)]
     rank == "all" && pct >= 100 && return ids
-    score(u) = rank == "max_biomass" ? sms[u].agb : rank == "oldest" ? sms[u].age : Float64(hash((Int(seed), c, meta[u].plot_id, :stands)) % 1_000_000)      # (the seed and the cycle apart: seed + c gave one replicate's cycle 3 the stands of another's cycle 1)
+    score(u) = rank == "max_biomass" ? sms[u].agb : rank == "oldest" ? sms[u].age : rand(keyed_rng(Int(seed), c, meta[u].plot_id, "stands"))      # (the seed and the cycle apart: seed + c gave one replicate's cycle 3 the stands of another's cycle 1)
     target = pct / 100 * (of == "eligible" ? sum(acr[ids]; init=0.0) : sum(acr)); out = Int[]; got = 0.0
     for u in sort(ids; by=score, rev=true); got >= target && break; push!(out, u); got += acr[u]; end
     out
@@ -446,7 +446,7 @@ function run_scenario_hbad4p(ps::ParamSet, plots, plan; climate=nothing, seed::I
         rate = Float64(get(act, "rate_pct_per_year", NaN)); 0 <= rate <= 100 || error("land_use_change: rate_pct_per_year must be between 0 and 100")
         chance = 1 - (1 - rate / 100)^period
         for u in 1:nu
-          (gone[u] == 0 && rand(RNGType(hash((Int(seed), c, meta[u].plot_id, :land_use_change)) % UInt32)) < chance) || continue
+          (gone[u] == 0 && rand(keyed_rng(Int(seed), c, meta[u].plot_id, "land_use_change")) < chance) || continue
           gone[u] = y0[u] + c * period; empty!(stands[u].atoms); empty!(pending[u]); stands[u].planted = false
           rx === nothing || (rx.units[u].reserved = true)      # the prescriptions cut no land that left forest (their log lists it with the reserved land); the survival model's draws may still name it: nothing is cut there
         end

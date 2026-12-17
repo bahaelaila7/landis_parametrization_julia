@@ -1,0 +1,87 @@
+# Pan succession parameter set - plugin: hbad4p (HBAD4P stand-level process cohort model; format 1). Written by tools/hbad4/export_yaml4.jl.
+# keys: one row per species key (own species + the pooled _S / _H groups) with the six values of SpP4; global: every field of GlobP4.
+pan_params:
+  plugin: "hbad4p"
+  format_version: 1
+  name: "GA+FL hbad4p H33 seed 2 stopped at 13,601 evaluations, lane mixing 0.2 unrefitted"
+  description: "HBAD4P (stand table per species key x 2-inch class x 3 vigour lanes; light, water, temperature and CO2 on growth; process recruitment), STAGE-1 FIT, NOT ACCEPTED: fitted on Georgia + Florida stand tables, but three optimizer seeds do not reach the same fit (H25), so this is one of several about equally good parameter sets."
+  created: "2026-12-16"
+  calibrated: false
+  fitted: true
+  region:
+    states: [12, 13]
+    l3: ["15.4.1", "8.3.4", "8.3.5", "8.4.1", "8.4.4", "8.4.9", "8.5.3"]
+  provenance:
+    z: "/work/hbad4_ws/results/k1_h33_stopped/z_h33s2_stopped.csv"
+    hbad3p_fit: "/work/hbad4_ws/landis_ncv/runs_local/ncv/hbad3p/k1/fit3p_k1"
+    split: "/work/hbad4_ws/landis_ncv/runs_local/ncv/folds/split_k1.csv"
+    product: "/work/hbad4_ws/product_truth_gafl"
+    hbad4p_commit: "unknown"
+    train_sites: 10166
+lanes: "sym"
+water:
+  wn_median: 0.9267659241797149
+  t_median: 18.438837597617795
+keys:
+  - {name: "ACRU", "lnε": 0.7202695099166007, "lnF": -2.2275052928948353, "Hmax": 29.45739600000013, "ST": 4.0, "longevity": 150.0, "Tref": 18.174000133552113}
+  - {name: "CAGL8", "lnε": 0.3018357507711719, "lnF": -3.8398536575840847, "Hmax": 34.50640800000001, "ST": 4.0, "longevity": 275.0, "Tref": 16.396997359248573}
+  - {name: "LIST2", "lnε": 0.7571705320087048, "lnF": -1.6940469332250134, "Hmax": 34.4424, "ST": 4.0, "longevity": 400.0, "Tref": 17.571411752944574}
+  - {name: "LITU", "lnε": 1.116040815032628, "lnF": -3.2162255496743763, "Hmax": 40.5384, "ST": 2.0, "longevity": 275.0, "Tref": 16.27881194850222}
+  - {name: "MAVI2", "lnε": 0.6065576540547895, "lnF": -4.0579217488057004, "Hmax": 28.346400000000003, "ST": 4.0, "longevity": 275.0, "Tref": 19.781364893919957}
+  - {name: "NYBI", "lnε": 0.23560255244212325, "lnF": -2.6249738856082137, "Hmax": 29.8704, "ST": 3.0, "longevity": 275.0, "Tref": 19.6621818924974}
+  - {name: "NYSY", "lnε": 0.1489435874326075, "lnF": -3.7306535990829213, "Hmax": 28.651200000000003, "ST": 5.0, "longevity": 275.0, "Tref": 16.406227011092117}
+  - {name: "OXAR", "lnε": -0.10892866032164315, "lnF": -4.566581845289562, "Hmax": 22.86, "ST": 5.0, "longevity": 275.0, "Tref": 14.766194127482382}
+  - {name: "PIEC2", "lnε": 0.6112260141355997, "lnF": -3.4102926940486875, "Hmax": 31.6992, "ST": 2.0, "longevity": 275.0, "Tref": 16.11498426367629}
+  - {name: "PIEL", "lnε": 1.0504453276954109, "lnF": -1.0286207470923379, "Hmax": 31.3944, "ST": 1.0, "longevity": 275.0, "Tref": 20.101900377371276}
+  - {name: "PIPA2", "lnε": 0.7384934537375035, "lnF": -3.946644819832932, "Hmax": 30.48, "ST": 1.0, "longevity": 275.0, "Tref": 19.923214985406943}
+  - {name: "PITA", "lnε": 1.1792186605216304, "lnF": 0.6041695791275385, "Hmax": 33.2232, "ST": 1.0, "longevity": 275.0, "Tref": 17.605781058751678}
+  - {name: "QUAL", "lnε": 0.6832623376492262, "lnF": -3.9781372715441012, "Hmax": 35.9664, "ST": 3.0, "longevity": 400.0, "Tref": 15.947676663821857}
+  - {name: "QUFA", "lnε": 0.6053985599640699, "lnF": -3.260539831875242, "Hmax": 32.9184, "ST": 2.0, "longevity": 400.0, "Tref": 16.716595226650565}
+  - {name: "QULA3", "lnε": 0.8880187445071118, "lnF": -2.214680445530873, "Hmax": 32.6136, "ST": 4.0, "longevity": 150.0, "Tref": 19.68730119214852}
+  - {name: "QUNI", "lnε": 0.9049996129731991, "lnF": -1.811583172709022, "Hmax": 32.004000000000005, "ST": 4.0, "longevity": 275.0, "Tref": 18.38167194668882}
+  - {name: "QUPR2", "lnε": 0.6097729728660419, "lnF": -4.66144389688737, "Hmax": 32.6136, "ST": 2.0, "longevity": 400.0, "Tref": 13.940512669834357}
+  - {name: "QUVI", "lnε": 0.44126324862881694, "lnF": -3.173866337108758, "Hmax": 28.45003200000005, "ST": 2.0, "longevity": 400.0, "Tref": 20.676814458718802}
+  - {name: "TAAS", "lnε": 0.04224427512249284, "lnF": -2.5040926533354253, "Hmax": 32.6136, "ST": 2.0, "longevity": 400.0, "Tref": 21.621369428560367}
+  - {name: "_H", "lnε": 0.5138415754786345, "lnF": -1.168155364859056, "Hmax": 33.528, "ST": 3.6728286710956075, "longevity": 273.9668273824072, "Tref": 18.074888628604494}
+  - {name: "_S", "lnε": 0.7870145432076526, "lnF": -2.82274742844353, "Hmax": 34.7472, "ST": 2.2164838762481582, "longevity": 274.51915207071534, "Tref": 17.883845918674915}
+global:
+  "b": 1.6061231034168177
+  "a": 1.6751146549519076
+  "gR": -0.07269827960296209
+  "θ": 24.3980407543005
+  "ω": 0.6759337405608554
+  "s": 0.5740163750497161
+  "c": 1.0153586552547749
+  "η": 0.9027416054424549
+  "λ": 0.0038360174717086575
+  "μ": 1.4601831962316898
+  "kh": 12.173573397357732
+  "m0": 2.6964126481262367
+  "ms": 0.01716362517743654
+  "σST": -0.13666548600031453
+  "β": 2.583526834127586
+  "ζ": -0.31026898768705513
+  "mW": -0.052383523675778566
+  "mA": 10.000000000000002
+  "pD": 0.06279198508340939
+  "pH": 0.20284192664767714
+  "pM": -0.24692697852144627
+  "σv": 0.652219314833244
+  "sdimax": 1500.0
+  "am": 0.6678628642812868
+  "ρ": 0.00010272457245894975
+  "f0": 0.0
+  "βT": -0.006161924255028187
+  "βC": 0.58
+  "κ": 0.2
+  "λ0": 5.2241648244085175
+  "λ1": -0.4851569885777724
+  "ε0": 0.33983927425745714
+  "ωR": 0.5576195806329148
+  "sdM": 0.2
+  "βS": 0.20226238229429686
+  "βSm": 0.0
+
+# landis_hbad4 H34: the ceiling of the self-thinning, the 99th percentile of the density index that the val plots hold at their second visit (density diagnostic of this fit)
+density_ceiling:
+  sdi: 962.0

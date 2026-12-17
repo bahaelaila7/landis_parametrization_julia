@@ -308,7 +308,7 @@ function _unit_planted(x, r, seed::Integer)
   if x !== nothing && get(x, :planted_chance, nothing) !== nothing
     p = Float64(x.planted_chance); 0 <= p <= 1 || error("a plot's planted_chance is $(p): not a chance")
     key = get(x, :stand, nothing) !== nothing ? "stand " * string(x.stand) : "plot " * String(x.cn)
-    return rand(Random.Xoshiro("origin|" * key * "|" * string(Int(seed)))) < p
+    return rand(keyed_rng("origin", key, Int(seed))) < p
   end
   r !== nothing && r.planted
 end
@@ -392,7 +392,7 @@ function bau_cycle!(m::BauModel, ps::ParamSet, units::Vector{BauUnit}, state::Fu
     end
     w = [acr[u] for u in us]; sum(w) > 0 || (w = ones(length(us)))
     H = ntuple(j -> sum(w[a] * Hs[u][j] for (a, u) in enumerate(us)) / sum(w), NK)
-    rng = RNGType(hash((Int(seed), c, key)) % UInt32)
+    rng = keyed_rng(Int(seed), c, key)
     total = sum(H)
     rand(rng) < -expm1(-total) || continue
     z = rand(rng) * total; j = something(findfirst(>(z), cumsum(collect(H))), NK); kind = m.order[j]
@@ -413,7 +413,7 @@ function bau_cycle!(m::BauModel, ps::ParamSet, units::Vector{BauUnit}, state::Fu
         events[u] = (kind=kind, share=1.0, planted=sym)
       end
     else
-      tenth = rand(rng, 1:10)                             # one draw for the stand: how heavy the cutting is, among those of the kind (and the owner class)
+      tenth = 1 + floor(Int, 10 * rand(rng))                             # one draw for the stand: how heavy the cutting is, among those of the kind (and the owner class)
       for (a, u) in enumerate(us)
         s = ss[a]; way = isempty(m.takes) ? nothing : get(get(m.takes, units[u].taker, m.takes["unknown"]), kind, m.takes["unknown"][kind])
         shares = way === nothing ? m.removal[kind] : way.shares; share = shares[tenth]
