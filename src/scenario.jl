@@ -595,6 +595,8 @@ function run_scenario(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=
     rng = RNGType(UInt64(seed))
     soa = make_sites(splots, [Int.(ids) for ids in p.ECO_SPECIES_IDS]; plugin=PluginConfig(pc), rng=rng, spinup=false,
                      no_establishment=!establishment, site_attrs=attrs)
+    # every site draws by a key (src/keyed_draws.jl, as the browser's engine): make_sites seeds by Julia's `hash`, which no other program repeats
+    for i in 1:soa.n; soa.scalar.rng[i] = keyed_rng(Int(seed), Int(soa.scalar.mapcode[i]), "site"); end
     SP === HBADPlugin.HBAD && all(m -> _gen_of(m) !== nothing, meta) && _gen_hbad1_state!(ps, soa, meta)   # HBAD v1: the table's trees/ha, QMD, height
   end
   eco_params = generate_eco_params(pc, p); ctx = make_ctx(pc, eco_params)
