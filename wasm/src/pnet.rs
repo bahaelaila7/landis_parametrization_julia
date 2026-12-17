@@ -4,7 +4,7 @@
 //! storing exactly where the Julia stores). Cohorts of a site are one flat vector in the Julia's order (swap-removal).
 #![allow(clippy::neg_cmp_op_on_partial_ord, clippy::too_many_arguments, clippy::needless_range_loop)] // (negations as the Julia writes them: a NaN fails the test)
 use crate::rng::Rng;
-use crate::run_soa::SiteInit;
+use crate::run_soa::{RunCtx, SiteInit, SoaPlugin};
 use serde_json::Value;
 use std::collections::HashMap;
 
@@ -911,4 +911,26 @@ pub fn build(st: &crate::data::State, params: &Params, climate: Option<&Value>, 
     if nfb > 0 { warnings.push(format!("PnET: {nfb} plots have an L4 outside the climate cache; an L4 of the same L3 was used")); }
     if nloc > nls { warnings.push(format!("PnET: {} of {nloc} located plots have no SOLUS soil data at their location; the FIA plot's soil (or a loam default) was used", nloc - nls)); }
     Ok(Pnet { sites: out, eco, cst, clim, scr: Scratch::default() })
+}
+
+/// The roster's PnET fields convert (Julia `params_from_yaml` converts them on load)
+pub fn check(set: &crate::params::SoaSet) -> Result<(), String> { Params::from_doc(&set.doc).map(|_| ()) }
+
+impl SoaPlugin for Pnet {
+    fn new(cx: &RunCtx, sites: &[SiteInit], warnings: &mut Vec<String>) -> Result<Self, String> {
+        let set = cx.ps.soa.as_ref().ok_or("PnET: the parameter set is not a PnET roster")?;
+        let params = Params::from_doc(&set.doc)?;
+        build(cx.st, &params, cx.climate, cx.horizon, cx.seed, sites, warnings)
+    }
+    fn step(&mut self, t: i64) -> Result<(), String> { self.year(t) }
+    fn n_sites(&self) -> usize { self.sites.len() }
+    fn eco(&self, i: usize) -> usize { self.sites[i].eco }
+    fn live(&self, i: usize) -> usize { self.sites[i].c.len() }
+    fn cohort(&self, i: usize, k: usize) -> (usize, f64, f64) { let c = &self.sites[i].c[k]; (c.species, c.age as f64, c.bio as f64) }
+    /// Julia `_remove_cohort!`: the last cohort into slot k
+    fn remove(&mut self, i: usize, k: usize) { self.sites[i].c.swap_remove(k); }
+    fn set_bio(&mut self, i: usize, k: usize, bio: f64) { set_cohort_bio(&mut self.sites[i].c[k], bio as f32); }
+    fn add(&mut self, i: usize, esp: usize, age: f64, bio: f64) { self.sites[i].c.push(new_cohort(esp, age as f32, bio as f32)); }
+    /// Julia `_apply_removal!`'s last loop: `site.B = FloatType(sum(Float64.(c_bio)))`
+    fn refresh(&mut self, i: usize) { let s = &mut self.sites[i]; s.b = s.c.iter().map(|c| c.bio as f64).sum::<f64>() as f32; }
 }
