@@ -21,7 +21,15 @@ pub struct CohortIn { pub sym: String, pub tph: f64, pub qmd_cm: f64, pub ht_m: 
 
 /// A unit of a run, as the harvest generators need it (Julia: `umeta`).
 #[derive(Clone, Debug)]
-pub struct UnitMeta { pub cn: String, pub key: String, pub l3: String, pub l4: String, pub lon: f64, pub lat: f64, pub site_class: i64, pub map_stand: bool }
+pub struct UnitMeta {
+    pub cn: String, pub key: String, pub l3: String, pub l4: String, pub lon: f64, pub lat: f64, pub site_class: i64, pub map_stand: bool,
+    /// an inventory plot's record (Julia `bau_records` of its `veg_cn`; None: a map stand, or no forested condition on record)
+    pub rec: Option<UnitRecord>,
+}
+
+/// The inventory record of the visit a unit's vegetation comes from (Julia `bau_records`: its largest forested condition)
+#[derive(Clone, Debug)]
+pub struct UnitRecord { pub stand_age: f64, pub planted: bool, pub forest_type: String, pub cut_before: bool, pub disturbed_before: bool, pub owner: String, pub reserved: bool, pub lat: f64, pub lon: f64 }
 
 /// What the harvest generators may do with the engine's stands while a cycle is managed. Units count from 0.
 pub trait Stands {

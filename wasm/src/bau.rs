@@ -312,22 +312,23 @@ pub struct BauUnit {
 
 /// Julia `_unit_planted(x, nothing, seed)`: the caller's word, else a draw from the caller's chance (one a run, by the stand or plot and the seed), else not planted
 pub fn unit_planted(plot: &Plot, seed: i64) -> Result<bool, String> { unit_planted_of(Some(plot), seed) }
-pub(crate) fn unit_planted_of(x: Option<&Plot>, seed: i64) -> Result<bool, String> {
-    let Some(x) = x else { return Ok(false) };
+pub(crate) fn unit_planted_of(x: Option<&Plot>, seed: i64) -> Result<bool, String> { unit_planted_rec(x, None, seed) }
+/// Julia `_unit_planted(x, r, seed)`: the caller's word, else the caller's chance, else the inventory record's
+pub(crate) fn unit_planted_rec(x: Option<&Plot>, r: Option<&crate::types::UnitRecord>, seed: i64) -> Result<bool, String> {
+    let Some(x) = x else { return Ok(r.is_some_and(|r| r.planted)) };
     if let Some(p) = x.planted.as_ref().filter(|v| !v.is_null()) { return jbool(p, "a plot's planted"); }
     if let Some(p) = x.planted_chance {
         if !(0.0..=1.0).contains(&p) { return Err(format!("a plot's planted_chance is {}: not a chance", jl_f64(p))); }
         let key = match &x.stand { Some(s) => format!("stand {s}"), None => format!("plot {}", x.cn) };
         return Ok(Rng::keyed(&["origin", &key, &seed.to_string()]).f64() < p);
     }
-    Ok(false)
+    Ok(r.is_some_and(|r| r.planted))
 }
 /// Julia `_drawn_origin`
 pub(crate) fn drawn_origin(x: Option<&Plot>) -> bool { x.is_some_and(|p| p.planted.as_ref().is_none_or(Value::is_null) && p.planted_chance.is_some()) }
 
-/// Julia `bau_units`, for map stands (no inventory record).
+/// Julia `bau_units` (an inventory plot's record: `UnitMeta::rec`, from the plot table, as `bau_records` reads it)
 pub fn bau_units(act: &Obj, meta: &[UnitMeta], plots: &[Plot], unit_state: &[BauState], warnings: &mut Vec<String>, seed: i64) -> Result<Vec<BauUnit>, String> {
-    if meta.iter().any(|m| !m.map_stand) { return Err("bau_harvest: a unit is an inventory plot; its record (FIADB) cannot be read here, only map stands".into()); }
     let a = Value::Object(act.clone());
     let owner = g(&a, "owner").map(|x| jstr(x, "bau_harvest: owner")).transpose()?.unwrap_or_else(|| "private".into());
     let res = act.get("reserved").cloned().unwrap_or(Value::Bool(false));
@@ -339,22 +340,24 @@ pub fn bau_units(act: &Obj, meta: &[UnitMeta], plots: &[Plot], unit_state: &[Bau
     let given = rx::plot_index(plots);
     let mut units = vec![]; let mut none = 0; let mut drawn = 0;
     for (u, m) in meta.iter().enumerate() {
-        none += 1; // no record
+        let r = m.rec.as_ref(); if r.is_none() { none += 1; }
         let x = given.get(m.cn.as_str()).copied();
         if drawn_origin(x) { drawn += 1; }
-        let mut own = match x.and_then(|p| p.owner.clone()) { Some(o) => o, None => if owner == "recorded" || owner == "map" { "unknown".into() } else { owner.clone() } };
+        let mut own = match x.and_then(|p| p.owner.clone()) { Some(o) => o, None => if owner == "recorded" { r.map_or("unknown".into(), |r| r.owner.clone()) } else if owner == "map" { "unknown".into() } else { owner.clone() } };
         if own == "federal" { own = fclass.clone(); }
         let taker = own.clone();
         if ["family", "corporate", "timber investment"].contains(&own.as_str()) { own = "private".into(); }
         let rsv = match x.and_then(|p| p.reserved.as_ref()).filter(|v| !v.is_null()) {
             Some(v) => jbool(v, "a plot's reserved")?,
-            None => if res == "recorded" { false } else { jbool(&res, "bau_harvest: reserved")? },
+            None => if res == "recorded" { r.is_some_and(|r| r.reserved) } else { jbool(&res, "bau_harvest: reserved")? },
         };
         let us = unit_state.get(u).ok_or("bau_harvest: a unit without its stand")?;
-        let age = x.and_then(|p| p.stand_age).unwrap_or(us.mean_age);
-        let planted = unit_planted_of(x, seed)?;
-        units.push(BauUnit { age, since: 0, planted, forest_type: "unknown".into(), cut_before: false, disturbed_before: false, owner: own, reserved: rsv,
-            site_class: if (m.site_class as f64) > 0.0 { m.site_class as f64 } else { f64::NAN }, lat: m.lat, lon: m.lon, taker });
+        let age = x.and_then(|p| p.stand_age).unwrap_or(r.map_or(us.mean_age, |r| r.stand_age));
+        let planted = unit_planted_rec(x, r, seed)?;
+        let (lat, lon) = match r { Some(r) if m.lon.is_nan() => (r.lat, r.lon), _ => (m.lat, m.lon) };
+        units.push(BauUnit { age, since: 0, planted, forest_type: r.map_or("unknown".into(), |r| r.forest_type.clone()), cut_before: r.is_some_and(|r| r.cut_before),
+            disturbed_before: r.is_some_and(|r| r.disturbed_before), owner: own, reserved: rsv,
+            site_class: if (m.site_class as f64) > 0.0 { m.site_class as f64 } else { f64::NAN }, lat, lon, taker });
     }
     let n = meta.len();
     if none > 0 { warnings.push(format!("business-as-usual harvest: {none} of {n} units have no inventory record of their stand (age, origin, forest type); their age is the mean age of their trees and their forest type is unknown to the model")); }
@@ -510,13 +513,19 @@ pub struct BauRun {
 }
 impl BauRun {
     #[allow(clippy::too_many_arguments)]
+    /// `tail`: the engine's last words of the warning (HBAD4P: the planting lag; the SoA engines: none)
     pub fn new(tables: &crate::data::State, _ps: &crate::params::ParamSet, action: &Obj, meta: &[UnitMeta], plots: &[Plot], stands: &dyn Stands,
-               warnings: &mut Vec<String>, seed: i64) -> Result<BauRun, String> {
-        Self::start(tables, action, meta, plots, stands, warnings, seed)
+               warnings: &mut Vec<String>, seed: i64, tail: &str) -> Result<BauRun, String> {
+        Self::start_with(tables, action, meta, plots, stands, warnings, seed, tail)
     }
     /// `new` without the parameter set (the survival model needs none of it)
     pub fn start(tables: &crate::data::State, action: &Obj, meta: &[UnitMeta], plots: &[Plot], stands: &dyn Stands,
                  warnings: &mut Vec<String>, seed: i64) -> Result<BauRun, String> {
+        Self::start_with(tables, action, meta, plots, stands, warnings, seed, &rx::H4_TAIL.replace("{}", &rx::H4_PLANT_LAG.to_string()))
+    }
+    #[allow(clippy::too_many_arguments)]
+    pub fn start_with(tables: &crate::data::State, action: &Obj, meta: &[UnitMeta], plots: &[Plot], stands: &dyn Stands,
+                 warnings: &mut Vec<String>, seed: i64, tail: &str) -> Result<BauRun, String> {
         let start: Vec<BauState> = (0..meta.len()).map(|u| stands.bau_state(u)).collect();
         let units = bau_units(action, meta, plots, &start, warnings, seed)?;
         let model = bau_model(tables, &units)?;
@@ -526,7 +535,7 @@ impl BauRun {
             "leading_share": f(s.leading_share), "leading_ba": f(s.leading_ba), "leading_height": f(s.leading_height),
             "stand_age": f(b.age), "forest_type": b.forest_type, "planted": b.planted, "owner": b.owner, "site_class": f(b.site_class)})).collect();
         let verify = tables.tables.get("bau_verify.json").and_then(|b| serde_json::from_slice::<Value>(b).ok());
-        warnings.push(format!("{}; with HBAD4P a planted clearcut shows its trees {} years later, at 1 inch", bau_said(&model, verify.as_ref()), rx::H4_PLANT_LAG));
+        warnings.push(format!("{}{tail}", bau_said(&model, verify.as_ref())));
         Ok(BauRun { groups: bau_groups(plots, meta), model, units, start: sv, act: action.clone(), cycles: vec![] })
     }
     #[allow(clippy::too_many_arguments)]

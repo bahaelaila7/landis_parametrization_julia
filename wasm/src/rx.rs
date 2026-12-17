@@ -548,15 +548,13 @@ pub fn rx_areas(x: Option<&Plot>, um: &UnitMeta) -> (String, String) {
 pub(crate) fn plot_index(plots: &[Plot]) -> HashMap<&str, &Plot> {
     plots.iter().map(|p| (p.cn.as_str(), p)).collect()
 }
-fn need_map_stands(meta: &[UnitMeta], what: &str) -> Result<(), String> {
-    // Julia reads the crew's record of an inventory plot (bau_records, FIADB): not in the browser
-    if meta.iter().any(|m| !m.map_stand) { return Err(format!("{what}: a unit is an inventory plot; its record (FIADB) cannot be read here, only map stands")); }
-    Ok(())
-}
+/// Julia `rx_units` (an inventory plot's record: `UnitMeta::rec`, from the plot table, as `bau_records` reads it)
+/// the HBAD4P engine's last words of the generators' warnings ({} = the planting lag)
+pub const H4_TAIL: &str = "; with HBAD4P a planted clearcut shows its trees {} years later, at 1 inch";
 
-/// Julia `rx_units`, for map stands (no inventory record).
 pub fn rx_units(m: &RxModel, act: &Obj, meta: &[UnitMeta], plots: &[Plot], unit_state: &[RxState], warnings: &mut Vec<String>, seed: i64) -> Result<Vec<RxUnit>, String> {
-    need_map_stands(meta, "rx_harvest")?;
+    let med = m.about.get("years_without_a_year").cloned().unwrap_or(Value::Null);
+    let mcut = med.get("cut_years").and_then(Value::as_f64).unwrap_or(3.0); let mdis = med.get("dstrb_years").and_then(Value::as_f64).unwrap_or(2.0);
     let a = Value::Object(act.clone());
     let owner = g(&a, "owner").map(|x| jstr(x, "rx_harvest: owner")).transpose()?.unwrap_or_else(|| "family".into());
     let pclass = g(&a, "private_class").map(|x| jstr(x, "rx_harvest: private_class")).transpose()?.unwrap_or_else(|| "family".into());
@@ -571,26 +569,27 @@ pub fn rx_units(m: &RxModel, act: &Obj, meta: &[UnitMeta], plots: &[Plot], unit_
     let (mut none, mut unknown, mut drawn, mut noarea) = (0, 0, 0, 0);
     let mut units = vec![];
     for (u, x_) in meta.iter().enumerate() {
-        none += 1; // no record
+        let r = x_.rec.as_ref(); if r.is_none() { none += 1; }
         let x = given.get(x_.cn.as_str()).copied();
         if bau::drawn_origin(x) { drawn += 1; }
-        let mut own = match x.and_then(|p| p.owner.clone()) { Some(o) => o, None => if owner == "recorded" || owner == "map" { "unknown".into() } else { owner.clone() } };
+        let mut own = match x.and_then(|p| p.owner.clone()) { Some(o) => o, None => if owner == "recorded" { r.map_or("unknown".into(), |r| r.owner.clone()) } else if owner == "map" { "unknown".into() } else { owner.clone() } };
         if own == "private" { own = pclass.clone(); }
         if own == "federal" { own = fclass.clone(); }
         if !RX_OWNERS.contains(&own.as_str()) { unknown += 1; if m.classes.contains_key(RX_UNKNOWN) { own = RX_UNKNOWN.into(); } }
         let rsv = match x.and_then(|p| p.reserved.as_ref()).filter(|v| !v.is_null()) {
             Some(v) => jbool(v, "a plot's reserved")?,
-            None => if res == "recorded" { false } else { jbool(&res, "rx_harvest: reserved")? },
+            None => if res == "recorded" { r.is_some_and(|r| r.reserved) } else { jbool(&res, "rx_harvest: reserved")? },
         };
         let st = match x.and_then(|p| p.state.clone()) { Some(s) => s, None => g(&a, "state").map(|v| jstr(v, "rx_harvest: state")).transpose()?.unwrap_or_else(|| "unknown".into()) };
         let us = unit_state.get(u).ok_or("rx_harvest: a unit without its stand")?;
-        let mut age = x.and_then(|p| p.stand_age).unwrap_or(us.mean_age);
-        let pl = bau::unit_planted_of(x, seed)?;
-        let ft = match x.and_then(|p| p.forest_type.as_ref()).filter(|v| !v.is_null()) { Some(v) => jstr(v, "a plot's forest_type")?, None => "unknown".into() };
+        let mut age = x.and_then(|p| p.stand_age).unwrap_or(r.map_or(us.mean_age, |r| r.stand_age));
+        let pl = bau::unit_planted_rec(x, r, seed)?;
+        let ft = match x.and_then(|p| p.forest_type.as_ref()).filter(|v| !v.is_null()) { Some(v) => jstr(v, "a plot's forest_type")?, None => r.map_or("unknown".into(), |r| r.forest_type.clone()) };
         if age.is_nan() && us.ba == 0.0 { age = 0.0; }
         let (l4, site) = rx_areas(x, x_);
         if l4.is_empty() { noarea += 1; }
-        units.push(RxUnit { age, since: 0, planted: pl, forest_type: ft, state: st, owner: own, reserved: rsv, cut0: m.none_years, dstrb0: m.none_years, cut_at: -1, l4, site });
+        units.push(RxUnit { age, since: 0, planted: pl, forest_type: ft, state: st, owner: own, reserved: rsv, cut0: if r.is_some_and(|r| r.cut_before) { mcut } else { m.none_years },
+            dstrb0: if r.is_some_and(|r| r.disturbed_before) { mdis } else { m.none_years }, cut_at: -1, l4, site });
     }
     let n = meta.len();
     if none > 0 {
@@ -743,17 +742,23 @@ fn fnum(x: f64) -> Value { if x.is_nan() { Value::Null } else { json!(x) } }
 
 impl RxRun {
     #[allow(clippy::too_many_arguments)]
+    /// `tail`: the engine's last words of the warning (HBAD4P: the planting lag; the SoA engines: what the rules cut)
     pub fn new(tables: &crate::data::State, ps: &crate::params::ParamSet, action: &Obj, meta: &[UnitMeta], plots: &[Plot], stands: &dyn Stands,
-               warnings: &mut Vec<String>, seed: i64) -> Result<RxRun, String> {
+               warnings: &mut Vec<String>, seed: i64, tail: &str) -> Result<RxRun, String> {
         let model = rx_model(tables, action)?;
         let mut known = HashMap::new();
         for (k, v) in ps.symbols_with_codes() { if v > 0 { known.insert(v, k.to_string()); } }
-        Self::start(model, known, action, meta, plots, stands, warnings, seed)
+        Self::start_with(model, known, action, meta, plots, stands, warnings, seed, tail)
     }
     /// `new` with the rules read and the species the engine can plant (FIA code -> its species) given
     #[allow(clippy::too_many_arguments)]
     pub fn start(model: RxModel, known: HashMap<i64, String>, action: &Obj, meta: &[UnitMeta], plots: &[Plot], stands: &dyn Stands,
                  warnings: &mut Vec<String>, seed: i64) -> Result<RxRun, String> {
+        Self::start_with(model, known, action, meta, plots, stands, warnings, seed, &H4_TAIL.replace("{}", &H4_PLANT_LAG.to_string()))
+    }
+    #[allow(clippy::too_many_arguments)]
+    pub fn start_with(model: RxModel, known: HashMap<i64, String>, action: &Obj, meta: &[UnitMeta], plots: &[Plot], stands: &dyn Stands,
+                 warnings: &mut Vec<String>, seed: i64, tail: &str) -> Result<RxRun, String> {
         let start: Vec<RxState> = (0..meta.len()).map(|u| stands.rx_state(u)).collect();
         let units = rx_units(&model, action, meta, plots, &start, warnings, seed)?;
         let sv = start.iter().zip(&units).map(|(s, b)| {
@@ -765,7 +770,7 @@ impl RxRun {
         }).collect();
         let ned: usize = model.about.get("edited").and_then(Value::as_object).map_or(0, |e| e.values().map(|v| v.as_array().map_or(0, Vec::len)).sum());
         warnings.push(format!("harvest prescriptions are experimental: stands are cut at random at the yearly rates of the first rule of their owner class they meet \
-(rules fitted to FIA remeasurements, {}; conv/DECISIONS.md C34){}; with HBAD4P a planted clearcut shows its trees {H4_PLANT_LAG} years later, at 1 inch",
+(rules fitted to FIA remeasurements, {}; conv/DECISIONS.md C34){}{tail}",
             model.about.get("region").map(jl_val).unwrap_or_default(), if ned > 0 { format!("; {ned} rule(s) of this run were edited") } else { String::new() }));
         Ok(RxRun { groups: bau::bau_groups(plots, meta), model, units, known, start: sv, act: action.clone(), cycles: vec![] })
     }

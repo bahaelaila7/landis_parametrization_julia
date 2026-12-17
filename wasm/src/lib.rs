@@ -7,6 +7,7 @@ pub mod biomass;
 pub mod climate;
 pub mod data;
 pub mod hbad4p;
+pub mod jlf32;
 pub mod params;
 pub mod plan;
 pub mod pnet;
