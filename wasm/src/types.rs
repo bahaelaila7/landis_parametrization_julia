@@ -63,5 +63,19 @@ pub fn answer(ps: &crate::params::ParamSet, r: RunOut) -> Value {
         plots.insert(cn, json!({"status": p.status, "message": p.message, "metrics": mets, "dist": dist}));
     }
     let spsym: Map<String, Value> = r.spsym.into_iter().map(|(k, v)| (k.to_string(), Value::from(v))).collect();
-    json!({"plots": plots, "spsym": spsym, "warnings": r.warnings, "engine_info": {"params_name": ps.name(), "plugin": ps.plugin(), "params_id": ps.id()}, "bau": r.bau})
+    let mut warnings = r.warnings;
+    warnings.push(format!("Pan volumes: FIA Region-4 species equations at each cohort's QMD and height (total-stem ft³; board feet International ¼-inch); carbon_total = live above + belowground (roots {}×AG); no dead-wood pools", jl_float(ROOT_FRAC)));
+    json!({"plots": plots, "spsym": spsym, "warnings": warnings, "engine_info": {"params_name": ps.name(), "plugin": ps.plugin(), "params_id": ps.id()}, "bau": r.bau})
 }
+
+/// A float as Julia's `string(x)` writes it (shortest digits; plain from 1e-4 to below 1e6, else `1.0e6`)
+pub fn jl_float(x: f64) -> String {
+    if x.is_nan() { return "NaN".into(); }
+    if x.is_infinite() { return if x > 0.0 { "Inf".into() } else { "-Inf".into() }; }
+    if x == 0.0 { return if x.is_sign_negative() { "-0.0".into() } else { "0.0".into() }; }
+    let e = format!("{x:e}"); let (m, ex) = e.split_once('e').unwrap_or((&e, "0")); let ex: i32 = ex.parse().unwrap_or(0);
+    if (-4..=5).contains(&ex) { let s = format!("{x}"); if s.contains('.') { s } else { s + ".0" } }
+    else { format!("{}e{}", if m.contains('.') { m.to_string() } else { format!("{m}.0") }, ex) }
+}
+/// Julia `round(x; digits=d)` (ties to even)
+pub fn jl_round(x: f64, d: i32) -> f64 { let s = 10f64.powi(d); let r = (x * s).round_ties_even() / s; if r.is_finite() { r } else { x } }

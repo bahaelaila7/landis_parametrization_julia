@@ -9,6 +9,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 serde_json = { version = "1", features = ["preserve_order"] }
+yaml-rust2 = { version = "0.10", default-features = false }
 
 [profile.release]
 opt-level = 3
