@@ -649,7 +649,7 @@ function run_scenario(ps::ParamSet, plots, plan; climate=nothing, seed::Integer=
       if kind == "plant"
         _plant_all!(ps, pc, soa, collect(1:soa.n), act, warnings)
       elseif kind == "harvest"
-        sel_units = _select_stands(ps, soa, unit_sites, act, acr, Int(hash((Int(seed), c)) % 2_000_000_011))      # (the seed and the cycle apart: seed + c gave one replicate's cycle 3 the random stands of another's cycle 1)
+        sel_units = _select_stands(ps, soa, unit_sites, act, acr, Int(seed), c)      # (the seed and the cycle apart: seed + c gave one replicate's cycle 3 the random stands of another's cycle 1)
         spf = _sel_species(get(get(act, "selection", Dict()), "species", "all"))
         ok(sp) = spf === nothing || uppercase(sp) in spf || any(s -> get(ps.meta.species_map, s, "") == sp, spf)
         for u in sel_units
@@ -810,7 +810,7 @@ function _plant_all!(ps::ParamSet, pc, soa, sites, act, warnings)
 end
 
 """Stands (scenario plots = units; each is the vector of its site indices) a harvest applies to: all, or the top-ranked ones until `area_pct` % of the AOI acres (`acr[unit]`) is reached."""
-function _select_stands(ps::ParamSet, soa, units, act, acr, seed)
+function _select_stands(ps::ParamSet, soa, units, act, acr, seed, c)
   st = Dict{String,Any}(String(k) => v for (k, v) in pairs(something(get(act, "stands", nothing), Dict())))
   rank = String(get(st, "rank", "all")); pct = Float64(get(st, "area_pct", 100.0))
   ids = collect(1:length(units))
@@ -819,7 +819,7 @@ function _select_stands(ps::ParamSet, soa, units, act, acr, seed)
     ss = [getsite(soa, i) for i in units[u]]
     rank == "max_biomass" ? sum(sum(Float64(s.c_bio[k]) for k in 1:Int(s.live); init=0.0) for s in ss) / length(ss) :
     rank == "oldest" ? maximum(maximum(Float64(s.c_age[k]) for k in 1:Int(s.live); init=0.0) for s in ss) :
-    Float64(hash((seed, Int(ss[1].mapcode))) % 1_000_000)
+    rand(keyed_rng(seed, c, Int(ss[1].mapcode), "stands"))          # (a draw by a key: src/keyed_draws.jl)
   end
   order = sort(ids; by=score, rev=true)
   total = sum(values(acr)); target = pct / 100 * total; out = Int[]; acc = 0.0

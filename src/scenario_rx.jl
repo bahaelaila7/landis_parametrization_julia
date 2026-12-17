@@ -137,7 +137,7 @@ function rx_cycle!(m::RxModel, units::Vector{RxUnit}, state::Function, act, c::I
     w = [acr[u] for u in us]; sum(w[can]) > 0 || (w = ones(length(us))); W = sum(w[can]); ns = length(steps[findfirst(can)])
     # the stand's rates: the area-weighted mean of the plots that can be cut, step by step (a cutting is drawn for the stand, and with it WHEN in the cycle)
     Hg = [ntuple(j -> sum(w[a] * steps[a][s][2][j] for a in eachindex(us) if can[a]) / W, 4) for s in 1:ns]
-    rng = RNGType(hash((Int(seed), c, key, :rx)) % UInt32); u1, u2, u3, u4 = rand(rng), rand(rng), rand(rng), rand(rng)
+    rng = keyed_rng(Int(seed), c, key, "rx"); u1, u2, u3, u4 = rand(rng), rand(rng), rand(rng), rand(rng)
     s, j = rx_draw_step(Hg, u1, u2); j == 0 && continue
     la = argmax([can[a] ? w[a] * steps[a][s][2][j] : -1.0 for a in eachindex(us)])       # the plot that weighs most in the step and kind drawn (the first of equals)
     b1 = units[us[la]]; r1 = rx_kind_rule(m.classes[b1.owner], steps[la][s][1], j); kind = RX_KINDS[j]
