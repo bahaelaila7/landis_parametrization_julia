@@ -137,34 +137,59 @@ pub fn compact(bn: &mut [f64], bd: &mut [f64], base: usize, c: usize, natom: usi
 }
 
 /// `compact!`'s merging for up to CAPB sorted atoms, the atoms left in place and linked: the pair to merge is the smallest key gap << 6 | slot
-/// (Julia's first smallest gap), found from the keys' minima by blocks of 8 slots
-fn merge_packed(n: &mut [f64], d: &mut [f64], natom: usize) -> usize {
-    const NB: usize = CAPB / 8;
-    let c = n.len(); if c < 2 { return c; }
-    let key = |g: i64, u: usize| ((g as u64) << 6) | u as u64;
-    if c <= natom && (0..c - 1).all(|u| gapint(d[u + 1] - d[u]) != 0) { return c; }      // nothing to merge
-    let nb = (c + 7) / 8;
-    let mut k = [u64::MAX; CAPB]; let mut bm = [u64::MAX; NB]; let mut nxt = [0u8; CAPB]; let mut prv = [0u8; CAPB];
-    for u in 0..c - 1 { k[u] = key(gapint(d[u + 1] - d[u]), u); nxt[u] = (u + 1) as u8; prv[u] = u.wrapping_sub(1) as u8; }
-    nxt[c - 1] = c as u8; prv[c - 1] = c.wrapping_sub(2) as u8;
-    #[inline(always)] fn bmin(k: &[u64; CAPB], b: usize) -> u64 { let s = &k[8 * b..8 * b + 8]; let mut m = s[0]; for &x in &s[1..] { m = m.min(x); } m }
-    for b in 0..nb { bm[b] = bmin(&k, b); }
-    let mut cc = c;
-    while cc >= 2 {
-        let mut m = bm[0]; for &x in &bm[1..nb] { m = m.min(x); }
-        if m == u64::MAX { break; }
-        let best = (m >> 6) as i64; let p = (m & 63) as usize;
-        if !(cc > natom || best == 0) { break; }
-        let x = nxt[p] as usize; mrg(n, d, p, x);
-        let nn = nxt[x & 63] as usize; nxt[p] = nn as u8; if nn < c { prv[nn & 63] = p as u8; } k[x & 63] = u64::MAX; cc -= 1;
-        k[p] = if nn < c { key(gapint(d[nn] - d[p]), p) } else { u64::MAX };
-        if p > 0 { let q = prv[p] as usize & 63; k[q] = key(gapint(d[p] - d[q]), q); bm[q / 8] = bmin(&k, q / 8); }
-        bm[p / 8] = bmin(&k, p / 8); if x / 8 != p / 8 { bm[x / 8] = bmin(&k, x / 8); }
+/// (Julia's first smallest gap), found from the keys' minima by blocks of 8 slots. One merge a `step`, so that independent buffers can go in step.
+struct Mg { k: [u64; CAPB], bm: [u64; CAPB / 8], nxt: [u8; CAPB], prv: [u8; CAPB], c: usize, cc: usize, nb: usize, natom: usize, on: bool }
+impl Mg {
+    const NEW: Mg = Mg { k: [u64::MAX; CAPB], bm: [u64::MAX; CAPB / 8], nxt: [0; CAPB], prv: [0; CAPB], c: 0, cc: 0, nb: 0, natom: 0, on: false };
+    #[inline(always)] fn key(g: i64, u: usize) -> u64 { ((g as u64) << 6) | u as u64 }
+    #[inline(always)] fn bmin(&self, b: usize) -> u64 { let s = &self.k[8 * b..8 * b + 8]; let mut m = s[0]; for &x in &s[1..] { m = m.min(x); } m }
+    /// a new key; the block's minimum found again only where it went up
+    #[inline(always)] fn set(&mut self, u: usize, v: u64) { let (o, b) = (self.k[u], u / 8); self.k[u] = v; if v <= self.bm[b] { self.bm[b] = v; } else if o == self.bm[b] { self.bm[b] = self.bmin(b); } }
+    #[inline(always)]
+    fn start(&mut self, d: &[f64], natom: usize) {
+        let c = d.len(); self.c = c; self.cc = c; self.natom = natom; self.on = false;
+        if c < 2 || (c <= natom && (0..c - 1).all(|u| gapint(d[u + 1] - d[u]) != 0)) { return; }      // nothing to merge
+        self.on = true; let nb = (c + 7) / 8; self.nb = nb;
+        for u in 0..c - 1 { self.k[u] = Mg::key(gapint(d[u + 1] - d[u]), u); self.nxt[u] = (u + 1) as u8; self.prv[u] = u.wrapping_sub(1) as u8; }
+        for u in c - 1..8 * nb { self.k[u] = u64::MAX; }
+        self.nxt[c - 1] = c as u8; self.prv[c - 1] = c.wrapping_sub(2) as u8;
+        for b in 0..nb { self.bm[b] = self.bmin(b); }
     }
-    if cc == c { return c; }
-    let mut t = 0; let mut u = 0;
-    while u < c { n[t] = n[u]; d[t] = d[u]; t += 1; u = nxt[u] as usize; }
-    cc
+    #[inline(always)]
+    fn step(&mut self, n: &mut [f64], d: &mut [f64]) {
+        if self.cc < 2 { self.on = false; return; }
+        let mut m = self.bm[0]; for &x in &self.bm[1..self.nb] { m = m.min(x); }
+        let best = (m >> 6) as i64; let p = (m & 63) as usize;
+        if m == u64::MAX || !(self.cc > self.natom || best == 0) { self.on = false; return; }
+        let c = self.c; let x = self.nxt[p] as usize & 63; mrg(n, d, p, x);
+        let nn = self.nxt[x] as usize; self.nxt[p] = nn as u8; if nn < c { self.prv[nn & 63] = p as u8; } self.cc -= 1;
+        self.set(x, u64::MAX);
+        self.set(p, if nn < c { Mg::key(gapint(d[nn] - d[p]), p) } else { u64::MAX });
+        if p > 0 { let q = self.prv[p] as usize & 63; self.set(q, Mg::key(gapint(d[p] - d[q]), q)); }
+    }
+    #[inline(always)]
+    fn finish(&self, n: &mut [f64], d: &mut [f64]) -> usize {
+        if self.cc == self.c { return self.c; }
+        let mut t = 0; let mut u = 0;
+        while u < self.c { n[t] = n[u]; d[t] = d[u]; t += 1; u = self.nxt[u] as usize; }
+        self.cc
+    }
+}
+fn merge_packed(n: &mut [f64], d: &mut [f64], natom: usize) -> usize {
+    let mut m = Mg::NEW; m.start(d, natom);
+    while m.on { m.step(n, d); }
+    m.finish(n, d)
+}
+/// `compact!` (sort, merge) of three buffers of CAPB slots side by side, counts `c` each at most CAPB: their merges in step
+fn compact3(bn: &mut [f64], bd: &mut [f64], c: [usize; 3], natom: usize) -> [usize; 3] {
+    let (n0, r) = bn.split_at_mut(CAPB); let (n1, n2) = r.split_at_mut(CAPB); let (d0, r) = bd.split_at_mut(CAPB); let (d1, d2) = r.split_at_mut(CAPB);
+    let (n0, n1, n2, d0, d1, d2) = (&mut n0[..c[0]], &mut n1[..c[1]], &mut n2[..c[2]], &mut d0[..c[0]], &mut d1[..c[1]], &mut d2[..c[2]]);
+    for (n, d) in [(&mut *n0, &mut *d0), (&mut *n1, &mut *d1), (&mut *n2, &mut *d2)] {
+        for u in 1..n.len() { let x = n[u]; let y = d[u]; let mut t = u; while t >= 1 && d[t - 1] > y { n[t] = n[t - 1]; d[t] = d[t - 1]; t -= 1; } n[t] = x; d[t] = y; }
+    }
+    let (mut a, mut b, mut e) = (Mg::NEW, Mg::NEW, Mg::NEW); a.start(d0, natom); b.start(d1, natom); e.start(d2, natom);
+    while a.on || b.on || e.on { if a.on { a.step(n0, d0); } if b.on { b.step(n1, d1); } if e.on { e.step(n2, d2); } }
+    [a.finish(n0, d0), b.finish(n1, d1), e.finish(n2, d2)]
 }
 
 /// `compact!`'s merging on Julia's linked slots (sorted atoms in base .. base + c)
@@ -400,8 +425,9 @@ impl Site {
                         self.bc[l0 + v] = c;
                     }
                     let hs = [self.h[i], self.h[i + 1], self.h[i + 2]]; let as_ = [self.a[i], self.a[i + 1], self.a[i + 2]]; let ns = [self.n[i], self.n[i + 1], self.n[i + 2]];
+                    let cs = compact3(&mut self.bn[l0 * CAPB..(l0 + 3) * CAPB], &mut self.bd[l0 * CAPB..(l0 + 3) * CAPB], [self.bc[l0], self.bc[l0 + 1], self.bc[l0 + 2]], NATOM);
                     for v in 0..3 {
-                        let t = i + v; let lt = l0 + v; let base = lt * CAPB; let c = compact(&mut self.bn, &mut self.bd, base, self.bc[lt], NATOM, &mut self.ws);
+                        let t = i + v; let lt = l0 + v; let base = lt * CAPB; let c = cs[v];
                         let mut n = 0.0; let mut b = 0.0;
                         for m in 0..c { let kk = lt * NATOM + m; self.an[kk] = self.bn[base + m]; self.ad[kk] = self.bd[base + m]; n += self.an[kk]; b += ba(self.an[kk], self.ad[kk]); }
                         self.ac[lt] = c; self.n[t] = n; self.b[t] = b;
@@ -505,6 +531,15 @@ mod tests {
             let k1 = merge_packed(&mut n1, &mut d1, natom); let k2 = merge_linked(&mut n2, &mut d2, 0, c, natom, &mut w);
             assert_eq!(k1, k2, "case {case}");
             for i in 0..k1 { assert_eq!(n1[i].to_bits(), n2[i].to_bits()); assert_eq!(d1[i].to_bits(), d2[i].to_bits()); }
+            // three buffers at once (the lanes), each unsorted as given: the same as one by one
+            let mut n3 = vec![0.0; 3 * CAPB]; let mut d3 = vec![0.0; 3 * CAPB]; let mut cs = [0; 3];
+            for v in 0..3 { let cv = c.saturating_sub(v * 7).max(1); cs[v] = cv; for i in 0..cv { let j = (i * 7 + v) % cv; n3[v * CAPB + i] = n[j]; d3[v * CAPB + i] = d[j]; } }
+            let (mut n4, mut d4) = (n3.clone(), d3.clone());
+            let k3 = compact3(&mut n3, &mut d3, cs, natom);
+            for v in 0..3 {
+                let k4 = compact(&mut n4, &mut d4, v * CAPB, cs[v], natom, &mut w); assert_eq!(k3[v], k4);
+                for i in 0..k4 { assert_eq!(n3[v * CAPB + i].to_bits(), n4[v * CAPB + i].to_bits()); assert_eq!(d3[v * CAPB + i].to_bits(), d4[v * CAPB + i].to_bits()); }
+            }
         }
     }
 }
