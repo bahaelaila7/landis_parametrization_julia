@@ -39,6 +39,9 @@ to WebAssembly is not ready for code of this size. The compiler is in `<workspac
 | `species.json` | `{"codes": {symbol: FIA code}, "softwood": [symbols], "mass": {symbol: [a, b]}}`: what the Julia asks of FIADB's species table and of the HBAD mass allometry |
 | `harvest_rx.json`, `bau_gafl.json`, `bau_r4.json`, `outline.json` | the files of `data/` |
 | `climate/<L4>` | f64 little endian, [tmin, tmax, ppt][year 1895..2150][month 1..12]; not a number where there is none |
+| `bau_verify.json` | `results/bau_verify.json` (optional): the survival model's hindcast numbers in the eight States' warning |
+
+PnET needs no table of its own. Its constants and plant-functional-type rows are in `wasm/src/pnet.rs`, as in `src/plugins/PnET/params.jl`. Species and eco-cell values come from the roster. Its climate comes from `climate/<L4>` and `co2.csv`, and its soil from each plot's `soil` (loam texture where it is missing).
 
 ## How equality is shown
 `wasm/golden/make.jl` runs the Julia of this branch on a set of requests and keeps request, tables and answer; `cargo test` runs the Rust on the same and
