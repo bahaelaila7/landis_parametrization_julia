@@ -405,12 +405,12 @@ fn run_once(st: &State, ps: &ParamSet, plots: &[Plot], plan: &Value, climate: Op
     // the kernel grows a planted stand as one: the plot's own word or a draw from its chance
     let mut given: HashMap<&str, &Plot> = HashMap::new(); for x in plots { given.insert(&x.cn, x); }
     for u in 0..nu { e.stands[u].planted = bau::unit_planted(given[e.meta[u].cn.as_str()], seed)?; }
-    let umeta: Vec<UnitMeta> = e.meta.iter().map(|m| UnitMeta { cn: m.cn.clone(), key: m.key.clone(), l3: m.l3.clone(), l4: m.l4.clone(), lon: m.lon, lat: m.lat, site_class: m.siteclcd, map_stand: true }).collect();
+    let umeta: Vec<UnitMeta> = e.meta.iter().map(|m| UnitMeta { cn: m.cn.clone(), key: m.key.clone(), l3: m.l3.clone(), l4: m.l4.clone(), lon: m.lon, lat: m.lat, site_class: m.siteclcd, map_stand: true, rec: None }).collect();
     let bact = bau::action_of(plan)?;
     let mut rxr: Option<RxRun> = None; let mut baur: Option<BauRun> = None;
     if let Some(b) = &bact {
-        if b.get("kind").and_then(|k| k.as_str()) == Some("rx_harvest") { rxr = Some(RxRun::new(st, ps, b, &umeta, plots, &e, &mut warnings, seed)?); }
-        else { baur = Some(BauRun::new(st, ps, b, &umeta, plots, &e, &mut warnings, seed)?); }
+        if b.get("kind").and_then(|k| k.as_str()) == Some("rx_harvest") { rxr = Some(RxRun::new(st, ps, b, &umeta, plots, &e, &mut warnings, seed, &rx::H4_TAIL.replace("{}", &rx::H4_PLANT_LAG.to_string()))?); }
+        else { baur = Some(BauRun::new(st, ps, b, &umeta, plots, &e, &mut warnings, seed, &rx::H4_TAIL.replace("{}", &rx::H4_PLANT_LAG.to_string()))?); }
     }
     for c in 0..=cycles {
         if c > 0 {

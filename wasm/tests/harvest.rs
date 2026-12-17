@@ -253,7 +253,7 @@ fn plot(p: &Value) -> Plot {
 }
 fn meta(m: &Value) -> UnitMeta {
     let s = |k: &str| m[k].as_str().unwrap_or_default().to_string();
-    UnitMeta { cn: s("cn"), key: s("key"), l3: s("l3"), l4: s("l4"), lon: fnum(&m["lon"]), lat: fnum(&m["lat"]), site_class: m["siteclcd"].as_i64().unwrap_or(0), map_stand: true }
+    UnitMeta { cn: s("cn"), key: s("key"), l3: s("l3"), l4: s("l4"), lon: fnum(&m["lon"]), lat: fnum(&m["lat"]), site_class: m["siteclcd"].as_i64().unwrap_or(0), map_stand: true, rec: None }
 }
 fn rx_st(v: &Value) -> rx::RxState {
     rx::RxState { ba: fnum(&v["ba"]), qmd: fnum(&v["qmd"]), height: fnum(&v["height"]), softwood_share: fnum(&v["softwood_share"]), big_ba: fnum(&v["big_ba"]), mean_age: fnum(&v["mean_age"]) }

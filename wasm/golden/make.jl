@@ -199,12 +199,21 @@ function write_tables(l4s)
   mkpath(joinpath(TAB, "params")); for (k, f) in YAMLS; cp(f, joinpath(TAB, "params", k); force=true); end
   codes = P._species_codes(SCEN); P._gen_grp(SCEN, "PITA"); grp = P._GEN_GRP[]; spg = P._spgrp_codes(SCEN)
   ck = unique(String.(CSV.read(P.HBADPlugin.DEFAULT_COEFS_CSV, DataFrame).key)); sg = String.(CSV.read(joinpath(dirname(P.HBADPlugin.DEFAULT_COEFS_CSV), "species_group.csv"), DataFrame).species)
-  keys_ = reduce(vcat, [String.([r["name"] for r in P.YAML.load_file(f)["keys"]]) for f in values(YAMLS)])
+  keys_ = reduce(vcat, [(y = P.YAML.load_file(f); String.([r["name"] for r in get(y, "keys", get(y, "species", Any[]))])) for f in values(YAMLS)])
   syms = sort(unique(vcat(collect(keys(codes)), ck, sg, keys_)))
   pr = P.HBADPlugin.load_priors(syms; priors_csv=P.HBADPlugin.DEFAULT_PRIORS_CSV, coefs_csv=P.HBADPlugin.DEFAULT_COEFS_CSV).sp
   sp = Dict("codes" => codes, "softwood" => sort([s for (s, g) in grp if g == "S"]), "mass" => Dict(s => [pr[i].mq_a, pr[i].mq_b] for (i, s) in enumerate(syms)),
             "spgrp" => Dict(string(k) => v for (k, v) in spg))
   gzsave(joinpath(TAB, "species.json"), Vector{UInt8}(JSON3.write(sp)))
+  # the HBAD v1 translation (AGB, age) -> (trees/ha, QMD, height) of the cohort engines (HBADPlugin.load_priors: its translation part), as the coefficient files give it
+  dir = dirname(P.HBADPlugin.DEFAULT_COEFS_CSV); sel = Dict(String(r.item) => String(r.choice) for r in eachrow(CSV.read(joinpath(dir, "translation_selection.csv"), DataFrame)))
+  tm = "tpa_" * sel["v_tpa"]; co = Dict{String,Any}()
+  for r in eachrow(CSV.read(P.HBADPlugin.DEFAULT_COEFS_CSV, DataFrame))
+    String(r.model) in (tm, "mq", "hcr") || continue
+    get!(get!(co, String(r.key), Dict{String,Any}()), String(r.model), Dict{String,Any}())[String(r.term)] = Float64(r.value)
+  end
+  gzsave(joinpath(TAB, "hbad_translation.json"), Vector{UInt8}(JSON3.write(Dict("v_tpa" => sel["v_tpa"], "coefs" => co,
+    "group" => Dict(String(r.species) => String(r.grp) for r in eachrow(CSV.read(joinpath(dir, "species_group.csv"), DataFrame)))))))
   mkpath(joinpath(TAB, "climate"))
   db = DuckDB.DB(SCEN.climate_db; readonly=true); con = DuckDB.DBInterface.connect(db)
   try
